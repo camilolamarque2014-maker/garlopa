@@ -1,0 +1,43 @@
+//! Garlopa: app de escritorio para diseñar muebles de carpintería.
+
+// En Windows, la versión final no abre una consola junto a la ventana.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod app;
+mod cadenas;
+mod tema;
+
+use cadenas as t;
+
+fn main() -> std::process::ExitCode {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
+
+    let opciones = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(t::TITULO_VENTANA)
+            .with_app_id("garlopa")
+            .with_inner_size([1280.0, 800.0])
+            .with_min_inner_size([800.0, 500.0]),
+        renderer: eframe::Renderer::Wgpu,
+        ..Default::default()
+    };
+
+    let resultado = eframe::run_native(
+        t::NOMBRE_APP,
+        opciones,
+        Box::new(|cc| Ok(Box::new(app::AppGarlopa::new(cc)))),
+    );
+
+    match resultado {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            // TODO(PENDIENTES): mostrar también un cuadro de diálogo nativo, porque en
+            // Windows la versión final no tiene consola donde leer este mensaje.
+            eprintln!("{}", t::ERROR_ARRANQUE);
+            eprintln!("{}", t::ERROR_ARRANQUE_AYUDA);
+            eprintln!("{} {error}", t::ERROR_DETALLE);
+            log::error!("{error:?}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}

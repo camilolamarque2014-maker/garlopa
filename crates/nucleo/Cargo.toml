@@ -1,0 +1,13 @@
+[package]
+name = "nucleo"
+description = "Modelo de datos de Garlopa: proyecto, piezas, materiales, uniones, unidades y comandos. Sin dependencias gráficas."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+
+[lints]
+workspace = true

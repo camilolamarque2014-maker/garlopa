@@ -1,0 +1,43 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+# Versiones exactas: las APIs de egui, wgpu y rapier cambian entre versiones.
+# Antes de usar una API, revisar la documentación de ESTA versión (ver docs/DECISIONES.md).
+[workspace.dependencies]
+nucleo = { path = "crates/nucleo" }
+geometria = { path = "crates/geometria" }
+simulacion = { path = "crates/simulacion" }
+exportar = { path = "crates/exportar" }
+render = { path = "crates/render" }
+
+eframe = "=0.38.0"
+egui = "=0.38.0"
+egui_dock = "=0.23.0"
+wgpu = "=30.0.2"
+rapier3d = "=0.36.1"
+glam = { version = "=0.34.3", features = ["bytemuck"] }
+bytemuck = { version = "=1.25.2", features = ["derive"] }
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+
+[workspace.lints.cargo]
+# Las versiones de las dependencias futuras se fijan desde ahora (ver docs/DECISIONES.md).
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[profile.dev.package."*"]
+# Las dependencias compiladas con optimización: el 3D y la física son lentos en debug.
+opt-level = 2

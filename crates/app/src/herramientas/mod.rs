@@ -9,9 +9,10 @@ mod rotar;
 mod seleccion;
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use egui::{Painter, Pos2, Rect};
-use geometria::picking::Rayo;
+use geometria::picking::{MallasPiezas, Rayo};
 use glam::{DVec2, DVec3, Mat4, Vec2};
 use nucleo::medida::{self, Entrada};
 use nucleo::{IdPieza, Pieza};
@@ -68,6 +69,8 @@ pub struct EntradaVisor {
     /// Flecha apretada en este cuadro.
     pub tecla_eje: Option<TeclaEje>,
     pub proyector: Proyector,
+    /// Las mallas cortadas que se ven, para elegir piezas con el mouse.
+    pub mallas: Arc<MallasPiezas>,
 }
 
 /// Lleva puntos del modelo a la pantalla, con la cámara de este cuadro.

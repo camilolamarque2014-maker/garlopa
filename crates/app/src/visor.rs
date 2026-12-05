@@ -2,6 +2,7 @@
 //! el cuadro al renderer y lo muestra como una imagen dentro de la interfaz.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use egui::{Color32, CursorIcon, PointerButton, Pos2, Rect, Sense};
@@ -444,6 +445,7 @@ impl Visor {
             doble_clic: respuesta.double_clicked_by(PointerButton::Primary),
             tecla_eje,
             proyector,
+            mallas: Arc::clone(&self.geometria.mallas),
         };
         // Si se está editando una unión, el editor tiene prioridad sobre sus elementos.
         let usado = self.editor.manejar(&entrada, doc);

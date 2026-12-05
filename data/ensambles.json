@@ -1277,6 +1277,14 @@
           "fuente": null,
           "tipo_fuente": null,
           "nota": "Sin fuente con número."
+        },
+        "profundidad_fraccion_espesor": {
+          "valor": null,
+          "min": 0.333,
+          "max": 0.5,
+          "fuente": "Canadian Woodworking, consejos sobre colas de milano deslizantes (canadianwoodworking.com/?p=54643)",
+          "tipo_fuente": "secundaria",
+          "nota": "La canaleta de la cola, entre 1/3 y 1/2 del espesor de la pieza que la recibe. Un diagrama de Fine Woodworking la da en la mitad."
         }
       },
       "descripcion": "Una lengüeta en cola de milano corre dentro de una ranura igual."
@@ -1342,12 +1350,12 @@
       },
       "reglas": {
         "lengueta_espesor_fraccion": {
-          "valor": null,
+          "valor": 0.333,
           "min": null,
           "max": null,
-          "fuente": null,
-          "tipo_fuente": null,
-          "nota": "Sin fuente primaria con número. Fairham da cepillos para tablas de 3/8\", 5/8\" y 3/4\" y dice que las más gruesas se unen con tarugos o lengüeta suelta (p. 51)."
+          "fuente": "Popular Woodworking, «Tongue & Groove Joinery» (popularwoodworking.com/techniques/tongue-groove-joinery)",
+          "tipo_fuente": "secundaria",
+          "nota": "Regla general: lengüeta cuadrada de más o menos un tercio del espesor, centrada en el canto. Rockler y Woodcraft dicen lo mismo."
         }
       },
       "descripcion": "Una pieza tiene una lengüeta en el canto que entra en la ranura de la otra."
@@ -1546,6 +1554,14 @@
           "fuente": "Rodriguez, M., «All About Spline Joints», Fine Woodworking (12/09/2005)",
           "tipo_fuente": "secundaria",
           "nota": "Lengüeta de 1/4\" para material de 3/4\"."
+        },
+        "distancia_al_interior_mm": {
+          "valor": 3.2,
+          "min": null,
+          "max": null,
+          "fuente": "Woodcraft, «Table-Sawn Splines» (woodcraft.com/blog_entries/table-sawn-splines)",
+          "tipo_fuente": "secundaria",
+          "nota": "El corte para la lengüeta queda a 1/8\" del vértice de adentro del inglete; Woodsmith: tan hondo como se pueda sin salir por la esquina de adentro."
         }
       },
       "descripcion": "Inglete con una lengüeta suelta a lo largo del corte."
@@ -1582,12 +1598,12 @@
           "nota": "Para una esquina en ángulo recto: corte a 45° (p. 167)."
         },
         "espesor_estaquilla_mm": {
-          "valor": null,
+          "valor": 3.2,
           "min": null,
           "max": null,
-          "fuente": null,
-          "tipo_fuente": null,
-          "nota": "Sin fuente con número. Fairham usa estaquillas de chapa en cajas de 1/4\" a 3/8\" (p. 178)."
+          "fuente": "Woodsmith, «Mighty Miters at the Table Saw» (woodsmith.com/article/mighty-miters-at-the-table-saw)",
+          "tipo_fuente": "secundaria",
+          "nota": "Una tira de 1/8\" que entra justa en el corte de 1/8\" de la sierra. Conviene medir el corte de la sierra propia."
         },
         "espesor_pieza_fairham_mm": {
           "valor": null,
@@ -1596,6 +1612,14 @@
           "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
           "tipo_fuente": "primaria",
           "nota": "Las estaquillas de chapa son para cajas de 1/4\" a 3/8\" de espesor (p. 178)."
+        },
+        "distancia_al_interior_mm": {
+          "valor": 3.2,
+          "min": null,
+          "max": null,
+          "fuente": "Woodcraft, «Table-Sawn Splines» (woodcraft.com/blog_entries/table-sawn-splines)",
+          "tipo_fuente": "secundaria",
+          "nota": "El corte para la lengüeta queda a 1/8\" del vértice de adentro del inglete; Woodsmith: tan hondo como se pueda sin salir por la esquina de adentro."
         }
       },
       "descripcion": "Inglete reforzado con plaquitas de madera en cortes que cruzan la esquina."
@@ -1721,11 +1745,19 @@
         },
         "separacion_mm": {
           "valor": null,
-          "min": null,
-          "max": null,
-          "fuente": null,
-          "tipo_fuente": null,
-          "nota": "Sin fuente con número."
+          "min": 152,
+          "max": 254,
+          "fuente": "DeWalt, manual del DW682 (manualslib.com/manual/2111967/Dewalt-Dw682.html, p. 11)",
+          "tipo_fuente": "primaria",
+          "nota": "Galletas cada 6 a 10 pulgadas entre centros en uniones de canto."
+        },
+        "distancia_al_extremo_mm": {
+          "valor": null,
+          "min": 51,
+          "max": 76,
+          "fuente": "DeWalt, manual del DW682 (manualslib.com/manual/2111967/Dewalt-Dw682.html, p. 11)",
+          "tipo_fuente": "primaria",
+          "nota": "El centro de las galletas de las puntas, a 2 o 3 pulgadas del extremo de la pieza."
         }
       },
       "descripcion": "Plaquitas ovaladas de haya prensada en ranuras hechas con galletera; se hinchan con la cola."

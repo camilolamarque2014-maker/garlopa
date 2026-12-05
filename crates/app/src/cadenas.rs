@@ -154,6 +154,8 @@ pub const CONTACTO_CON_LUZ: &str = "enfrentadas, con luz (cajón o puerta interi
 pub const CONTACTO_CRUZADA_ESQUINA: &str = "cruzadas en esquina, al mismo nivel";
 pub const CONTACTO_CRUZADA_T: &str = "cruzadas en T, al mismo nivel";
 pub const CONTACTO_CRUZADA_CRUZ: &str = "cruzadas en cruz, al mismo nivel";
+pub const CONTACTO_ESQUINA_CAJA: &str =
+    "esquina de caja: se cruzan en la punta, una al ras de la otra";
 pub const CONTACTO_LUZ: &str = "luz de";
 pub const UNIONES_EXISTENTES: &str = "Uniones";
 pub const UNIONES_AGREGAR: &str = "Agregar una unión";
@@ -180,6 +182,18 @@ pub const UNIONES_NO_SIRVE_CAJA_ESPIGA_PASANTE: &str = "Para una espiga pasante,
 pub const UNIONES_NO_SIRVE_MEDIA_MADERA: &str = "Para una media madera, cruzá dos piezas del \
      mismo espesor al mismo nivel, una encima de la otra (en esquina, en T o en cruz, según \
      la que elijas).";
+pub const UNIONES_NO_SIRVE_ENCOLADO: &str = "Para encolar, las piezas se tienen que tocar a \
+     tope (el canto de una contra la cara de la otra) o cara contra cara.";
+pub const UNIONES_NO_SIRVE_RANURA_ESTANTE: &str = "Meté el estante en el lateral lo que tiene \
+     que entrar (por ejemplo, 6 mm), lejos de los bordes.";
+pub const UNIONES_NO_SIRVE_RANURA_LENGUETA: &str = "Para ranura y lengüeta, meté una pieza en \
+     la otra lo que tiene que entrar la lengüeta, con todo su espesor adentro.";
+pub const UNIONES_NO_SIRVE_HORQUILLA: &str = "Para una horquilla, cruzá dos piezas del mismo \
+     espesor al mismo nivel, en esquina o en T.";
+pub const UNIONES_NO_SIRVE_ESQUINA_CAJA: &str = "Es para la esquina de una caja: las dos tablas \
+     se cruzan en la punta, superpuestas en todo el espesor de cada una y al ras por fuera.";
+pub const UNIONES_NO_SIRVE_INGLETE: &str = "Para un inglete, cruzá dos piezas en esquina, \
+     superpuestas en la punta: el corte va en la diagonal del cruce.";
 pub const UNIONES_OTRAS: &str = "Otras uniones (no sirven para cómo se tocan estas piezas)";
 pub const UNIONES_CORREDERA_SIN_AGUJEROS_CAJON: &str = "Los agujeros del costado del cajón no \
      se dibujan: las hojas técnicas no dan su posición. Ubicalos con la corredera en la mano.";
@@ -242,6 +256,18 @@ pub const AVISO_CORREDERA_LUZ: &str =
 pub const AVISO_CORREDERA_LARGA: &str = "La corredera de {} mm no entra en el costado de {} mm.";
 pub const AVISO_VETA_CRUZADA: &str = "Maderas macizas encoladas a veta cruzada en {} mm: la \
      madera se mueve y puede rajar o despegarse (criterio del proyecto: hasta {} mm).";
+pub const AVISO_GALLETA_GRANDE: &str = "El canto mide {} mm y esta galleta pide al menos {} \
+     mm (Lamello): la ranura lo debilita o sale por la cara. Usá una galleta más chica.";
+pub const AVISO_COLA_PENDIENTE: &str = "La cola de milano tiene pendiente 1:{}; Fairham la da \
+     entre 1:{} y 1:{}. Más abierta se rompe la punta; más cerrada no traba.";
+pub const AVISO_COLAS_NO_ENTRAN: &str = "Las colas no entran en el cruce con esos pines: \
+     probá con menos colas o con pines más angostos.";
+pub const AVISO_CANALETA_HONDA: &str = "La canaleta entra {} mm en el lateral; más de {} mm \
+     (la mitad del espesor) lo debilita (Fine Woodworking).";
+pub const AVISO_LENGUETA_HONDA: &str = "La lengüeta entra {} mm en la cara; con más de 2/3 del \
+     espesor ({} mm) la ranura puede salir del otro lado.";
+pub const AVISO_ENCOLADO_TESTA: &str = "Encolada por la testa (la punta) de una madera maciza: \
+     la cola casi no agarra ahí. Sumá tarugos, galletas o una espiga.";
 pub const UNIONES_EDITAR: &str = "Editar";
 pub const UNIONES_BORRAR: &str = "Borrar";
 pub const UNIONES_NUEVA: &str = "Unión nueva";
@@ -319,6 +345,55 @@ pub const UNION_MEDIA_MADERA_T: &str = "Media madera en T";
 pub const UNION_MEDIA_MADERA_CRUZ: &str = "Media madera en cruz";
 pub const UNION_MEDIA_MADERA_AYUDA: &str = "A cada pieza se le saca la mitad del espesor en el \
      cruce, y quedan al mismo nivel.";
+pub const UNION_A_TOPE_ENCOLADO: &str = "A tope encolado";
+pub const UNION_A_TOPE_ENCOLADO_AYUDA: &str = "Solo cola, sin cortes. Agarra bien cara contra \
+     cara o canto contra canto; en la testa casi no agarra.";
+pub const UNION_RANURA_ESTANTE: &str = "Ranura para estante";
+pub const UNION_RANURA_ESTANTE_AYUDA: &str = "Canaleta en la cara del lateral donde entra el \
+     estante entero. Fine Woodworking: 1/3 del espesor del lateral, nunca más de la mitad. Su \
+     profundidad es lo que el estante está metido.";
+pub const UNION_RANURA_LENGUETA: &str = "Ranura y lengüeta";
+pub const UNION_RANURA_LENGUETA_AYUDA: &str = "La parte de una pieza metida en la otra se \
+     adelgaza a 1/3 de su espesor, centrada (la lengüeta), y entra en una ranura de la otra a \
+     todo lo largo (Popular Woodworking).";
+pub const UNION_LENGUETA_SUELTA: &str = "Lengüeta suelta";
+pub const UNION_LENGUETA_SUELTA_AYUDA: &str = "A tope: una ranura en cada pieza, a todo lo \
+     largo, y una tira de madera encolada que entra la mitad en cada una.";
+pub const UNION_GALLETAS: &str = "Galletas";
+pub const UNION_GALLETAS_CORTO: &str = "galletas de";
+pub const UNION_GALLETAS_AYUDA: &str = "A tope: ranuras de 4 mm hechas con la galletera en las \
+     dos piezas, con una galleta de madera prensada en cada una. Se propone la más grande que \
+     entra en el canto (Lamello) y una cada 152 a 254 mm (DeWalt).";
+pub const UNION_HORQUILLA: &str = "Horquilla";
+pub const UNION_HORQUILLA_AYUDA: &str = "En el cruce, una pieza queda con una espiga de 1/3 del \
+     espesor en el medio y la otra con una horquilla que la abraza (Fairham).";
+pub const UNION_DEDOS: &str = "Unión de dedos";
+pub const UNION_DEDOS_AYUDA: &str = "La esquina se parte en dedos rectos alternados entre las \
+     dos tablas, de la mitad del espesor cada uno (Fine Woodworking).";
+pub const UNION_COLA_MILANO_PASANTE: &str = "Cola de milano pasante";
+pub const UNION_COLA_MILANO_PASANTE_AYUDA: &str = "Colas en una tabla y pines en la otra, con \
+     los costados inclinados: la esquina traba en un sentido. Se ven de los dos lados. \
+     Pendiente de 1:8 a 1:6 (Fairham).";
+pub const UNION_COLA_MILANO_CIEGA: &str = "Cola de milano ciega";
+pub const UNION_COLA_MILANO_CIEGA_AYUDA: &str = "Como la pasante, pero la tabla de los pines \
+     tapa las colas con un solape (6,35 mm, Fairham): desde el frente no se ven. La de los \
+     frentes de cajón.";
+pub const UNION_COLA_MILANO_DESLIZANTE: &str = "Cola de milano deslizante";
+pub const UNION_COLA_MILANO_DESLIZANTE_AYUDA: &str = "Como la ranura para estante, pero con los \
+     costados inclinados: el estante entra deslizando y no se separa. Entre 1/3 y 1/2 del \
+     espesor del lateral (Canadian Woodworking).";
+pub const UNION_INGLETE_SIMPLE: &str = "Inglete";
+pub const UNION_INGLETE_SIMPLE_AYUDA: &str = "Las dos piezas cortadas en la diagonal del cruce \
+     (a 45° en una esquina recta): no se ve la testa. Encolado solo es débil.";
+pub const UNION_INGLETE_LENGUETA: &str = "Inglete con lengüeta";
+pub const UNION_INGLETE_LENGUETA_AYUDA: &str = "Inglete con una tira de madera que atraviesa el \
+     corte, a lo largo: lo refuerza y lo alinea al encolar.";
+pub const UNION_INGLETE_ESTAQUILLAS: &str = "Inglete con estaquillas";
+pub const UNION_INGLETE_ESTAQUILLAS_AYUDA: &str = "Inglete con cortes de sierra en la esquina de \
+     afuera y una chapa encolada en cada uno (Woodsmith: 3,2 mm, el corte de la sierra).";
+pub const UNION_INGLETE_CORTO: &str = "Inglete con";
+pub const UNION_ESTAQUILLAS_CORTO: &str = "estaquillas";
+pub const UNION_COLAS_CORTO: &str = "colas,";
 pub const PARAM_CODO: &str = "Codo";
 pub const PARAM_CODO_AYUDA: &str = "0: puerta superpuesta (cubre todo el canto); 9: \
      semisuperpuesta (dos puertas sobre un mismo lateral); 18: interior (entre los laterales).";
@@ -354,6 +429,41 @@ pub const PARAM_FRACCION: &str = "Se le saca a la primera";
 pub const PARAM_FRACCION_AYUDA: &str = "Qué parte del espesor se le saca a la primera pieza en \
      el cruce; a la otra, el resto. Lo común es la mitad.";
 pub const PARAM_INVERTIR: &str = "Invertir (la otra queda arriba)";
+pub const PARAM_SIN_MEDIDAS: &str = "Esta unión no tiene medidas que elegir.";
+pub const PARAM_ESPESOR_LENGUETA: &str = "Espesor de la lengüeta";
+pub const PARAM_ESPESOR_LENGUETA_AYUDA: &str = "Se recomienda 1/3 del espesor de la pieza.";
+pub const PARAM_ANCHO_LENGUETA: &str = "Ancho de la lengüeta";
+pub const PARAM_ANCHO_LENGUETA_AYUDA: &str = "Entra la mitad en cada pieza. Fairham la da de \
+     22,2 mm; que no entre más de 2/3 del espesor en la cara.";
+pub const PARAM_LARGO_GALLETA: &str = "Largo de la galleta";
+pub const PARAM_GALLETA_AYUDA: &str = "Lamello: la 0 mide 47 × 15, la 10 mide 53 × 19 y la 20 \
+     mide 56 × 23, todas de 4 mm.";
+pub const PARAM_ANCHO_GALLETA: &str = "Ancho de la galleta";
+pub const PARAM_ESPESOR_GALLETA: &str = "Espesor de la galleta";
+pub const PARAM_PROFUNDIDAD_GALLETA_AYUDA: &str = "De cada ranura, en cada pieza.";
+pub const PARAM_INVERTIR_HORQUILLA: &str = "Invertir (la espiga en la otra)";
+pub const PARAM_ANCHO_DEDO: &str = "Ancho de los dedos";
+pub const PARAM_ANCHO_DEDO_AYUDA: &str = "Se achica un poco para que entren dedos enteros en el \
+     cruce. Fine Woodworking: la mitad del espesor.";
+pub const PARAM_INVERTIR_DEDOS: &str = "Invertir (empieza la otra tabla)";
+pub const PARAM_CANTIDAD_COLAS: &str = "Colas";
+pub const PARAM_PENDIENTE: &str = "Pendiente";
+pub const PARAM_PENDIENTE_AYUDA: &str = "Cuánto se abre la cola: 1:8 es un milímetro por cada \
+     ocho. Fairham: 1:8, y nunca más que 1:6.";
+pub const PARAM_ANCHO_PIN: &str = "Ancho de los pines";
+pub const PARAM_ANCHO_PIN_AYUDA: &str = "En su lado angosto. En cada punta va medio pin; las \
+     colas se reparten el resto.";
+pub const PARAM_SOLAPE: &str = "Solape";
+pub const PARAM_SOLAPE_AYUDA: &str = "Cuánto tapa las colas la tabla de los pines (Fairham: \
+     6,35 mm).";
+pub const PARAM_INVERTIR_COLAS: &str = "Invertir (las colas en la otra tabla)";
+pub const PARAM_BOCA: &str = "Boca";
+pub const PARAM_BOCA_AYUDA: &str = "Ancho de la canaleta en la cara del lateral; hacia el \
+     fondo se abre según la pendiente.";
+pub const PARAM_ESPESOR_ESTAQUILLA: &str = "Espesor de la estaquilla";
+pub const PARAM_AL_INTERIOR: &str = "Antes de la esquina de adentro";
+pub const PARAM_AL_INTERIOR_AYUDA: &str = "Hasta dónde llega el corte: se deja madera antes de \
+     la esquina de adentro para no atravesarla (Woodcraft: 3,2 mm).";
 pub const MEDIDAS_CORREDERA: &str = "Corredera de";
 pub const MEDIDAS_AGUJEROS_LATERAL: &str = "agujeros en el lateral";
 pub const MEDIDAS_ESPIGA: &str = "Espiga:";
@@ -362,6 +472,12 @@ pub const MEDIDAS_CRUCE: &str = "Cruce:";
 pub const MEDIDAS_SE_SACA: &str = "se saca";
 pub const MEDIDAS_A_CADA_UNA: &str = "a una y";
 pub const MEDIDAS_A_LA_OTRA: &str = "a la otra";
+pub const MEDIDAS_LENGUETA: &str = "Lengüeta:";
+pub const MEDIDAS_RANURA: &str = "Ranura:";
+pub const MEDIDAS_LENGUETA_SUELTA: &str = "Lengüeta suelta:";
+pub const MEDIDAS_COLAS_EN: &str = "colas";
+pub const MEDIDAS_UN_CRUCE_DE: &str = "en un cruce de";
+pub const MEDIDAS_BOCA: &str = "Boca:";
 pub const UNIONES_SIN_PILOTO_POCKET: &str = "Sin agujero piloto: ninguna fuente da su diámetro. \
      Se dibuja la cajera; el tornillo atraviesa el resto de la pieza sin agujero.";
 pub const PARAM_DIAMETRO_EXCENTRICA: &str = "Diámetro de la excéntrica";

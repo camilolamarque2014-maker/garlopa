@@ -126,6 +126,31 @@ pub enum Problema {
         ancho: f64,
         maximo: f64,
     },
+    /// La galleta pide más espesor que el de la pieza que apoya el canto.
+    GalletaGrande {
+        espesor: f64,
+        minimo: f64,
+    },
+    /// Fuera de 1:8 a 1:6.
+    ColaPendiente {
+        pendiente: f64,
+        min: f64,
+        max: f64,
+    },
+    /// Con esa cantidad de colas y ese ancho de pines, las colas no entran en el alto.
+    ColasNoEntran,
+    /// La canaleta (del estante o de la cola deslizante) pasa de la mitad del espesor.
+    CanaletaHonda {
+        profundidad: f64,
+        maximo: f64,
+    },
+    /// La ranura de la lengüeta suelta entra en la cara más que 2/3 del espesor.
+    LenguetaHonda {
+        profundidad: f64,
+        maximo: f64,
+    },
+    /// Encolada a tope por la testa de una madera maciza.
+    EncoladoTesta,
 }
 
 /// Un aviso de una unión.
@@ -514,13 +539,130 @@ pub fn validar_union<'m>(
                 );
             }
         }
+        Parametros::Galletas { largo, .. } => {
+            let tamanos = datos
+                .ensamble("galletas")
+                .and_then(|e| e.reglas.get("tamanos"))
+                .and_then(|v| v.as_array());
+            let minimo = tamanos.into_iter().flatten().find_map(|t| {
+                let medidas = t.get("medidas_mm")?.as_str()?;
+                let largo_t: f64 = medidas.split('×').next()?.trim().parse().ok()?;
+                ((largo_t - largo).abs() < 1e-6)
+                    .then(|| t.get("espesor_min_a_tope_mm")?.get("valor")?.as_f64())?
+            });
+            if let Some(minimo) = minimo
+                && c.ancho < minimo - TOLERANCIA_MM
+            {
+                avisar(
+                    Problema::GalletaGrande {
+                        espesor: c.ancho,
+                        minimo,
+                    },
+                    propuesta(TipoUnion::Galletas, &piezas),
+                );
+            }
+        }
+        Parametros::ColaMilano {
+            ciega,
+            pendiente,
+            cantidad,
+            ancho_pin,
+            solape,
+            invertir,
+        } => {
+            let id = if ciega {
+                "cola_milano_ciega"
+            } else {
+                "cola_milano_pasante"
+            };
+            if let Some((min, max)) = regla(id, "pendiente").and_then(|d| Some((d.min?, d.max?)))
+                && (pendiente < min - 1e-6 || pendiente > max + 1e-6)
+            {
+                let arreglo = cambiar(&u.parametros, |p| {
+                    if let Parametros::ColaMilano { pendiente, .. } = p {
+                        *pendiente = min;
+                    }
+                });
+                avisar(
+                    Problema::ColaPendiente {
+                        pendiente,
+                        min,
+                        max,
+                    },
+                    Some(arreglo),
+                );
+            }
+            // El largo de las colas: el espesor de la tabla de los pines, menos el solape.
+            let largo_colas = if invertir { c.profundidad } else { c.ancho } - solape;
+            let n = f64::from(cantidad.max(1));
+            let w = (c.largo - (n + 1.0) * ancho_pin) / n;
+            if largo_colas <= 0.0 || w - 2.0 * largo_colas * pendiente <= 0.0 {
+                let arreglo = datos.propuesta(u.tipo(), &piezas).map(|p| {
+                    cambiar(&p, |p| {
+                        if let Parametros::ColaMilano { invertir: i, .. } = p {
+                            *i = invertir;
+                        }
+                    })
+                });
+                avisar(Problema::ColasNoEntran, arreglo);
+            }
+        }
+        Parametros::RanuraEstante { .. } | Parametros::ColaDeslizante { .. } => {
+            let id = if matches!(u.parametros, Parametros::RanuraEstante { .. }) {
+                "ranura_estante"
+            } else {
+                "cola_milano_deslizante"
+            };
+            if let Some(f) = regla(id, "profundidad_fraccion_espesor").and_then(|d| d.max) {
+                let maximo = espesor_segun(base, c.normal) * f;
+                if c.profundidad > maximo + TOLERANCIA_MM {
+                    avisar(
+                        Problema::CanaletaHonda {
+                            profundidad: c.profundidad,
+                            maximo,
+                        },
+                        None,
+                    );
+                }
+            }
+        }
+        Parametros::LenguetaSuelta { ancho, .. } => {
+            if let Some(f) =
+                regla("tarugos", "profundidad_max_en_cara_fraccion_espesor").and_then(|d| d.valor)
+            {
+                let maximo = espesor_segun(base, c.normal) * f;
+                if ancho / 2.0 > maximo + TOLERANCIA_MM {
+                    avisar(
+                        Problema::LenguetaHonda {
+                            profundidad: ancho / 2.0,
+                            maximo,
+                        },
+                        propuesta(TipoUnion::LenguetaSuelta, &piezas),
+                    );
+                }
+            }
+        }
+        Parametros::Encolado => {
+            // La cola casi no agarra en la testa (ensambles.json → a_tope_encolado).
+            if let Some(veta) = veta_maciza(entrante, mat(entrante))
+                && veta.dot(c.normal).abs() > 0.9
+            {
+                avisar(Problema::EncoladoTesta, None);
+            }
+        }
         _ => {}
     }
 
     // Veta cruzada en las uniones encoladas.
     let encolada = matches!(
         u.parametros,
-        Parametros::Tarugos { .. } | Parametros::CajaEspiga { .. } | Parametros::MediaMadera { .. }
+        Parametros::Tarugos { .. }
+            | Parametros::CajaEspiga { .. }
+            | Parametros::MediaMadera { .. }
+            | Parametros::RanuraLengueta { .. }
+            | Parametros::Horquilla { .. }
+            | Parametros::Dedos { .. }
+            | Parametros::ColaMilano { .. }
     );
     if encolada
         && let (Some(va), Some(vb)) = (
@@ -576,6 +718,12 @@ fn con_cantidad_y_margen(mut p: Parametros, actual: &Parametros) -> Parametros {
             cantidad, margen, ..
         }
         | Parametros::Bisagras {
+            cantidad, margen, ..
+        }
+        | Parametros::Galletas {
+            cantidad, margen, ..
+        }
+        | Parametros::IngleteEstaquillas {
             cantidad, margen, ..
         } => {
             *cantidad = n;
@@ -996,6 +1144,76 @@ mod tests {
         assert!(matches!(
             problemas(&proyecto(a, b, &[mm]))[..],
             [Problema::VetaCruzada { .. }]
+        ));
+    }
+
+    #[test]
+    fn ensambles_de_la_entrega_4_mal_puestos() {
+        // Galleta 20 (pide 13 mm a tope) en un canto de 12: la 10 pide 11 y entra.
+        let fino = caja(2, [18.0, 0.0, 300.0], [564.0, 400.0, 12.0]);
+        let galletas = Parametros::Galletas {
+            cantidad: 2,
+            margen: 51.0,
+            largo: 56.0,
+            ancho: 23.0,
+            espesor: 4.0,
+            profundidad: 12.3,
+        };
+        let lista = avisos(&proyecto(lateral(), fino, &[galletas]));
+        assert!(matches!(
+            lista[..],
+            [Aviso { problema: Problema::GalletaGrande { espesor, minimo }, arreglo: Some(Parametros::Galletas { largo, .. }), .. }]
+                if espesor == 12.0 && minimo == 13.0 && largo == 53.0
+        ));
+        // Lengüeta suelta de 30 de ancho: entra 15 en la cara de un lateral de 18, más
+        // que 2/3 × 18 = 12.
+        let estante = caja(2, [18.0, 0.0, 300.0], [564.0, 400.0, 18.0]);
+        let lengueta = Parametros::LenguetaSuelta {
+            espesor: 6.0,
+            ancho: 30.0,
+        };
+        assert!(matches!(
+            problemas(&proyecto(lateral(), estante.clone(), &[lengueta]))[..],
+            [Problema::LenguetaHonda { profundidad, maximo }] if profundidad == 15.0 && (maximo - 12.0).abs() < 0.01
+        ));
+        // Estante metido 10 en un lateral de 18: más que la mitad (9).
+        let metido = caja(2, [8.0, 0.0, 300.0], [564.0, 400.0, 18.0]);
+        assert!(matches!(
+            problemas(&proyecto(lateral(), metido, &[Parametros::RanuraEstante { holgura: 0.0 }]))[..],
+            [Problema::CanaletaHonda { profundidad, maximo }] if cerca(profundidad, 10.0) && cerca(maximo, 9.0)
+        ));
+        // Cola de milano de 1:4, y 4 colas con pines de 15 en 90: (90 − 75) / 4 = 3,75,
+        // menos 2 × 18 × 0,125 = 4,5 en el hombro: no entran.
+        let costado = caja(1, [0.0, 0.0, 0.0], [18.0, 300.0, 90.0]);
+        let frente = caja(2, [0.0, 0.0, 0.0], [400.0, 18.0, 90.0]);
+        let cola = |pendiente: f64, cantidad: u32, ancho_pin: f64| Parametros::ColaMilano {
+            ciega: false,
+            pendiente,
+            cantidad,
+            ancho_pin,
+            solape: 0.0,
+            invertir: false,
+        };
+        assert!(matches!(
+            avisos(&proyecto(costado.clone(), frente.clone(), &[cola(0.25, 2, 9.0)]))[..],
+            [Aviso { problema: Problema::ColaPendiente { .. }, arreglo: Some(Parametros::ColaMilano { pendiente, .. }), .. }]
+                if pendiente == 0.125
+        ));
+        assert!(matches!(
+            problemas(&proyecto(costado, frente, &[cola(0.125, 4, 15.0)]))[..],
+            [Problema::ColasNoEntran]
+        ));
+        // Un listón de guatambú encolado a tope por la punta (su veta va a lo largo, en
+        // Y; `caja` deja el largo en el X local) contra la cara de una tabla parada.
+        let maciza = |mut p: Pieza| {
+            p.material = IdMaterial::from("guatambu_blanco");
+            p
+        };
+        let a = maciza(caja(1, [0.0, 0.0, 0.0], [600.0, 22.0, 200.0]));
+        let b = maciza(caja(2, [300.0, 22.0, 0.0], [45.0, 400.0, 22.0]));
+        assert!(matches!(
+            problemas(&proyecto(a, b, &[Parametros::Encolado]))[..],
+            [Problema::EncoladoTesta]
         ));
     }
 

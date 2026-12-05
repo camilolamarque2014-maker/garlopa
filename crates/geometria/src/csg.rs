@@ -105,6 +105,15 @@ pub fn herramienta(op: &Operacion, medidas: &Medidas) -> Manifold {
             let t = b - a;
             caja(a.to_array(), t.to_array())
         }
+        // El prisma ya viene con lo que tenga que sobresalir (lo arma quien sabe qué
+        // caras dan afuera de la pieza).
+        Operacion::Prisma { cara, hondo } => {
+            let puntos: Vec<[f64; 3]> = cara
+                .iter()
+                .flat_map(|&p| [p.to_array(), (p + hondo).to_array()])
+                .collect();
+            Manifold::hull_pts(&puntos)
+        }
     }
 }
 
@@ -288,6 +297,29 @@ mod tests {
             "{} vs {esperado}",
             malla.volumen()
         );
+    }
+
+    #[test]
+    fn prisma_triangular_saca_medio_bloque() {
+        // Placa de 100 × 100 × 18 menos el prisma de la mitad de la diagonal (un
+        // triángulo que sobresale de la placa): queda la mitad, 100 × 100 / 2 × 18 =
+        // 90 000 mm³.
+        let medidas = Medidas {
+            largo: 100.0,
+            ancho: 100.0,
+            espesor: 18.0,
+        };
+        let corte = Operacion::Prisma {
+            cara: [
+                DVec3::new(-10.0, -10.0, -1.0),
+                DVec3::new(110.0, -10.0, -1.0),
+                DVec3::new(-10.0, 110.0, -1.0),
+                DVec3::new(-10.0, 110.0, -1.0),
+            ],
+            hondo: DVec3::new(0.0, 0.0, 20.0),
+        };
+        let bloque = caja([0.0; 3], [100.0, 100.0, 18.0]);
+        revisar(&bloque.difference(&herramienta(&corte, &medidas)), 90_000.0);
     }
 
     #[test]

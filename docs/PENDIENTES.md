@@ -60,6 +60,10 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Distancia mínima de la caja al extremo** (Fase 2 → cuando aparezca la fuente). `ensambles.json` la tiene en `null`: hoy solo se avisa si la caja llega a la punta.
 - **Placas de bisagra de otra altura** (Fase 2 → Fase 6). El codo y la cota C se calculan con la placa 0; Blum también tiene placas de 3 y 9 mm.
 - **Rebaje desde un contacto a tope en L** (Fase 2 → Fase 6). `ensambles.json` dice que el rebaje también sirve en L; hoy hay que meter una pieza en la otra. Se podría ofrecer correr la pieza y cortar el rebaje en un paso.
+- **Caja y espiga acuñada y con hombros** (Fase 2 → Fase 6). La especificación las lista; `ensambles.json` tiene la acuñada (`caja_espiga_acunada`), pero no hay unión que la corte. Falta modelar las cuñas y los hombros de la espiga.
+- **Ranura de la galleta en arco** (Fase 2 → Fase 6). Hoy se corta como una caja; la galletera deja un arco. Hace falta el diámetro de la fresa con fuente (Lamello).
+- **Cola de milano con colas desparejas o a mano** (Fase 2 → Fase 6). Hoy se reparten parejas; en el taller a veces se hacen más angostas o con los pines de las puntas más anchos.
+- **Inglete en ángulos que no son rectos** (Fase 2 → Fase 6). El corte va en la diagonal del cruce, así que solo sale a 45° cuando las piezas son del mismo espesor y forman 90°.
 - **Los herrajes no acompañan el arrastre** (Fase 2 → Fase 6). Mientras se mueve una pieza con Mover, sus agujeros la siguen pero sus herrajes se ocultan hasta soltarla.
 
 ## Distribución

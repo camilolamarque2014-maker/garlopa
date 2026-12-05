@@ -116,7 +116,7 @@ impl Mover {
     ) {
         match self.paso().clone() {
             Paso::Base => {
-                let bajo = apuntar::bajo_mouse(Some(rayo), doc);
+                let bajo = apuntar::bajo_mouse(Some(rayo), doc, &e.mallas);
                 if bajo != self.bajo_mouse {
                     self.bajo_mouse = bajo;
                     self.tocar();
@@ -389,6 +389,7 @@ mod tests {
                 Mat4::IDENTITY,
                 Rect::from_min_size(Pos2::ZERO, egui::vec2(100.0, 100.0)),
             ),
+            mallas: Default::default(),
         }
     }
 

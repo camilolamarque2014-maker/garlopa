@@ -1185,11 +1185,15 @@ impl eframe::App for AppGarlopa {
     }
 }
 
-/// Solo para desarrollo y para medir (`GARLOPA_DEMO=1`, `GARLOPA_DEMO=500` o
-/// `GARLOPA_DEMO=modulo` o `modulo100`): carga una mesa simple, una grilla de N piezas o
-/// módulos con uniones. `GARLOPA_RAYOS_X` arranca con los rayos X prendidos.
+/// Solo para desarrollo y para medir (`GARLOPA_DEMO=1`, `GARLOPA_DEMO=500`,
+/// `GARLOPA_DEMO=modulo` o `modulo100`, o `GARLOPA_DEMO=caja`): carga una mesa simple, una
+/// grilla de N piezas, módulos con uniones o cajas y un marco de macizo. `GARLOPA_RAYOS_X` arranca con los rayos X prendidos.
 fn cargar_demo(doc: &mut Documento) {
     let valor = std::env::var("GARLOPA_DEMO").unwrap_or_default();
+    if valor == "caja" {
+        cargar_demo_cajas(doc);
+        return;
+    }
     if let Some(resto) = valor.strip_prefix("modulo") {
         // `modulo` o `modulo100` (cien módulos en fila, para medir).
         let modulos: u32 = resto.parse().unwrap_or(1);
@@ -1280,6 +1284,7 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         material_entrante: TipoMaterial::Tablero,
         largo_contacto: 0.0,
         cubre: 0.0,
+        profundidad: 0.0,
     };
     // Las puertas, de 516 de alto, cubren los 18 mm del canto; los costados miden 380.
     let puerta = PiezasDeLaUnion {
@@ -1337,6 +1342,111 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         (7, 1, &bisagras),
         (0, 9, &correderas),
         (1, 10, &correderas),
+    ];
+    let mut uniones = Vec::new();
+    for (a, b, parametros) in pares {
+        let (Some(&a), Some(&b)) = (ids.get(a), ids.get(b)) else {
+            continue;
+        };
+        uniones.push(Union {
+            id: doc.proyecto.reservar_id_union(),
+            piezas: [a, b],
+            parametros: parametros.clone(),
+            posiciones: None,
+        });
+    }
+    doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);
+}
+
+/// Dos cajas de algarrobo de 400 × 250 × 120 con tablas de 18 (las esquinas
+/// superpuestas, como se dibujan para estas uniones): una con colas de milano (ciegas
+/// adelante, pasantes atrás) y otra con ingletes (simple, con lengüeta, con estaquillas) y
+/// una esquina de dedos. Detrás, un marco de listones de 45 × 22 con horquillas.
+fn cargar_demo_cajas(doc: &mut Documento) {
+    use nucleo::union::Parametros;
+    let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
+    let caja = |x: f64| -> [(&'static str, [f64; 3], [f64; 3]); 4] {
+        [
+            ("Frente", [x, 0.0, 0.0], [400.0, 18.0, 120.0]),
+            ("Fondo", [x, 232.0, 0.0], [400.0, 18.0, 120.0]),
+            ("Costado izquierdo", [x, 0.0, 0.0], [18.0, 250.0, 120.0]),
+            (
+                "Costado derecho",
+                [x + 382.0, 0.0, 0.0],
+                [18.0, 250.0, 120.0],
+            ),
+        ]
+    };
+    let marco: [(&str, [f64; 3], [f64; 3]); 4] = [
+        ("Travesaño de abajo", [0.0, 400.0, 0.0], [500.0, 45.0, 22.0]),
+        (
+            "Travesaño de arriba",
+            [0.0, 755.0, 0.0],
+            [500.0, 45.0, 22.0],
+        ),
+        ("Larguero izquierdo", [0.0, 400.0, 0.0], [45.0, 400.0, 22.0]),
+        ("Larguero derecho", [455.0, 400.0, 0.0], [45.0, 400.0, 22.0]),
+    ];
+    let mut piezas = Vec::new();
+    let mut ids = Vec::new();
+    for (nombre, origen, tam) in caja(0.0).into_iter().chain(caja(600.0)).chain(marco) {
+        let id = doc.proyecto.reservar_id();
+        let material = IdMaterial::from("algarrobo");
+        if let Some(mut p) = Pieza::desde_caja(id, DVec3::from(origen), ejes, tam, material) {
+            p.nombre = nombre.to_owned();
+            piezas.push(p);
+        }
+        ids.push(id);
+    }
+    doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
+    let tabla = PiezasDeLaUnion {
+        espesor_base: 18.0,
+        espesor_entrante: 18.0,
+        material_base: TipoMaterial::MaderaDura,
+        material_entrante: TipoMaterial::MaderaDura,
+        largo_contacto: 120.0,
+        cubre: 0.0,
+        profundidad: 0.0,
+    };
+    let liston = PiezasDeLaUnion {
+        espesor_base: 22.0,
+        espesor_entrante: 22.0,
+        largo_contacto: 45.0,
+        ..tabla
+    };
+    let propuesta = |tipo, piezas| doc.herrajes.propuesta(tipo, piezas);
+    let (
+        Some(ciega),
+        Some(pasante),
+        Some(lengueta),
+        Some(estaquillas),
+        Some(dedos),
+        Some(horquilla),
+    ) = (
+        propuesta(TipoUnion::ColaMilanoCiega, &tabla),
+        propuesta(TipoUnion::ColaMilanoPasante, &tabla),
+        propuesta(TipoUnion::IngleteLengueta, &tabla),
+        propuesta(TipoUnion::IngleteEstaquillas, &tabla),
+        propuesta(TipoUnion::UnionDedos, &tabla),
+        propuesta(TipoUnion::Horquilla, &liston),
+    )
+    else {
+        return;
+    };
+    // Como en un cajón: las colas en los costados y los pines en el frente y el fondo.
+    let pares: [(usize, usize, &Parametros); 12] = [
+        (2, 0, &ciega),
+        (3, 0, &ciega),
+        (2, 1, &pasante),
+        (3, 1, &pasante),
+        (6, 4, &Parametros::IngleteSimple),
+        (7, 4, &lengueta),
+        (6, 5, &estaquillas),
+        (7, 5, &dedos),
+        (10, 8, &horquilla),
+        (11, 8, &horquilla),
+        (10, 9, &horquilla),
+        (11, 9, &horquilla),
     ];
     let mut uniones = Vec::new();
     for (a, b, parametros) in pares {

@@ -494,6 +494,32 @@ pub fn texto_aviso(p: &Problema) -> String {
         Problema::VetaCruzada { ancho, maximo } => {
             rellenar(t::AVISO_VETA_CRUZADA, &[mm(ancho), mm(maximo)])
         }
+        Problema::GalletaGrande { espesor, minimo } => {
+            rellenar(t::AVISO_GALLETA_GRANDE, &[mm(espesor), mm(minimo)])
+        }
+        Problema::ColaPendiente {
+            pendiente,
+            min,
+            max,
+        } => {
+            // La pendiente se muestra como en el taller (1:8); la más abierta es la
+            // de número más chico.
+            let uno_en = |v: f64| mm_corto(1.0 / v.max(1e-6));
+            rellenar(
+                t::AVISO_COLA_PENDIENTE,
+                &[uno_en(pendiente), uno_en(max), uno_en(min)],
+            )
+        }
+        Problema::ColasNoEntran => t::AVISO_COLAS_NO_ENTRAN.to_owned(),
+        Problema::CanaletaHonda {
+            profundidad,
+            maximo,
+        } => rellenar(t::AVISO_CANALETA_HONDA, &[mm(profundidad), mm(maximo)]),
+        Problema::LenguetaHonda {
+            profundidad,
+            maximo,
+        } => rellenar(t::AVISO_LENGUETA_HONDA, &[mm(profundidad), mm(maximo)]),
+        Problema::EncoladoTesta => t::AVISO_ENCOLADO_TESTA.to_owned(),
     }
 }
 
@@ -908,7 +934,167 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros, a_mano: boo
                 ui.end_row();
                 campo_lado(ui, invertir, t::PARAM_INVERTIR);
             }
+            Parametros::Encolado | Parametros::IngleteSimple => {
+                ui.label(t::PARAM_SIN_MEDIDAS);
+                ui.end_row();
+            }
+            Parametros::RanuraEstante { holgura } => {
+                campo_mm(
+                    ui,
+                    t::PARAM_HOLGURA_CANALETA,
+                    holgura,
+                    Some(t::PARAM_HOLGURA_CANALETA_AYUDA),
+                );
+            }
+            Parametros::RanuraLengueta {
+                espesor_lengueta,
+                holgura_fondo,
+            } => {
+                campo_mm(
+                    ui,
+                    t::PARAM_ESPESOR_LENGUETA,
+                    espesor_lengueta,
+                    Some(t::PARAM_ESPESOR_LENGUETA_AYUDA),
+                );
+                campo_mm(
+                    ui,
+                    t::PARAM_HOLGURA_FONDO,
+                    holgura_fondo,
+                    Some(t::PARAM_HOLGURA_FONDO_AYUDA),
+                );
+            }
+            Parametros::LenguetaSuelta { espesor, ancho }
+            | Parametros::IngleteLengueta { espesor, ancho } => {
+                campo_mm(ui, t::PARAM_ESPESOR_LENGUETA, espesor, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_ANCHO_LENGUETA,
+                    ancho,
+                    Some(t::PARAM_ANCHO_LENGUETA_AYUDA),
+                );
+            }
+            Parametros::Galletas {
+                cantidad,
+                margen,
+                largo,
+                ancho,
+                espesor,
+                profundidad,
+            } => {
+                if !a_mano {
+                    campo_cantidad(ui, cantidad);
+                    campo_mm(ui, t::PARAM_MARGEN, margen, Some(t::PARAM_MARGEN_AYUDA));
+                }
+                campo_mm(
+                    ui,
+                    t::PARAM_LARGO_GALLETA,
+                    largo,
+                    Some(t::PARAM_GALLETA_AYUDA),
+                );
+                campo_mm(ui, t::PARAM_ANCHO_GALLETA, ancho, None);
+                campo_mm(ui, t::PARAM_ESPESOR_GALLETA, espesor, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_PROFUNDIDAD,
+                    profundidad,
+                    Some(t::PARAM_PROFUNDIDAD_GALLETA_AYUDA),
+                );
+            }
+            Parametros::Horquilla {
+                espesor_espiga,
+                invertir,
+            } => {
+                campo_mm(
+                    ui,
+                    t::PARAM_ESPESOR_ESPIGA,
+                    espesor_espiga,
+                    Some(t::PARAM_ESPESOR_ESPIGA_AYUDA),
+                );
+                campo_lado(ui, invertir, t::PARAM_INVERTIR_HORQUILLA);
+            }
+            Parametros::Dedos {
+                ancho_dedo,
+                invertir,
+            } => {
+                campo_mm(
+                    ui,
+                    t::PARAM_ANCHO_DEDO,
+                    ancho_dedo,
+                    Some(t::PARAM_ANCHO_DEDO_AYUDA),
+                );
+                campo_lado(ui, invertir, t::PARAM_INVERTIR_DEDOS);
+            }
+            Parametros::ColaMilano {
+                ciega,
+                pendiente,
+                cantidad,
+                ancho_pin,
+                solape,
+                invertir,
+            } => {
+                ui.label(t::PARAM_CANTIDAD_COLAS);
+                ui.add(DragValue::new(cantidad).range(1..=30).speed(0.05));
+                ui.end_row();
+                campo_pendiente(ui, pendiente);
+                campo_mm(
+                    ui,
+                    t::PARAM_ANCHO_PIN,
+                    ancho_pin,
+                    Some(t::PARAM_ANCHO_PIN_AYUDA),
+                );
+                if *ciega {
+                    campo_mm(ui, t::PARAM_SOLAPE, solape, Some(t::PARAM_SOLAPE_AYUDA));
+                }
+                campo_lado(ui, invertir, t::PARAM_INVERTIR_COLAS);
+            }
+            Parametros::ColaDeslizante { pendiente, boca } => {
+                campo_pendiente(ui, pendiente);
+                campo_mm(ui, t::PARAM_BOCA, boca, Some(t::PARAM_BOCA_AYUDA));
+            }
+            Parametros::IngleteEstaquillas {
+                cantidad,
+                margen,
+                espesor,
+                al_interior,
+            } => {
+                if !a_mano {
+                    campo_cantidad(ui, cantidad);
+                    campo_mm(ui, t::PARAM_MARGEN, margen, Some(t::PARAM_MARGEN_AYUDA));
+                }
+                campo_mm(ui, t::PARAM_ESPESOR_ESTAQUILLA, espesor, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_AL_INTERIOR,
+                    al_interior,
+                    Some(t::PARAM_AL_INTERIOR_AYUDA),
+                );
+            }
         });
+}
+
+/// La pendiente de una cola de milano, guardada como lo que se abre por cada mm y
+/// mostrada como en el taller: 1:8 es 0,125.
+fn campo_pendiente(ui: &mut egui::Ui, pendiente: &mut f64) {
+    ui.label(t::PARAM_PENDIENTE)
+        .on_hover_text(t::PARAM_PENDIENTE_AYUDA);
+    let mut uno_en = if *pendiente > 0.0 {
+        1.0 / *pendiente
+    } else {
+        8.0
+    };
+    if ui
+        .add(
+            DragValue::new(&mut uno_en)
+                .range(2.0..=20.0)
+                .speed(0.05)
+                .max_decimals(1)
+                .prefix("1:"),
+        )
+        .changed()
+    {
+        *pendiente = 1.0 / uno_en;
+    }
+    ui.end_row();
 }
 
 /// Las medidas de una unión sin elementos que se ubican, que salen de dónde están las
@@ -921,8 +1107,57 @@ fn medidas_sin_elementos(
     parametros: &Parametros,
 ) {
     match *parametros {
-        Parametros::Ranura { .. } | Parametros::Rebaje { .. } => {
+        Parametros::Ranura { .. }
+        | Parametros::Rebaje { .. }
+        | Parametros::RanuraEstante { .. } => {
             medidas_canaleta(ui, paleta, c, parametros);
+        }
+        Parametros::RanuraLengueta {
+            espesor_lengueta,
+            holgura_fondo,
+        } => {
+            ui.label(format!(
+                "{} {} × {} × {} mm",
+                t::MEDIDAS_LENGUETA,
+                mm_corto(espesor_lengueta),
+                mm_corto(c.largo),
+                mm_corto(c.profundidad)
+            ));
+            ui.label(format!(
+                "{} {} × {} × {} mm",
+                t::MEDIDAS_RANURA,
+                mm_corto(espesor_lengueta),
+                mm_corto(c.largo),
+                mm_corto(c.profundidad + holgura_fondo)
+            ));
+        }
+        Parametros::LenguetaSuelta { espesor, ancho }
+        | Parametros::IngleteLengueta { espesor, ancho } => {
+            ui.label(format!(
+                "{} {} × {} × {} mm",
+                t::MEDIDAS_LENGUETA_SUELTA,
+                mm_corto(espesor),
+                mm_corto(ancho),
+                mm_corto(c.largo)
+            ));
+        }
+        Parametros::ColaMilano { cantidad, .. } => {
+            ui.label(format!(
+                "{} {} {} {} mm",
+                cantidad,
+                t::MEDIDAS_COLAS_EN,
+                t::MEDIDAS_UN_CRUCE_DE,
+                mm_corto(c.largo)
+            ));
+        }
+        Parametros::ColaDeslizante { boca, .. } => {
+            ui.label(format!(
+                "{} {} mm, {} {} mm",
+                t::MEDIDAS_BOCA,
+                mm_corto(boca),
+                t::CANALETA_PROFUNDIDAD,
+                mm_corto(c.profundidad)
+            ));
         }
         Parametros::Correderas { largo, .. } => {
             ui.label(format!(
@@ -973,7 +1208,9 @@ fn medidas_sin_elementos(
 /// Las medidas de la ranura o del rebaje, que salen de dónde está la pieza.
 fn medidas_canaleta(ui: &mut egui::Ui, paleta: &Paleta, c: &Contacto, parametros: &Parametros) {
     let holgura = match parametros {
-        Parametros::Ranura { holgura } | Parametros::Rebaje { holgura } => *holgura,
+        Parametros::Ranura { holgura }
+        | Parametros::Rebaje { holgura }
+        | Parametros::RanuraEstante { holgura } => *holgura,
         _ => 0.0,
     };
     ui.label(format!(
@@ -1083,19 +1320,14 @@ fn lugar_libre(lista: &[f64], largo: f64) -> f64 {
 /// Mantiene la cantidad de los parámetros igual a la de elementos ubicados.
 fn poner_cantidad(parametros: &mut Parametros, n: u32) {
     match parametros {
-        Parametros::Tarugos { cantidad, .. }
-        | Parametros::Tornillos { cantidad, .. }
-        | Parametros::Minifix { cantidad, .. }
-        | Parametros::TornilloOculto { cantidad, .. }
-        | Parametros::Sistema32 { cantidad, .. }
-        | Parametros::Bisagras { cantidad, .. } => {
-            *cantidad = n.max(1);
+        // Solo las que tienen elementos que se ubican: la cantidad de colas de milano se
+        // elige en el editor.
+        p if p.tiene_elementos() => {
+            if let Some(cantidad) = p.cantidad_mut() {
+                *cantidad = n.max(1);
+            }
         }
-        Parametros::Ranura { .. }
-        | Parametros::Rebaje { .. }
-        | Parametros::Correderas { .. }
-        | Parametros::CajaEspiga { .. }
-        | Parametros::MediaMadera { .. } => {}
+        _ => {}
     }
 }
 
@@ -1195,9 +1427,42 @@ fn descripcion_union(u: &Union) -> String {
         Parametros::Correderas { largo, .. } => {
             format!("{} {} mm", t::UNION_CORREDERAS_CORTO, mm_corto(largo))
         }
-        Parametros::CajaEspiga { .. } | Parametros::MediaMadera { .. } => {
-            nombre_union(u.tipo()).to_owned()
-        }
+        Parametros::Galletas { largo, .. } => format!(
+            "{cantidad} {} {}{a_mano}",
+            t::UNION_GALLETAS_CORTO,
+            mm_corto(largo)
+        ),
+        Parametros::IngleteEstaquillas { .. } => format!(
+            "{} {cantidad} {}{a_mano}",
+            t::UNION_INGLETE_CORTO,
+            t::UNION_ESTAQUILLAS_CORTO
+        ),
+        Parametros::ColaMilano {
+            ciega,
+            cantidad,
+            pendiente,
+            ..
+        } => format!(
+            "{} {cantidad} {} 1:{}",
+            if ciega {
+                t::UNION_COLA_MILANO_CIEGA
+            } else {
+                t::UNION_COLA_MILANO_PASANTE
+            },
+            t::UNION_COLAS_CORTO,
+            mm_corto(1.0 / pendiente.max(1e-6))
+        ),
+        Parametros::CajaEspiga { .. }
+        | Parametros::MediaMadera { .. }
+        | Parametros::Encolado
+        | Parametros::RanuraEstante { .. }
+        | Parametros::RanuraLengueta { .. }
+        | Parametros::LenguetaSuelta { .. }
+        | Parametros::Horquilla { .. }
+        | Parametros::Dedos { .. }
+        | Parametros::ColaDeslizante { .. }
+        | Parametros::IngleteSimple
+        | Parametros::IngleteLengueta { .. } => nombre_union(u.tipo()).to_owned(),
     }
 }
 
@@ -1214,6 +1479,7 @@ pub fn nombre_contacto(tipo: TipoContacto) -> &'static str {
         TipoContacto::CruzadaEsquina => t::CONTACTO_CRUZADA_ESQUINA,
         TipoContacto::CruzadaT => t::CONTACTO_CRUZADA_T,
         TipoContacto::CruzadaCruz => t::CONTACTO_CRUZADA_CRUZ,
+        TipoContacto::EsquinaCaja => t::CONTACTO_ESQUINA_CAJA,
     }
 }
 
@@ -1233,6 +1499,19 @@ fn nombre_union(tipo: TipoUnion) -> &'static str {
         TipoUnion::MediaMaderaEsquina => t::UNION_MEDIA_MADERA_ESQUINA,
         TipoUnion::MediaMaderaT => t::UNION_MEDIA_MADERA_T,
         TipoUnion::MediaMaderaCruz => t::UNION_MEDIA_MADERA_CRUZ,
+        TipoUnion::ATopeEncolado => t::UNION_A_TOPE_ENCOLADO,
+        TipoUnion::RanuraEstante => t::UNION_RANURA_ESTANTE,
+        TipoUnion::RanuraLengueta => t::UNION_RANURA_LENGUETA,
+        TipoUnion::LenguetaSuelta => t::UNION_LENGUETA_SUELTA,
+        TipoUnion::Galletas => t::UNION_GALLETAS,
+        TipoUnion::Horquilla => t::UNION_HORQUILLA,
+        TipoUnion::UnionDedos => t::UNION_DEDOS,
+        TipoUnion::ColaMilanoPasante => t::UNION_COLA_MILANO_PASANTE,
+        TipoUnion::ColaMilanoCiega => t::UNION_COLA_MILANO_CIEGA,
+        TipoUnion::ColaMilanoDeslizante => t::UNION_COLA_MILANO_DESLIZANTE,
+        TipoUnion::IngleteSimple => t::UNION_INGLETE_SIMPLE,
+        TipoUnion::IngleteLengueta => t::UNION_INGLETE_LENGUETA,
+        TipoUnion::IngleteEstaquillas => t::UNION_INGLETE_ESTAQUILLAS,
     }
 }
 
@@ -1251,6 +1530,19 @@ fn ayuda_union(tipo: TipoUnion) -> &'static str {
         TipoUnion::MediaMaderaEsquina | TipoUnion::MediaMaderaT | TipoUnion::MediaMaderaCruz => {
             t::UNION_MEDIA_MADERA_AYUDA
         }
+        TipoUnion::ATopeEncolado => t::UNION_A_TOPE_ENCOLADO_AYUDA,
+        TipoUnion::RanuraEstante => t::UNION_RANURA_ESTANTE_AYUDA,
+        TipoUnion::RanuraLengueta => t::UNION_RANURA_LENGUETA_AYUDA,
+        TipoUnion::LenguetaSuelta => t::UNION_LENGUETA_SUELTA_AYUDA,
+        TipoUnion::Galletas => t::UNION_GALLETAS_AYUDA,
+        TipoUnion::Horquilla => t::UNION_HORQUILLA_AYUDA,
+        TipoUnion::UnionDedos => t::UNION_DEDOS_AYUDA,
+        TipoUnion::ColaMilanoPasante => t::UNION_COLA_MILANO_PASANTE_AYUDA,
+        TipoUnion::ColaMilanoCiega => t::UNION_COLA_MILANO_CIEGA_AYUDA,
+        TipoUnion::ColaMilanoDeslizante => t::UNION_COLA_MILANO_DESLIZANTE_AYUDA,
+        TipoUnion::IngleteSimple => t::UNION_INGLETE_SIMPLE_AYUDA,
+        TipoUnion::IngleteLengueta => t::UNION_INGLETE_LENGUETA_AYUDA,
+        TipoUnion::IngleteEstaquillas => t::UNION_INGLETE_ESTAQUILLAS_AYUDA,
     }
 }
 
@@ -1271,6 +1563,18 @@ fn no_sirve(tipo: TipoUnion) -> &'static str {
         TipoUnion::MediaMaderaEsquina | TipoUnion::MediaMaderaT | TipoUnion::MediaMaderaCruz => {
             t::UNIONES_NO_SIRVE_MEDIA_MADERA
         }
+        TipoUnion::ATopeEncolado => t::UNIONES_NO_SIRVE_ENCOLADO,
+        TipoUnion::RanuraEstante | TipoUnion::ColaMilanoDeslizante => {
+            t::UNIONES_NO_SIRVE_RANURA_ESTANTE
+        }
+        TipoUnion::RanuraLengueta => t::UNIONES_NO_SIRVE_RANURA_LENGUETA,
+        TipoUnion::LenguetaSuelta | TipoUnion::Galletas => t::UNIONES_NO_SIRVE_A_TOPE,
+        TipoUnion::Horquilla => t::UNIONES_NO_SIRVE_HORQUILLA,
+        TipoUnion::UnionDedos
+        | TipoUnion::ColaMilanoPasante
+        | TipoUnion::ColaMilanoCiega
+        | TipoUnion::IngleteEstaquillas => t::UNIONES_NO_SIRVE_ESQUINA_CAJA,
+        TipoUnion::IngleteSimple | TipoUnion::IngleteLengueta => t::UNIONES_NO_SIRVE_INGLETE,
     }
 }
 
@@ -1359,25 +1663,41 @@ mod tests {
                 .collect()
         };
         // Sin perfil manda la resistencia (de 1 a 5) y, a igual resistencia, la
-        // facilidad: caja y espiga (5; 2, la ciega y la pasante en el orden de la lista),
-        // media madera (4; 4), tarugos (3; 4), minifix (3; 3), tornillos y tornillo oculto
-        // (2; 5), rebaje (2; 4), ranura (2; 3) y al final los herrajes que no son una
-        // unión que se cargue (sin resistencia), por facilidad: soportes y correderas (4,
-        // en el orden de la lista) y bisagras (3).
+        // facilidad (a igual las dos, en el orden de la lista): caja y espiga (5; 2),
+        // colas de milano pasante y ciega (5; 1), media madera (4; 4), horquilla y dedos
+        // (4; 3), cola deslizante (4; 2), tarugos (3; 4), minifix, ranura para estante,
+        // ranura y lengüeta y lengüeta suelta (3; 3), ingletes con lengüeta y con
+        // estaquillas (3; 2), tornillos y tornillo oculto (2; 5), rebaje y galletas
+        // (2; 4), ranura (2; 3), a tope encolado (1; 5), inglete simple (1; 3) y al final
+        // los herrajes que no son una unión que se cargue (sin resistencia), por
+        // facilidad: soportes y correderas (4) y bisagras (3).
         assert_eq!(
             orden(&doc),
             [
                 TipoUnion::CajaEspigaCiega,
                 TipoUnion::CajaEspigaPasante,
+                TipoUnion::ColaMilanoPasante,
+                TipoUnion::ColaMilanoCiega,
                 TipoUnion::MediaMaderaEsquina,
                 TipoUnion::MediaMaderaT,
                 TipoUnion::MediaMaderaCruz,
+                TipoUnion::Horquilla,
+                TipoUnion::UnionDedos,
+                TipoUnion::ColaMilanoDeslizante,
                 TipoUnion::Tarugos,
                 TipoUnion::Minifix,
+                TipoUnion::RanuraEstante,
+                TipoUnion::RanuraLengueta,
+                TipoUnion::LenguetaSuelta,
+                TipoUnion::IngleteLengueta,
+                TipoUnion::IngleteEstaquillas,
                 TipoUnion::Tornillos,
                 TipoUnion::TornilloOculto,
                 TipoUnion::Rebaje,
+                TipoUnion::Galletas,
                 TipoUnion::Ranura,
+                TipoUnion::ATopeEncolado,
+                TipoUnion::IngleteSimple,
                 TipoUnion::Sistema32,
                 TipoUnion::Correderas,
                 TipoUnion::Bisagras,

@@ -28,6 +28,9 @@ const CANTIDAD_INICIAL: u32 = 2;
 /// De la bisagra de cada punta al extremo de la puerta. Criterio del proyecto: Blum no
 /// da un número.
 const MARGEN_BISAGRAS_MM: f64 = 100.0;
+/// Criterio del proyecto: una cola de milano cada tantos espesores de la tabla de las
+/// colas (ninguna fuente da cuántas).
+const COLAS_CADA_ESPESORES: f64 = 3.0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ErrorDatos {
@@ -212,6 +215,31 @@ struct ArchivoHerrajes {
     correderas: Correderas,
 }
 
+/// Un tamaño de galleta Lamello.
+#[derive(Deserialize)]
+struct TamanoGalleta {
+    /// Largo × ancho × espesor, como texto («47 × 15 × 4»).
+    medidas_mm: String,
+    profundidad_ranura_mm: Dato,
+    espesor_min_a_tope_mm: Dato,
+}
+
+impl TamanoGalleta {
+    fn medidas(&self) -> Option<[f64; 3]> {
+        let v: Vec<f64> = self
+            .medidas_mm
+            .split('×')
+            .map(|x| x.trim().replace(',', ".").parse().ok())
+            .collect::<Option<_>>()?;
+        <[f64; 3]>::try_from(v).ok()
+    }
+}
+
+/// Redondea al medio milímetro.
+fn al_medio_mm(v: f64) -> f64 {
+    (v * 2.0).round() / 2.0
+}
+
 /// Fila de la tabla de Kreg: espesor de la pieza que topa y largo del tornillo.
 #[derive(Deserialize)]
 struct FilaPocket {
@@ -284,6 +312,8 @@ pub struct PiezasDeLaUnion {
     /// Cuánto cubre la puerta el canto del lateral (mm); negativo si la puerta va adentro
     /// (la luz entre los dos, con signo menos).
     pub cubre: f64,
+    /// En un encastre, cuánto entra una pieza en la otra (mm); 0 en los demás.
+    pub profundidad: f64,
 }
 
 /// Vacío si no se pudieron leer los archivos (la app avisa y sigue sin propuestas).
@@ -380,7 +410,185 @@ impl DatosHerrajes {
             TipoUnion::MediaMaderaEsquina => self.propuesta_media_madera(FormaMediaMadera::Esquina),
             TipoUnion::MediaMaderaT => self.propuesta_media_madera(FormaMediaMadera::T),
             TipoUnion::MediaMaderaCruz => self.propuesta_media_madera(FormaMediaMadera::Cruz),
+            TipoUnion::ATopeEncolado => Some(Parametros::Encolado),
+            // Como la ranura del fondo: la canaleta sale de dónde está el estante.
+            TipoUnion::RanuraEstante => Some(Parametros::RanuraEstante { holgura: 0.0 }),
+            TipoUnion::RanuraLengueta => self.propuesta_ranura_lengueta(piezas),
+            TipoUnion::LenguetaSuelta => self.propuesta_lengueta_suelta(piezas),
+            TipoUnion::Galletas => self.propuesta_galletas(piezas),
+            TipoUnion::Horquilla => self.propuesta_horquilla(piezas),
+            TipoUnion::UnionDedos => self.propuesta_dedos(piezas),
+            TipoUnion::ColaMilanoPasante => self.propuesta_cola_milano(piezas, false),
+            TipoUnion::ColaMilanoCiega => self.propuesta_cola_milano(piezas, true),
+            TipoUnion::ColaMilanoDeslizante => self.propuesta_cola_deslizante(piezas),
+            TipoUnion::IngleteSimple => Some(Parametros::IngleteSimple),
+            TipoUnion::IngleteLengueta => self.propuesta_inglete_lengueta(piezas),
+            TipoUnion::IngleteEstaquillas => self.propuesta_inglete_estaquillas(piezas),
         }
+    }
+
+    /// Ranura y lengüeta: lengüeta de un tercio del espesor (Popular Woodworking), al medio
+    /// mm, y la ranura con la holgura de fondo de la caja y espiga.
+    fn propuesta_ranura_lengueta(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let fraccion = self
+            .regla("ranura_lengueta", "lengueta_espesor_fraccion")?
+            .valor?;
+        Some(Parametros::RanuraLengueta {
+            espesor_lengueta: al_medio_mm(piezas.espesor_entrante * fraccion),
+            holgura_fondo: self
+                .regla("caja_espiga_ciega", "holgura_fondo_caja_mm")?
+                .min?,
+        })
+    }
+
+    /// Lengüeta suelta: de un tercio del espesor de la entrante (Rodriguez) y del ancho de
+    /// Fairham (22,2 mm), pero sin entrar en la cara de la base más que los 2/3 de su
+    /// espesor (la regla de los tarugos).
+    fn propuesta_lengueta_suelta(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let id = "lengueta_suelta";
+        let espesor = al_medio_mm(
+            piezas.espesor_entrante * self.regla(id, "lengueta_espesor_fraccion")?.valor?,
+        );
+        let tope_cara = piezas.espesor_base
+            * self
+                .regla("tarugos", "profundidad_max_en_cara_fraccion_espesor")?
+                .valor?;
+        let ancho = self
+            .regla(id, "ancho_lengueta_fairham_mm")?
+            .valor?
+            .min(2.0 * tope_cara);
+        Some(Parametros::LenguetaSuelta {
+            espesor,
+            ancho: (ancho * 2.0).floor() / 2.0,
+        })
+    }
+
+    /// Galletas Lamello: la más grande que admite el espesor de la entrante (unidas a tope);
+    /// las de las puntas a 51 mm del extremo y las demás a no más de 254 mm entre sí
+    /// (DeWalt).
+    fn propuesta_galletas(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let reglas = &self.ensamble("galletas")?.reglas;
+        let tamanos: Vec<TamanoGalleta> =
+            serde_json::from_value(reglas.get("tamanos")?.clone()).ok()?;
+        let (medidas, profundidad) = tamanos
+            .iter()
+            .filter(|t| {
+                t.espesor_min_a_tope_mm
+                    .valor
+                    .is_some_and(|e| e <= piezas.espesor_entrante)
+            })
+            .filter_map(|t| Some((t.medidas()?, t.profundidad_ranura_mm.valor?)))
+            .max_by(|a, b| a.0[0].total_cmp(&b.0[0]))?;
+        let ancho_ranura = self.regla("galletas", "ancho_ranura_mm")?.valor?;
+        let margen = self.regla("galletas", "distancia_al_extremo_mm")?.min?;
+        let separacion = self.regla("galletas", "separacion_mm")?.max?;
+        let entre_puntas = piezas.largo_contacto - 2.0 * margen;
+        let cantidad = if entre_puntas <= 0.0 {
+            1
+        } else {
+            (entre_puntas / separacion).ceil() as u32 + 1
+        };
+        Some(Parametros::Galletas {
+            cantidad,
+            margen,
+            largo: medidas[0],
+            ancho: medidas[1],
+            espesor: ancho_ranura.max(medidas[2]),
+            profundidad,
+        })
+    }
+
+    /// Horquilla: la espiga de un tercio del espesor (Fairham), al medio mm.
+    fn propuesta_horquilla(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let fraccion = self.regla("horquilla", "espiga_espesor_fraccion")?.min?;
+        Some(Parametros::Horquilla {
+            espesor_espiga: al_medio_mm(piezas.espesor_entrante * fraccion),
+            invertir: false,
+        })
+    }
+
+    /// Dedos de la mitad del espesor (Rodriguez).
+    fn propuesta_dedos(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let fraccion = self
+            .regla("union_dedos", "dedo_ancho_fraccion_espesor")?
+            .valor?;
+        Some(Parametros::Dedos {
+            ancho_dedo: al_medio_mm(piezas.espesor_base.max(piezas.espesor_entrante) * fraccion),
+            invertir: false,
+        })
+    }
+
+    /// Cola de milano: pendiente de 1 en 8 (Fairham) y, en la ciega, el solape de 1/4"
+    /// (Fairham). Cuántas colas y el ancho de los pines no tienen dato: criterio del
+    /// proyecto, una cola cada tres espesores de la tabla de las colas y pines de medio
+    /// espesor en su lado angosto.
+    fn propuesta_cola_milano(&self, piezas: &PiezasDeLaUnion, ciega: bool) -> Option<Parametros> {
+        let id = if ciega {
+            "cola_milano_ciega"
+        } else {
+            "cola_milano_pasante"
+        };
+        let pendiente = self.regla(id, "pendiente")?.min?;
+        let solape = if ciega {
+            self.regla(id, "solape_frente_mm")?.valor?
+        } else {
+            0.0
+        };
+        let espesor = piezas.espesor_base;
+        let cantidad =
+            ((piezas.largo_contacto / (espesor * COLAS_CADA_ESPESORES)).round() as u32).max(1);
+        Some(Parametros::ColaMilano {
+            ciega,
+            pendiente,
+            cantidad,
+            ancho_pin: al_medio_mm(espesor / 2.0),
+            solape,
+            invertir: false,
+        })
+    }
+
+    /// Cola deslizante: pendiente de 1 en 8 (Fairham). La profundidad sale de cuánto está
+    /// metido el estante; la boca, para que en el fondo la cola tenga todo el espesor del
+    /// estante (criterio del proyecto).
+    fn propuesta_cola_deslizante(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let pendiente = self.regla("cola_milano_deslizante", "pendiente")?.min?;
+        let boca = piezas.espesor_entrante - 2.0 * piezas.profundidad * pendiente;
+        (boca > 0.0).then(|| Parametros::ColaDeslizante {
+            pendiente,
+            boca: (boca * 10.0).round() / 10.0,
+        })
+    }
+
+    /// Inglete con lengüeta: de un tercio del espesor (Rodriguez) y tan ancha como el
+    /// espesor (Rodriguez: no más ancha que eso).
+    fn propuesta_inglete_lengueta(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let e = piezas.espesor_entrante;
+        let fraccion = self
+            .regla("inglete_lengueta", "lengueta_espesor_fraccion")?
+            .valor?;
+        let ancho = self
+            .regla("lengueta_suelta", "lengueta_ancho_max_fraccion_espesor")?
+            .valor?;
+        Some(Parametros::IngleteLengueta {
+            espesor: al_medio_mm(e * fraccion),
+            ancho: al_medio_mm(e * ancho),
+        })
+    }
+
+    /// Estaquillas de 1/8" (Woodsmith), con el corte hasta 1/8" de la esquina de adentro
+    /// (Woodcraft). Cuántas y dónde no tiene dato: criterio del proyecto, dos, a un
+    /// espesor de cada punta.
+    fn propuesta_inglete_estaquillas(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        Some(Parametros::IngleteEstaquillas {
+            cantidad: CANTIDAD_INICIAL,
+            margen: piezas.espesor_entrante,
+            espesor: self
+                .regla("inglete_estaquillas", "espesor_estaquilla_mm")?
+                .valor?,
+            al_interior: self
+                .regla("inglete_estaquillas", "distancia_al_interior_mm")?
+                .valor?,
+        })
     }
 
     /// Profundidad de un agujero del sistema 32: el dato, o lo que entra el perno soporte.
@@ -744,6 +952,7 @@ mod tests {
             material_entrante: material,
             largo_contacto: 700.0,
             cubre: 0.0,
+            profundidad: 0.0,
         }
     }
 
@@ -849,6 +1058,102 @@ mod tests {
             Some(Parametros::MediaMadera { forma: FormaMediaMadera::Cruz, fraccion, invertir: false })
                 if fraccion == 0.5
         ));
+    }
+
+    #[test]
+    fn galletas_segun_el_espesor_y_el_largo() {
+        // Placa de 18: entra la 20 (espesor mínimo 15), 56 × 23 × 4 en ranura de 12,3.
+        // Contacto de 700: puntas a 51, quedan 598 entre ellas; cada 254 como mucho:
+        // 598 / 254 = 2,35 → 3 espacios → 4 galletas.
+        let d = datos();
+        let p = placas(18.0, TipoMaterial::Tablero);
+        assert!(matches!(
+            d.propuesta(TipoUnion::Galletas, &p),
+            Some(Parametros::Galletas { cantidad: 4, margen, largo, ancho, espesor, profundidad })
+                if margen == 51.0 && largo == 56.0 && ancho == 23.0 && espesor == 4.0
+                    && profundidad == 12.3
+        ));
+        // Placa de 10: solo la 0 (espesor mínimo 9).
+        let p = placas(10.0, TipoMaterial::Tablero);
+        assert!(matches!(
+            d.propuesta(TipoUnion::Galletas, &p),
+            Some(Parametros::Galletas { largo, profundidad, .. }) if largo == 47.0 && profundidad == 8.0
+        ));
+        // Placa de 6: ninguna.
+        assert!(
+            d.propuesta(TipoUnion::Galletas, &placas(6.0, TipoMaterial::Tablero))
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn ensambles_de_macizo_de_22() {
+        let d = datos();
+        let p = placas(22.0, TipoMaterial::MaderaDura);
+        // Lengüeta: 22 / 3 = 7,33 → 7,5, con 1,6 de holgura de fondo.
+        assert!(matches!(
+            d.propuesta(TipoUnion::RanuraLengueta, &p),
+            Some(Parametros::RanuraLengueta { espesor_lengueta, holgura_fondo })
+                if espesor_lengueta == 7.5 && holgura_fondo == 1.6
+        ));
+        // Lengüeta suelta: 7,5 de espesor; Fairham 22,2, y en la cara hasta 2/3 de 22 =
+        // 14,67 (ancho 29,3): queda 22,2 → 22 al medio mm para abajo.
+        assert!(matches!(
+            d.propuesta(TipoUnion::LenguetaSuelta, &p),
+            Some(Parametros::LenguetaSuelta { espesor, ancho }) if espesor == 7.5 && ancho == 22.0
+        ));
+        // Horquilla: espiga de 7,5. Dedos: 11.
+        assert!(matches!(
+            d.propuesta(TipoUnion::Horquilla, &p),
+            Some(Parametros::Horquilla { espesor_espiga, invertir: false }) if espesor_espiga == 7.5
+        ));
+        assert!(matches!(
+            d.propuesta(TipoUnion::UnionDedos, &p),
+            Some(Parametros::Dedos { ancho_dedo, .. }) if ancho_dedo == 11.0
+        ));
+        // Cola de milano en un contacto de 700: 700 / (3 × 22) = 10,6 → 11 colas, pines
+        // de 11, pendiente 1:8; la ciega con solape de 6,35.
+        assert!(matches!(
+            d.propuesta(TipoUnion::ColaMilanoPasante, &p),
+            Some(Parametros::ColaMilano { ciega: false, pendiente, cantidad: 11, ancho_pin, solape, .. })
+                if pendiente == 0.125 && ancho_pin == 11.0 && solape == 0.0
+        ));
+        assert!(matches!(
+            d.propuesta(TipoUnion::ColaMilanoCiega, &p),
+            Some(Parametros::ColaMilano { ciega: true, solape, .. }) if solape == 6.35
+        ));
+        // Deslizante metida 7 mm: boca = 22 − 2 × 7 × 0,125 = 20,25 → 20,3.
+        let metida = PiezasDeLaUnion {
+            profundidad: 7.0,
+            ..p
+        };
+        assert!(matches!(
+            d.propuesta(TipoUnion::ColaMilanoDeslizante, &metida),
+            Some(Parametros::ColaDeslizante { pendiente, boca }) if pendiente == 0.125 && boca == 20.3
+        ));
+        // Inglete con lengüeta: 7,5 × 22. Con estaquillas: dos de 3,2, a 22 de las puntas.
+        assert!(matches!(
+            d.propuesta(TipoUnion::IngleteLengueta, &p),
+            Some(Parametros::IngleteLengueta { espesor, ancho }) if espesor == 7.5 && ancho == 22.0
+        ));
+        assert!(matches!(
+            d.propuesta(TipoUnion::IngleteEstaquillas, &p),
+            Some(Parametros::IngleteEstaquillas { cantidad: 2, margen, espesor, al_interior })
+                if margen == 22.0 && espesor == 3.2 && al_interior == 3.2
+        ));
+    }
+
+    #[test]
+    fn todas_las_uniones_tienen_datos_y_propuesta() {
+        let d = datos();
+        let p = placas(18.0, TipoMaterial::MaderaDura);
+        for tipo in TipoUnion::TODAS {
+            assert!(d.ensamble(tipo.clave()).is_some(), "{tipo:?} sin datos");
+            if let Some(par) = d.propuesta(tipo, &p) {
+                assert_eq!(par.tipo(), tipo);
+                assert!(par.son_validos(), "{tipo:?}: {par:?}");
+            }
+        }
     }
 
     #[test]

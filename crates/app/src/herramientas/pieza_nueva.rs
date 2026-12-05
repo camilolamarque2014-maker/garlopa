@@ -498,6 +498,7 @@ mod tests {
                 Mat4::IDENTITY,
                 Rect::from_min_size(Pos2::ZERO, egui::vec2(100.0, 100.0)),
             ),
+            mallas: Default::default(),
         }
     }
 

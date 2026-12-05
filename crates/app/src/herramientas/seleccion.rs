@@ -50,7 +50,7 @@ impl Seleccion {
             BTreeSet::new()
         } else {
             e.rayo
-                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles()))
+                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles(), &e.mallas))
                 .map(|(id, _)| doc.unidad(id).into_iter().collect())
                 .unwrap_or_default()
         };
@@ -63,7 +63,7 @@ impl Seleccion {
             // Doble clic en un grupo: entrar a editarlo.
             if let Some((id, _)) = e
                 .rayo
-                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles()))
+                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles(), &e.mallas))
                 && doc.grupo_abierto().is_none_or(|g| !g.contiene(id))
                 && doc.abrir_grupo_de(id)
             {
@@ -73,13 +73,13 @@ impl Seleccion {
         if e.clic {
             let tocada = e
                 .rayo
-                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles()));
+                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles(), &e.mallas));
             // Con un grupo abierto, un clic afuera de él sale del grupo.
             if tocada.is_none()
                 && doc.grupo_abierto().is_some()
-                && let Some(afuera) = e
-                    .rayo
-                    .and_then(|r| picking::pieza_bajo_rayo(&r, doc.proyecto.piezas_visibles()))
+                && let Some(afuera) = e.rayo.and_then(|r| {
+                    picking::pieza_bajo_rayo(&r, doc.proyecto.piezas_visibles(), &e.mallas)
+                })
             {
                 doc.cerrar_grupo();
                 doc.seleccionar([afuera.0], false);
@@ -209,6 +209,7 @@ mod tests {
             doble_clic: false,
             tecla_eje: None,
             proyector: proyector(),
+            mallas: Default::default(),
         }
     }
 

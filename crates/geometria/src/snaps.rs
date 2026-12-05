@@ -14,7 +14,7 @@
 use glam::{DVec2, DVec3};
 use nucleo::{IdPieza, Pieza};
 
-use crate::picking::{Rayo, pieza_bajo_rayo};
+use crate::picking::{MallasPiezas, Rayo, pieza_bajo_rayo};
 use crate::pieza::{Cara, aristas, esquinas_de_cara};
 
 /// Qué encontró el snap. El orden de las variantes no importa; la prioridad está en
@@ -92,7 +92,10 @@ where
     I::IntoIter: Clone,
 {
     let piezas = piezas.into_iter();
-    let impacto = pieza_bajo_rayo(&c.rayo, piezas.clone());
+    // Los snaps son de las cajas de las piezas (caras, aristas y vértices): se buscan con
+    // las cajas, sin los cortes.
+    let cajas = MallasPiezas::new();
+    let impacto = pieza_bajo_rayo(&c.rayo, piezas.clone(), &cajas);
     // Un punto cuenta si ninguna pieza lo tapa: se tira un rayo paralelo al del puntero que
     // termina en el punto (a menos de 10 puntos de la pantalla, la diferencia con el rayo
     // desde el ojo no importa). Solo se hace con los puntos cerca del puntero.
@@ -102,7 +105,7 @@ where
             return false;
         }
         let rayo = Rayo::nuevo(p - c.rayo.direccion * t, c.rayo.direccion);
-        pieza_bajo_rayo(&rayo, piezas.clone()).is_none_or(|(_, i)| i.distancia >= t - 0.5)
+        pieza_bajo_rayo(&rayo, piezas.clone(), &cajas).is_none_or(|(_, i)| i.distancia >= t - 0.5)
     };
     let en_pantalla = |p: DVec3| {
         (c.proyectar)(p)

@@ -50,6 +50,11 @@ pub enum TipoContacto {
     CruzadaT,
     /// Como `CruzadaEsquina`, pero las dos siguen de largo.
     CruzadaCruz,
+    /// Esquina de caja: dos tablas con los espesores perpendiculares, cada una con la
+    /// punta metida en la otra hasta su cara de afuera, del mismo alto en el cruce (colas
+    /// de milano, dedos, inglete de caja). El cruce es una columna: `largo` es su alto
+    /// (`u`), `ancho` el espesor de la entrante (`v`) y `profundidad` el de la base.
+    EsquinaCaja,
 }
 
 impl TipoContacto {
@@ -128,7 +133,18 @@ pub fn contacto(a: &Pieza, b: &Pieza) -> Option<Contacto> {
 pub fn contactos(a: &Pieza, b: &Pieza) -> Vec<Contacto> {
     let mut lista = Vec::new();
     lista.extend(cruzadas(a, b).or_else(|| cruzadas(b, a)));
-    lista.extend(encastre(a, b).or_else(|| encastre(b, a)));
+    // Una esquina de caja se ve desde una de las dos tablas (la que la cubre a todo su
+    // alto); si no, el primer encastre que haya.
+    let (ab, ba) = (encastre(a, b), encastre(b, a));
+    let esquina = |c: &Option<Contacto>| {
+        c.as_ref()
+            .is_some_and(|c| c.tipo == TipoContacto::EsquinaCaja)
+    };
+    lista.extend(if esquina(&ba) && !esquina(&ab) {
+        ba.or(ab)
+    } else {
+        ab.or(ba)
+    });
     if !lista.is_empty() {
         return lista;
     }
@@ -322,12 +338,23 @@ fn encastre(base: &Pieza, entrante: &Pieza) -> Option<Contacto> {
     let (j, positiva, _) = entrada.or(pasante)?;
     let l = 3 - j - k;
     let al_borde = omin[k] <= TOLERANCIA_MM || omax[k] >= m[k] - TOLERANCIA_MM;
+    // Una pasante al borde que cubre todo el alto de la base es la esquina de una caja
+    // (una espiga pasante al ras de la cara de una pata no cubre todo el largo de la pata).
+    let todo_el_alto = o[l] >= m[l] - TOLERANCIA_MM;
+    // Y la otra tabla atraviesa la base saliendo de un solo lado (hacia su cuerpo): su
+    // punta queda al ras de la cara de afuera.
+    let salidas = [emax[j] - m[j], -emin[j]]
+        .into_iter()
+        .filter(|&sobra| sobra > TOLERANCIA_MM)
+        .count();
     let eje = |i: usize| t.rotacion * DVec3::from(unitario(i));
     let mut origen = omin;
     origen[j] = if positiva { m[j] } else { 0.0 };
     let normal = if positiva { eje(j) } else { -eje(j) };
     Some(Contacto {
-        tipo: if es_pasante {
+        tipo: if es_pasante && al_borde && todo_el_alto && salidas == 1 {
+            TipoContacto::EsquinaCaja
+        } else if es_pasante {
             TipoContacto::Pasante
         } else if al_borde {
             TipoContacto::EncastradaAlBorde
@@ -480,6 +507,31 @@ pub(crate) mod tests {
             IdMaterial::from("melamina"),
         )
         .unwrap_or_else(|| panic!("medidas válidas"))
+    }
+
+    #[test]
+    fn esquina_de_caja_y_espiga_al_ras_de_la_pata() {
+        // Costado de 18 × 300 × 90 (espesor en X) y frente de 400 × 18 × 90 (espesor en
+        // Y), las dos puntas en la esquina (0, 0): columna de 90 de alto, 18 × 18.
+        let costado = caja(1, [0.0, 0.0, 0.0], [18.0, 300.0, 90.0]);
+        let frente = caja(2, [0.0, 0.0, 0.0], [400.0, 18.0, 90.0]);
+        for (a, b) in [(&costado, &frente), (&frente, &costado)] {
+            let c = contacto(a, b).unwrap_or_else(|| panic!("se tocan"));
+            assert_eq!(c.tipo, TipoContacto::EsquinaCaja);
+            assert!((c.largo - 90.0).abs() < 1e-9);
+            assert!((c.ancho - 18.0).abs() < 1e-9 && (c.profundidad - 18.0).abs() < 1e-9);
+        }
+        // Si el frente es más alto, la esquina se lee desde el costado (que la cubre a
+        // todo su alto).
+        let alto = caja(2, [0.0, 0.0, -10.0], [400.0, 18.0, 110.0]);
+        let c = contacto(&alto, &costado).unwrap_or_else(|| panic!("se tocan"));
+        assert_eq!((c.tipo, c.base), (TipoContacto::EsquinaCaja, IdPieza(1)));
+        // Un travesaño que atraviesa una pata de 45 × 45 al ras de su cara es una espiga
+        // pasante, no una esquina.
+        let pata = caja(1, [0.0, 0.0, 0.0], [45.0, 45.0, 700.0]);
+        let travesano = caja(2, [0.0, 23.0, 300.0], [600.0, 22.0, 80.0]);
+        let c = contacto(&pata, &travesano).unwrap_or_else(|| panic!("se tocan"));
+        assert_eq!(c.tipo, TipoContacto::Pasante);
     }
 
     /// Lateral de 18 × 400 × 700 parado en el origen (su cara grande mira a ±X).

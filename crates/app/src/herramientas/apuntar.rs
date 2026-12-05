@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use egui::{Align2, Color32, FontId, Painter, Pos2, Stroke, vec2};
-use geometria::picking::{self, Rayo};
+use geometria::picking::{self, MallasPiezas, Rayo};
 use geometria::snaps::{self, Consulta, Snap, TipoSnap};
 use glam::{DVec2, DVec3};
 use nucleo::{IdPieza, Movimiento};
@@ -74,11 +74,15 @@ pub fn objetivo(doc: &Documento, bajo_mouse: &BTreeSet<IdPieza>) -> Vec<IdPieza>
 }
 
 /// La unidad (pieza o grupo entero) bajo el mouse, si no hay nada seleccionado.
-pub fn bajo_mouse(rayo: Option<&Rayo>, doc: &Documento) -> BTreeSet<IdPieza> {
+pub fn bajo_mouse(
+    rayo: Option<&Rayo>,
+    doc: &Documento,
+    mallas: &MallasPiezas,
+) -> BTreeSet<IdPieza> {
     if !doc.seleccion().is_empty() {
         return BTreeSet::new();
     }
-    rayo.and_then(|r| picking::pieza_bajo_rayo(r, doc.piezas_elegibles()))
+    rayo.and_then(|r| picking::pieza_bajo_rayo(r, doc.piezas_elegibles(), mallas))
         .map(|(id, _)| doc.unidad(id).into_iter().collect())
         .unwrap_or_default()
 }

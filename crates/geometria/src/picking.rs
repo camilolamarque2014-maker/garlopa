@@ -1,9 +1,18 @@
 //! Picking: qué pieza está bajo el mouse, y selección por rectángulo (ventana o cruce).
 
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use glam::{DVec2, DVec3};
 use nucleo::{IdPieza, Pieza};
 
+use crate::cache::MallaPieza;
+use crate::malla::Malla;
 use crate::pieza::{Cara, aristas, esquinas_de_cara, normal};
+
+/// Las mallas cortadas de las piezas que tienen cortes, tal como se dibujan. Las demás se
+/// eligen con su caja.
+pub type MallasPiezas = HashMap<IdPieza, Arc<MallaPieza>>;
 
 /// Una semirrecta: desde `origen` hacia `direccion` (normalizada).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -108,15 +117,99 @@ pub fn intersecar_pieza(rayo: &Rayo, pieza: &Pieza) -> Option<Impacto> {
     })
 }
 
-/// La pieza más cercana que toca el rayo.
+/// Corta el rayo con la malla cortada de la pieza (en sus coordenadas): lo que se ve, con
+/// los agujeros, las colas y los ingletes. La cara es la de la caja a la que mira el
+/// triángulo tocado.
+pub fn intersecar_malla(rayo: &Rayo, pieza: &Pieza, malla: &Malla) -> Option<Impacto> {
+    let t = &pieza.transformacion;
+    let o = t.invertir(rayo.origen);
+    let d = t.rotacion.inverse() * rayo.direccion;
+    let vertice = |i: u32| malla.vertices.get(i as usize).map(|&v| DVec3::from(v));
+    let mut mejor: Option<(f64, DVec3)> = None;
+    for tri in &malla.triangulos {
+        let (Some(a), Some(b), Some(c)) = (vertice(tri[0]), vertice(tri[1]), vertice(tri[2]))
+        else {
+            continue;
+        };
+        if let Some(dist) = cortar_triangulo(o, d, a, b, c)
+            && mejor.is_none_or(|(m, _)| dist < m)
+        {
+            mejor = Some((dist, (b - a).cross(c - a)));
+        }
+    }
+    let (distancia, n) = mejor?;
+    // La normal, del lado de donde viene el rayo; la cara, la del eje en que más apunta.
+    let n = if n.dot(d) > 0.0 { -n } else { n };
+    let eje = (0..3)
+        .max_by(|&i, &j| n[i].abs().total_cmp(&n[j].abs()))
+        .unwrap_or(2);
+    let cara = Cara {
+        eje,
+        positiva: n[eje] > 0.0,
+    };
+    Some(Impacto {
+        distancia,
+        punto: rayo.punto(distancia),
+        normal: normal(pieza, cara),
+        cara,
+    })
+}
+
+/// Möller–Trumbore, sin importar de qué lado mira el triángulo: la distancia sobre el rayo
+/// (`d` unitaria) hasta el triángulo, si lo corta adelante.
+fn cortar_triangulo(o: DVec3, d: DVec3, a: DVec3, b: DVec3, c: DVec3) -> Option<f64> {
+    let e1 = b - a;
+    let e2 = c - a;
+    let p = d.cross(e2);
+    let det = e1.dot(p);
+    if det.abs() < 1e-12 {
+        return None;
+    }
+    let inv = 1.0 / det;
+    let s = o - a;
+    let u = s.dot(p) * inv;
+    if !(-1e-9..=1.0 + 1e-9).contains(&u) {
+        return None;
+    }
+    let q = s.cross(e1);
+    let v = d.dot(q) * inv;
+    if v < -1e-9 || u + v > 1.0 + 1e-9 {
+        return None;
+    }
+    let dist = e2.dot(q) * inv;
+    (dist > 1e-9).then_some(dist)
+}
+
+/// La pieza más cercana que toca el rayo. Las que tienen cortes se prueban con su malla
+/// (si está al día con sus medidas): donde dos piezas se superponen (una cola de milano,
+/// un inglete) gana la que se ve, y por un agujero o una parte cortada se pasa de largo.
 pub fn pieza_bajo_rayo<'a>(
     rayo: &Rayo,
     piezas: impl IntoIterator<Item = &'a Pieza>,
+    mallas: &MallasPiezas,
 ) -> Option<(IdPieza, Impacto)> {
-    piezas
+    let mut cajas: Vec<(&Pieza, Impacto)> = piezas
         .into_iter()
-        .filter_map(|p| intersecar_pieza(rayo, p).map(|i| (p.id, i)))
-        .min_by(|a, b| a.1.distancia.total_cmp(&b.1.distancia))
+        .filter_map(|p| intersecar_pieza(rayo, p).map(|i| (p, i)))
+        .collect();
+    cajas.sort_by(|a, b| a.1.distancia.total_cmp(&b.1.distancia));
+    let mut mejor: Option<(IdPieza, Impacto)> = None;
+    for (p, caja) in cajas {
+        // La malla está adentro de la caja: una caja más lejos no puede ganar.
+        if mejor.is_some_and(|(_, m)| caja.distancia > m.distancia) {
+            break;
+        }
+        let impacto = match mallas.get(&p.id).filter(|m| m.medidas == p.medidas) {
+            Some(m) => intersecar_malla(rayo, p, &m.malla),
+            None => Some(caja),
+        };
+        if let Some(i) = impacto
+            && mejor.is_none_or(|(_, m)| i.distancia < m.distancia)
+        {
+            mejor = Some((p.id, i));
+        }
+    }
+    mejor
 }
 
 /// Selección por rectángulo, como AutoCAD.
@@ -302,7 +395,8 @@ mod tests {
         let abajo = tabla(1, DVec3::ZERO, [600.0, 400.0, 18.0]);
         let arriba = tabla(2, DVec3::new(0.0, 0.0, 300.0), [600.0, 400.0, 18.0]);
         let r = Rayo::nuevo(DVec3::new(300.0, 200.0, 1000.0), DVec3::NEG_Z);
-        let (id, _) = pieza_bajo_rayo(&r, [&abajo, &arriba]).unwrap_or_else(|| panic!("toca"));
+        let (id, _) = pieza_bajo_rayo(&r, [&abajo, &arriba], &MallasPiezas::new())
+            .unwrap_or_else(|| panic!("toca"));
         assert_eq!(id, IdPieza(2));
     }
 
@@ -370,5 +464,68 @@ mod tests {
         let p = tabla(1, DVec3::ZERO, [100.0, 100.0, 18.0]);
         let rect = Rectangulo::desde_puntos(DVec2::splat(-1e6), DVec2::splat(1e6));
         assert!(seleccion_por_rectangulo([&p], rect, ModoRectangulo::Cruce, |_| None).is_empty());
+    }
+
+    #[test]
+    fn en_un_inglete_gana_la_pieza_que_se_ve() {
+        use nucleo::union::{IdUnion, Parametros, Union};
+        use std::time::Duration;
+        // Esquina de caja: costado de 18 × 300 × 90 y frente de 400 × 18 × 90, superpuestos
+        // en la columna de 18 × 18 × 90 de la esquina (0, 0). El inglete parte la columna
+        // en la diagonal de (0, 0) a (18, 18): la cara de afuera del frente (y = 0) llega
+        // hasta x = 0 y la del costado (x = 0), hasta y = 0.
+        let costado = tabla(1, DVec3::ZERO, [18.0, 300.0, 90.0]);
+        let frente = tabla(2, DVec3::ZERO, [400.0, 18.0, 90.0]);
+        let union = Union {
+            id: IdUnion(1),
+            piezas: [costado.id, frente.id],
+            parametros: Parametros::IngleteSimple,
+            posiciones: None,
+        };
+        let r = crate::uniones::calcular(&union, &costado, &frente);
+        let mut mallas = MallasPiezas::new();
+        for p in [&costado, &frente] {
+            let ops: Vec<_> = r
+                .operaciones
+                .iter()
+                .filter(|(id, _)| *id == p.id)
+                .map(|(_, op)| op.clone())
+                .collect();
+            assert!(!ops.is_empty(), "el inglete corta las dos");
+            let malla = MallaPieza {
+                medidas: p.medidas,
+                malla: crate::csg::pieza_con_cortes(&p.medidas, &ops),
+                aristas: Vec::new(),
+                duracion: Duration::ZERO,
+            };
+            mallas.insert(p.id, Arc::new(malla));
+        }
+        let piezas = [&costado, &frente];
+        // Desde adelante, en x = 4 (dentro de la columna): las dos cajas empiezan en y = 0
+        // y empatan; con las mallas, ahí se ve el frente.
+        let adelante = Rayo::nuevo(DVec3::new(4.0, -100.0, 45.0), DVec3::Y);
+        let (id, i) = pieza_bajo_rayo(&adelante, piezas, &mallas).unwrap_or_else(|| panic!("toca"));
+        assert_eq!(id, frente.id);
+        assert!((i.distancia - 100.0).abs() < 1e-6);
+        // La cara es la misma que da la caja: la de afuera del frente.
+        let cara_caja = intersecar_pieza(&adelante, &frente).map(|c| c.cara);
+        assert_eq!(Some(i.cara), cara_caja);
+        assert!((i.normal - DVec3::NEG_Y).length() < 1e-9);
+        // Desde el costado, en y = 4: se ve el costado.
+        let costado_afuera = Rayo::nuevo(DVec3::new(-100.0, 4.0, 45.0), DVec3::X);
+        let (id, i) =
+            pieza_bajo_rayo(&costado_afuera, piezas, &mallas).unwrap_or_else(|| panic!("toca"));
+        assert_eq!(id, costado.id);
+        assert!((i.distancia - 100.0).abs() < 1e-6);
+        // Desde arriba, en (4, 10): la diagonal pasa por (10, 10), así que (4, 10) queda del
+        // lado del costado (x < y).
+        let arriba = Rayo::nuevo(DVec3::new(4.0, 10.0, 200.0), DVec3::NEG_Z);
+        let (id, i) = pieza_bajo_rayo(&arriba, piezas, &mallas).unwrap_or_else(|| panic!("toca"));
+        assert_eq!(id, costado.id);
+        assert!((i.distancia - 110.0).abs() < 1e-6);
+        // Y en (10, 4), del lado del frente.
+        let arriba = Rayo::nuevo(DVec3::new(10.0, 4.0, 200.0), DVec3::NEG_Z);
+        let (id, _) = pieza_bajo_rayo(&arriba, piezas, &mallas).unwrap_or_else(|| panic!("toca"));
+        assert_eq!(id, frente.id);
     }
 }

@@ -39,10 +39,31 @@ pub enum TipoUnion {
     MediaMaderaEsquina,
     MediaMaderaT,
     MediaMaderaCruz,
+    /// A tope, solo con cola (sin cortes ni herrajes).
+    ATopeEncolado,
+    /// Ranura (dado) en la cara de un lateral donde entra un estante.
+    RanuraEstante,
+    /// Lengüeta en el canto de una pieza que entra en una ranura de la otra.
+    RanuraLengueta,
+    /// Una ranura en cada pieza y una lengüeta suelta que las une.
+    LenguetaSuelta,
+    Galletas,
+    /// Horquilla: la punta de una pieza abierta en tres, la del medio en la otra.
+    Horquilla,
+    /// Dedos rectos alternados en una esquina de caja.
+    UnionDedos,
+    ColaMilanoPasante,
+    /// Cola de milano ciega (a media madera): no se ve de frente.
+    ColaMilanoCiega,
+    /// Una canaleta con forma de cola de milano donde entra la punta de un estante.
+    ColaMilanoDeslizante,
+    IngleteSimple,
+    IngleteLengueta,
+    IngleteEstaquillas,
 }
 
 impl TipoUnion {
-    pub const TODAS: [TipoUnion; 14] = [
+    pub const TODAS: [TipoUnion; 27] = [
         TipoUnion::Tarugos,
         TipoUnion::Tornillos,
         TipoUnion::Minifix,
@@ -57,6 +78,19 @@ impl TipoUnion {
         TipoUnion::MediaMaderaEsquina,
         TipoUnion::MediaMaderaT,
         TipoUnion::MediaMaderaCruz,
+        TipoUnion::ATopeEncolado,
+        TipoUnion::RanuraEstante,
+        TipoUnion::RanuraLengueta,
+        TipoUnion::LenguetaSuelta,
+        TipoUnion::Galletas,
+        TipoUnion::Horquilla,
+        TipoUnion::UnionDedos,
+        TipoUnion::ColaMilanoPasante,
+        TipoUnion::ColaMilanoCiega,
+        TipoUnion::ColaMilanoDeslizante,
+        TipoUnion::IngleteSimple,
+        TipoUnion::IngleteLengueta,
+        TipoUnion::IngleteEstaquillas,
     ];
 
     /// El `id` en `data/ensambles.json` y `data/herramientas.json`.
@@ -76,6 +110,19 @@ impl TipoUnion {
             TipoUnion::MediaMaderaEsquina => "media_madera_esquina",
             TipoUnion::MediaMaderaT => "media_madera_t",
             TipoUnion::MediaMaderaCruz => "media_madera_cruz",
+            TipoUnion::ATopeEncolado => "a_tope_encolado",
+            TipoUnion::RanuraEstante => "ranura_estante",
+            TipoUnion::RanuraLengueta => "ranura_lengueta",
+            TipoUnion::LenguetaSuelta => "lengueta_suelta",
+            TipoUnion::Galletas => "galletas",
+            TipoUnion::Horquilla => "horquilla",
+            TipoUnion::UnionDedos => "union_dedos",
+            TipoUnion::ColaMilanoPasante => "cola_milano_pasante",
+            TipoUnion::ColaMilanoCiega => "cola_milano_ciega",
+            TipoUnion::ColaMilanoDeslizante => "cola_milano_deslizante",
+            TipoUnion::IngleteSimple => "inglete_simple",
+            TipoUnion::IngleteLengueta => "inglete_lengueta",
+            TipoUnion::IngleteEstaquillas => "inglete_estaquillas",
         }
     }
 }
@@ -212,6 +259,65 @@ pub enum Parametros {
         /// Cambia cuál pieza queda arriba.
         invertir: bool,
     },
+    /// A tope, solo con cola.
+    Encolado,
+    /// Como la ranura del fondo: la canaleta es la parte del estante metida en el lateral.
+    RanuraEstante { holgura: f64 },
+    /// Como la caja y espiga, pero a todo lo largo: la lengüeta es la parte de la entrante
+    /// metida en la base, adelgazada a `espesor_lengueta` (centrada).
+    RanuraLengueta {
+        espesor_lengueta: f64,
+        holgura_fondo: f64,
+    },
+    /// A tope: una ranura en la cara de la base y otra en el canto de la entrante, a todo
+    /// lo largo del contacto, y una lengüeta de `espesor` × `ancho` (la mitad en cada una).
+    LenguetaSuelta { espesor: f64, ancho: f64 },
+    /// A tope: una ranura para cada galleta en la cara de la base y en el canto de la
+    /// entrante. La galleta mide `largo` × `ancho` × `espesor`; cada ranura, `largo` ×
+    /// `espesor` × `profundidad`.
+    Galletas {
+        cantidad: u32,
+        margen: f64,
+        largo: f64,
+        ancho: f64,
+        espesor: f64,
+        profundidad: f64,
+    },
+    /// Dos piezas cruzadas al mismo nivel: a la base se le sacan los dos tercios de afuera
+    /// del cruce y le queda la espiga, de `espesor_espiga`, centrada; a la otra, la del
+    /// medio (la horquilla). Con `invertir`, al revés.
+    Horquilla { espesor_espiga: f64, invertir: bool },
+    /// Esquina de caja: el cruce se parte en dedos de `ancho_dedo` (o un poco menos, para
+    /// que entren enteros), alternados entre las dos tablas.
+    Dedos { ancho_dedo: f64, invertir: bool },
+    /// Esquina de caja: las colas en la base y los pines en la otra (con `invertir`, al
+    /// revés). Medio pin en cada punta; los pines miden `ancho_pin` en su lado angosto, y
+    /// las colas se reparten el resto. `pendiente`: lo que se abre la cola por cada mm
+    /// (1:8 = 0,125). En la ciega, la tabla de los pines tapa las colas con `solape` mm.
+    ColaMilano {
+        ciega: bool,
+        pendiente: f64,
+        cantidad: u32,
+        ancho_pin: f64,
+        solape: f64,
+        invertir: bool,
+    },
+    /// Como la ranura de un estante, pero con los costados inclinados: mide `boca` en la
+    /// cara del lateral y se abre `pendiente` por cada mm hacia el fondo.
+    ColaDeslizante { pendiente: f64, boca: f64 },
+    /// Las dos piezas cortadas en la diagonal del cruce.
+    IngleteSimple,
+    /// Inglete con una lengüeta suelta de `espesor` × `ancho` atravesando el corte.
+    IngleteLengueta { espesor: f64, ancho: f64 },
+    /// Inglete con estaquillas: cortes de `espesor` en la esquina de afuera, a lo largo
+    /// del cruce, cada uno con una chapa encolada. El corte llega hasta `al_interior` mm
+    /// antes de la esquina de adentro.
+    IngleteEstaquillas {
+        cantidad: u32,
+        margen: f64,
+        espesor: f64,
+        al_interior: f64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -241,53 +347,95 @@ impl Parametros {
                 FormaMediaMadera::T => TipoUnion::MediaMaderaT,
                 FormaMediaMadera::Cruz => TipoUnion::MediaMaderaCruz,
             },
+            Parametros::Encolado => TipoUnion::ATopeEncolado,
+            Parametros::RanuraEstante { .. } => TipoUnion::RanuraEstante,
+            Parametros::RanuraLengueta { .. } => TipoUnion::RanuraLengueta,
+            Parametros::LenguetaSuelta { .. } => TipoUnion::LenguetaSuelta,
+            Parametros::Galletas { .. } => TipoUnion::Galletas,
+            Parametros::Horquilla { .. } => TipoUnion::Horquilla,
+            Parametros::Dedos { .. } => TipoUnion::UnionDedos,
+            Parametros::ColaMilano { ciega: false, .. } => TipoUnion::ColaMilanoPasante,
+            Parametros::ColaMilano { ciega: true, .. } => TipoUnion::ColaMilanoCiega,
+            Parametros::ColaDeslizante { .. } => TipoUnion::ColaMilanoDeslizante,
+            Parametros::IngleteSimple => TipoUnion::IngleteSimple,
+            Parametros::IngleteLengueta { .. } => TipoUnion::IngleteLengueta,
+            Parametros::IngleteEstaquillas { .. } => TipoUnion::IngleteEstaquillas,
         }
     }
 
     /// Si la unión lleva elementos repartidos a lo largo del contacto (tarugos,
     /// tornillos…). Una ranura o un rebaje es un solo corte.
     pub fn tiene_elementos(&self) -> bool {
-        !matches!(
-            self,
-            Parametros::Ranura { .. }
-                | Parametros::Rebaje { .. }
-                | Parametros::Correderas { .. }
-                | Parametros::CajaEspiga { .. }
-                | Parametros::MediaMadera { .. }
-        )
+        self.cantidad_y_margen().is_some()
     }
 
-    /// Cuántos elementos lleva (1 en una unión sin elementos: el corte).
-    pub fn cantidad(&self) -> u32 {
+    /// La cantidad y el margen de las uniones con elementos repartidos.
+    fn cantidad_y_margen(&self) -> Option<(u32, f64)> {
+        match *self {
+            Parametros::Tarugos {
+                cantidad, margen, ..
+            }
+            | Parametros::Tornillos {
+                cantidad, margen, ..
+            }
+            | Parametros::Minifix {
+                cantidad, margen, ..
+            }
+            | Parametros::TornilloOculto {
+                cantidad, margen, ..
+            }
+            | Parametros::Sistema32 {
+                cantidad, margen, ..
+            }
+            | Parametros::Bisagras {
+                cantidad, margen, ..
+            }
+            | Parametros::Galletas {
+                cantidad, margen, ..
+            }
+            | Parametros::IngleteEstaquillas {
+                cantidad, margen, ..
+            } => Some((cantidad, margen)),
+            Parametros::Ranura { .. }
+            | Parametros::Rebaje { .. }
+            | Parametros::Correderas { .. }
+            | Parametros::CajaEspiga { .. }
+            | Parametros::MediaMadera { .. }
+            | Parametros::Encolado
+            | Parametros::RanuraEstante { .. }
+            | Parametros::RanuraLengueta { .. }
+            | Parametros::LenguetaSuelta { .. }
+            | Parametros::Horquilla { .. }
+            | Parametros::Dedos { .. }
+            | Parametros::ColaMilano { .. }
+            | Parametros::ColaDeslizante { .. }
+            | Parametros::IngleteSimple
+            | Parametros::IngleteLengueta { .. } => None,
+        }
+    }
+
+    /// La cantidad de elementos, para cambiarla (en las uniones que los tienen).
+    pub fn cantidad_mut(&mut self) -> Option<&mut u32> {
         match self {
             Parametros::Tarugos { cantidad, .. }
             | Parametros::Tornillos { cantidad, .. }
             | Parametros::Minifix { cantidad, .. }
             | Parametros::TornilloOculto { cantidad, .. }
             | Parametros::Sistema32 { cantidad, .. }
-            | Parametros::Bisagras { cantidad, .. } => *cantidad,
-            Parametros::Ranura { .. }
-            | Parametros::Rebaje { .. }
-            | Parametros::Correderas { .. }
-            | Parametros::CajaEspiga { .. }
-            | Parametros::MediaMadera { .. } => 1,
+            | Parametros::Bisagras { cantidad, .. }
+            | Parametros::Galletas { cantidad, .. }
+            | Parametros::IngleteEstaquillas { cantidad, .. } => Some(cantidad),
+            _ => None,
         }
     }
 
+    /// Cuántos elementos lleva (1 en una unión sin elementos: el corte).
+    pub fn cantidad(&self) -> u32 {
+        self.cantidad_y_margen().map_or(1, |(c, _)| c)
+    }
+
     pub fn margen(&self) -> f64 {
-        match self {
-            Parametros::Tarugos { margen, .. }
-            | Parametros::Tornillos { margen, .. }
-            | Parametros::Minifix { margen, .. }
-            | Parametros::TornilloOculto { margen, .. }
-            | Parametros::Sistema32 { margen, .. }
-            | Parametros::Bisagras { margen, .. } => *margen,
-            Parametros::Ranura { .. }
-            | Parametros::Rebaje { .. }
-            | Parametros::Correderas { .. }
-            | Parametros::CajaEspiga { .. }
-            | Parametros::MediaMadera { .. } => 0.0,
-        }
+        self.cantidad_y_margen().map_or(0.0, |(_, m)| m)
     }
 
     /// Medidas positivas y que tengan sentido entre sí (por ejemplo, que el tarugo entre
@@ -432,6 +580,57 @@ impl Parametros {
                 ..
             } => positivo(espesor_espiga) && no_negativo(holgura_fondo),
             Parametros::MediaMadera { fraccion, .. } => positivo(fraccion) && fraccion < 1.0,
+            Parametros::Encolado | Parametros::IngleteSimple => true,
+            Parametros::RanuraEstante { holgura } => no_negativo(holgura),
+            Parametros::RanuraLengueta {
+                espesor_lengueta,
+                holgura_fondo,
+            } => positivo(espesor_lengueta) && no_negativo(holgura_fondo),
+            Parametros::LenguetaSuelta { espesor, ancho }
+            | Parametros::IngleteLengueta { espesor, ancho } => {
+                positivo(espesor) && positivo(ancho)
+            }
+            Parametros::Galletas {
+                cantidad,
+                margen,
+                largo,
+                ancho,
+                espesor,
+                profundidad,
+            } => {
+                cantidad > 0
+                    && no_negativo(margen)
+                    && positivo(largo)
+                    && positivo(ancho)
+                    && positivo(espesor)
+                    && positivo(profundidad)
+            }
+            Parametros::Horquilla { espesor_espiga, .. } => positivo(espesor_espiga),
+            Parametros::Dedos { ancho_dedo, .. } => positivo(ancho_dedo),
+            Parametros::ColaMilano {
+                pendiente,
+                cantidad,
+                ancho_pin,
+                solape,
+                ..
+            } => {
+                positivo(pendiente)
+                    && pendiente < 1.0
+                    && cantidad > 0
+                    && no_negativo(ancho_pin)
+                    && no_negativo(solape)
+            }
+            Parametros::ColaDeslizante { pendiente, boca } => {
+                positivo(pendiente) && pendiente < 1.0 && positivo(boca)
+            }
+            Parametros::IngleteEstaquillas {
+                cantidad,
+                margen,
+                espesor,
+                al_interior,
+            } => {
+                cantidad > 0 && no_negativo(margen) && positivo(espesor) && no_negativo(al_interior)
+            }
         }
     }
 }
@@ -514,6 +713,10 @@ pub enum Operacion {
     /// Un prisma alineado con los ejes de la pieza que se saca entero (ranura, rebaje,
     /// caja): de la esquina `min` a la `max`.
     Caja { min: DVec3, max: DVec3 },
+    /// Un prisma cualquiera (convexo) que se saca entero: la cara `cara` (un
+    /// cuadrilátero plano y convexo; un triángulo repite un vértice) corrida `hondo`.
+    /// Para los cortes inclinados: colas de milano, ingletes.
+    Prisma { cara: [DVec3; 4], hondo: DVec3 },
 }
 
 impl Operacion {
@@ -553,6 +756,13 @@ impl Operacion {
                 *diametro_fondo,
             ],
             Operacion::Caja { min, max } => vec![2.0, min.x, min.y, min.z, max.x, max.y, max.z],
+            Operacion::Prisma { cara, hondo } => {
+                let mut v = vec![3.0];
+                for p in cara.iter().chain([hondo]) {
+                    v.extend([p.x, p.y, p.z]);
+                }
+                v
+            }
         }
     }
 }
@@ -596,6 +806,13 @@ pub enum TipoHerraje {
         espesor: f64,
         arriba: DVec3,
         costado: DVec3,
+    },
+    /// Una pieza chica de madera que se encola en sus ranuras (lengüeta suelta, galleta,
+    /// estaquilla), como un prisma: la cara `cara` (en el modelo; un triángulo repite un
+    /// vértice) corrida `hondo`.
+    Taco {
+        cara: [DVec3; 4],
+        hondo: DVec3,
     },
 }
 

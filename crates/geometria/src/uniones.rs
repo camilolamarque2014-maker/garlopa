@@ -7,7 +7,11 @@ use nucleo::herrajes::{PiezasDeLaUnion, TipoMaterial};
 use nucleo::union::{FormaMediaMadera, Herraje, Operacion, Parametros, TipoHerraje};
 use nucleo::{IdPieza, Pieza, Proyecto, Union};
 
-use crate::contacto::{Contacto, TipoContacto, contactos};
+use crate::contacto::{Contacto, TOLERANCIA_MM, TipoContacto, contactos};
+
+/// Lo que sobresale un corte inclinado por las caras que dan afuera de la pieza, para no
+/// dejar caras coplanares en el CSG.
+const SOBRA_MM: f64 = 1.0;
 
 /// Cómo quedó una unión con las piezas como están ahora.
 #[derive(Clone, Debug, PartialEq)]
@@ -102,6 +106,24 @@ pub fn admite(parametros: &Parametros, tipo: TipoContacto) -> bool {
                 FormaMediaMadera::Cruz => TipoContacto::CruzadaCruz,
             }
         }
+        Parametros::Encolado => tipo.es_a_tope() || tipo == TipoContacto::CaraCara,
+        Parametros::RanuraEstante { .. } | Parametros::ColaDeslizante { .. } => {
+            tipo == TipoContacto::Encastrada
+        }
+        Parametros::RanuraLengueta { .. } => tipo.es_encastre(),
+        Parametros::LenguetaSuelta { .. } | Parametros::Galletas { .. } => tipo.es_a_tope(),
+        Parametros::Horquilla { .. } => {
+            matches!(tipo, TipoContacto::CruzadaEsquina | TipoContacto::CruzadaT)
+        }
+        Parametros::Dedos { .. }
+        | Parametros::ColaMilano { .. }
+        | Parametros::IngleteEstaquillas { .. } => tipo == TipoContacto::EsquinaCaja,
+        Parametros::IngleteSimple | Parametros::IngleteLengueta { .. } => {
+            matches!(
+                tipo,
+                TipoContacto::CruzadaEsquina | TipoContacto::EsquinaCaja
+            )
+        }
     }
 }
 
@@ -168,6 +190,32 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
         Parametros::MediaMadera {
             fraccion, invertir, ..
         } => media_madera(&mut r, &c, base, entrante, fraccion, invertir),
+        Parametros::RanuraEstante { holgura } => r.operaciones.push(canaleta(base, &c, holgura)),
+        Parametros::RanuraLengueta {
+            espesor_lengueta,
+            holgura_fondo,
+        } => caja_espiga(&mut r, &c, base, entrante, espesor_lengueta, holgura_fondo),
+        Parametros::LenguetaSuelta { espesor, ancho } => {
+            lengueta_suelta(&mut r, union, &c, base, entrante, espesor, ancho);
+        }
+        Parametros::Horquilla {
+            espesor_espiga,
+            invertir,
+        } => horquilla(&mut r, &c, base, entrante, espesor_espiga, invertir),
+        Parametros::Dedos {
+            ancho_dedo,
+            invertir,
+        } => dedos(&mut r, &c, base, entrante, ancho_dedo, invertir),
+        Parametros::ColaMilano { .. } => cola_milano(&mut r, union, &c, base, entrante),
+        Parametros::ColaDeslizante { pendiente, boca } => {
+            cola_deslizante(&mut r, &c, base, entrante, pendiente, boca);
+        }
+        Parametros::IngleteSimple => {
+            inglete(&mut r, union, &c, base, entrante, None);
+        }
+        Parametros::IngleteLengueta { espesor, ancho } => {
+            inglete(&mut r, union, &c, base, entrante, Some((espesor, ancho)));
+        }
         _ => {}
     }
     if !union.parametros.tiene_elementos() {
@@ -177,10 +225,24 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
     // Los elementos van por el medio del ancho del contacto (del espesor de la entrante).
     let (a_lo_largo, fuera) = posiciones_de(union, c.largo);
     r.fuera = fuera;
-    if matches!(union.parametros, Parametros::Bisagras { .. }) {
-        bisagras(&mut r, union, &c, base, entrante, &a_lo_largo);
-        r.contacto = Some(c);
-        return r;
+    match union.parametros {
+        Parametros::Bisagras { .. } => {
+            bisagras(&mut r, union, &c, base, entrante, &a_lo_largo);
+            r.contacto = Some(c);
+            return r;
+        }
+        Parametros::Galletas { .. } => {
+            galletas(&mut r, union, &c, base, entrante, &a_lo_largo);
+            r.contacto = Some(c);
+            return r;
+        }
+        Parametros::IngleteEstaquillas { .. } => {
+            inglete(&mut r, union, &c, base, entrante, None);
+            estaquillas(&mut r, union, &c, base, entrante, &a_lo_largo);
+            r.contacto = Some(c);
+            return r;
+        }
+        _ => {}
     }
     let puntos: Vec<DVec3> = a_lo_largo
         .into_iter()
@@ -386,7 +448,19 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
         | Parametros::Bisagras { .. }
         | Parametros::Correderas { .. }
         | Parametros::CajaEspiga { .. }
-        | Parametros::MediaMadera { .. } => {}
+        | Parametros::MediaMadera { .. }
+        | Parametros::Encolado
+        | Parametros::RanuraEstante { .. }
+        | Parametros::RanuraLengueta { .. }
+        | Parametros::LenguetaSuelta { .. }
+        | Parametros::Galletas { .. }
+        | Parametros::Horquilla { .. }
+        | Parametros::Dedos { .. }
+        | Parametros::ColaMilano { .. }
+        | Parametros::ColaDeslizante { .. }
+        | Parametros::IngleteSimple
+        | Parametros::IngleteLengueta { .. }
+        | Parametros::IngleteEstaquillas { .. } => {}
     }
     r.contacto = Some(c);
     r
@@ -627,6 +701,633 @@ fn media_madera(
     }
 }
 
+/// Lengüeta suelta a tope: una ranura de `espesor` en la cara de la base y otra en el
+/// canto de la entrante, centradas en el espesor de la entrante y a todo lo largo, cada una
+/// de la mitad del `ancho` de la lengüeta.
+fn lengueta_suelta(
+    r: &mut Resultado,
+    union: &Union,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    espesor: f64,
+    ancho: f64,
+) {
+    let e = espesor.min(c.ancho);
+    let esquina = c.origen + c.v * ((c.ancho - e) / 2.0);
+    let (u, v, n) = (c.u * c.largo, c.v * e, c.normal * (ancho / 2.0));
+    r.operaciones
+        .extend(caja_en_pieza(base, esquina, [u, v, -n]));
+    r.operaciones
+        .extend(caja_en_pieza(entrante, esquina, [u, v, n]));
+    let inicio = esquina - n;
+    r.herrajes.push(taco(
+        union,
+        [inicio, inicio + u, inicio + u + v, inicio + v],
+        n * 2.0,
+    ));
+}
+
+/// Galletas a tope: en cada posición, una ranura de `largo` × `espesor` × `profundidad`
+/// en la cara de la base y otra en el canto de la entrante, centradas en su espesor. La
+/// galleta queda mitad en cada una.
+fn galletas(
+    r: &mut Resultado,
+    union: &Union,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    a_lo_largo: &[f64],
+) {
+    let Parametros::Galletas {
+        largo,
+        ancho,
+        espesor,
+        profundidad,
+        ..
+    } = union.parametros
+    else {
+        return;
+    };
+    let e = espesor.min(c.ancho);
+    let (u, v) = (c.u * largo, c.v * e);
+    for &t in a_lo_largo {
+        let esquina = c.punto(t - largo / 2.0, (c.ancho - e) / 2.0);
+        r.operaciones.extend(caja_en_pieza(
+            base,
+            esquina,
+            [u, v, -c.normal * profundidad],
+        ));
+        r.operaciones.extend(caja_en_pieza(
+            entrante,
+            esquina,
+            [u, v, c.normal * profundidad],
+        ));
+        let inicio = esquina - c.normal * (ancho / 2.0);
+        r.herrajes.push(taco(
+            union,
+            [inicio, inicio + u, inicio + u + v, inicio + v],
+            c.normal * ancho,
+        ));
+    }
+}
+
+/// Horquilla: el cruce se parte en tres en el espesor. A la base se le sacan las dos
+/// partes de afuera (le queda la espiga, de `espesor` y centrada) y a la otra la del
+/// medio; con `invertir`, al revés.
+fn horquilla(
+    r: &mut Resultado,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    espesor: f64,
+    invertir: bool,
+) {
+    let h = c.profundidad;
+    let e = espesor.clamp(0.0, h);
+    let (a, b) = ((h - e) / 2.0, (h + e) / 2.0);
+    let (espiga, horquilla) = if invertir {
+        (entrante, base)
+    } else {
+        (base, entrante)
+    };
+    let caja = |pieza: &Pieza, d0: f64, d1: f64| {
+        caja_en_pieza(
+            pieza,
+            c.origen - c.normal * d0,
+            [c.u * c.largo, c.v * c.ancho, -c.normal * (d1 - d0)],
+        )
+    };
+    r.operaciones.extend(caja(espiga, 0.0, a));
+    r.operaciones.extend(caja(espiga, b, h));
+    r.operaciones.extend(caja(horquilla, a, b));
+}
+
+/// La columna del cruce de una esquina de caja, con sus ejes: `h` a lo alto (`c.u`), `x`
+/// en el espesor de la base (de su cara de adentro a la de afuera) e `y` en el de la
+/// entrante (`c.v`). La entrante sigue hacia `x` negativo y termina en `x = espesor de la
+/// base`; la base sigue hacia un lado en `y` y termina en `fin_base` (0 o el espesor de la
+/// entrante).
+struct Columna {
+    o: DVec3,
+    eh: DVec3,
+    ex: DVec3,
+    ey: DVec3,
+    alto: f64,
+    lx: f64,
+    ly: f64,
+    fin_base: f64,
+}
+
+impl Columna {
+    fn de(c: &Contacto, base: &Pieza) -> Self {
+        let oy = c.origen.dot(c.v);
+        let (_, bmax) = rango(base, c.v);
+        Self {
+            o: c.origen,
+            eh: c.u,
+            ex: -c.normal,
+            ey: c.v,
+            alto: c.largo,
+            lx: c.profundidad,
+            ly: c.ancho,
+            fin_base: if bmax > oy + c.ancho + TOLERANCIA_MM {
+                0.0
+            } else {
+                c.ancho
+            },
+        }
+    }
+
+    fn punto(&self, h: f64, x: f64, y: f64) -> DVec3 {
+        self.o + self.eh * h + self.ex * x + self.ey * y
+    }
+}
+
+/// Dedos: la columna se parte a lo alto en dedos parejos de `ancho` (o un poco menos, para
+/// que entren enteros). La base se queda con los pares (el primero, el tercero…) y la
+/// entrante con los impares; con `invertir`, al revés.
+fn dedos(
+    r: &mut Resultado,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    ancho: f64,
+    invertir: bool,
+) {
+    let k = Columna::de(c, base);
+    let n = (k.alto / ancho).round().max(1.0) as usize;
+    let f = k.alto / n as f64;
+    for i in 0..n {
+        let de_la_base = (i % 2 == 0) != invertir;
+        let pieza = if de_la_base { entrante } else { base };
+        r.operaciones.extend(caja_en_pieza(
+            pieza,
+            k.punto(i as f64 * f, 0.0, 0.0),
+            [k.eh * f, k.ex * k.lx, k.ey * k.ly],
+        ));
+    }
+}
+
+/// Cola de milano en una esquina de caja. Las colas son trapecios en el plano del alto y
+/// del espesor de la tabla de los pines, corridos a todo el espesor de la tabla de las
+/// colas. A lo alto: medio pin, cola, pin, cola… medio pin; del lado de la punta de la
+/// tabla de las colas los pines miden `ancho_pin` y las colas se reparten el resto, y hacia
+/// adentro las colas se angostan `pendiente` por cada mm, de cada lado.
+///
+/// En la ciega, la tabla de los pines tapa las colas con `solape` mm: a la de las colas se
+/// le saca entera la punta en ese largo (queda más corta) y las colas no llegan a la cara
+/// de afuera de la otra.
+fn cola_milano(r: &mut Resultado, union: &Union, c: &Contacto, base: &Pieza, entrante: &Pieza) {
+    let Parametros::ColaMilano {
+        pendiente,
+        cantidad,
+        ancho_pin,
+        solape,
+        invertir,
+        ..
+    } = union.parametros
+    else {
+        return;
+    };
+    let k = Columna::de(c, base);
+    // Tabla de las colas y de los pines; `pen`: el eje del espesor de los pines (donde
+    // están los trapecios), con la punta de la tabla de las colas en `fin_colas`; `ext`:
+    // el del espesor de las colas, con la punta de la tabla de los pines en `fin_pines`.
+    let (colas, pines, pen, largo_pen, fin_colas, ext, largo_ext, fin_pines) = if invertir {
+        (entrante, base, k.ex, k.lx, k.lx, k.ey, k.ly, k.fin_base)
+    } else {
+        (base, entrante, k.ey, k.ly, k.fin_base, k.ex, k.lx, k.lx)
+    };
+    // `d`: distancia desde la punta de la tabla de las colas, en el eje `pen`.
+    let punto = |h: f64, d: f64, e: f64| {
+        let s = if fin_colas == 0.0 { d } else { largo_pen - d };
+        k.o + k.eh * h + pen * s + ext * e
+    };
+    let n = f64::from(cantidad.max(1));
+    let largo_colas = largo_pen - solape;
+    let w = (k.alto - (n + 1.0) * ancho_pin) / n;
+    if largo_colas <= 0.0 || w - 2.0 * largo_colas * pendiente <= 0.0 {
+        return;
+    }
+    let mitad = |d: f64| w / 2.0 - pendiente * (d - solape);
+    let centro = |i: u32| ancho_pin + w / 2.0 + f64::from(i) * (w + ancho_pin);
+    let trapecio = |pieza: &Pieza,
+                    (a0, b0): (f64, f64),
+                    (a1, b1): (f64, f64),
+                    (d0, d1): (f64, f64),
+                    (e0, e1): (f64, f64)| {
+        prisma_en_pieza(
+            pieza,
+            [
+                punto(a0, d0, e0),
+                punto(b0, d0, e0),
+                punto(b1, d1, e0),
+                punto(a1, d1, e0),
+            ],
+            ext * (e1 - e0),
+        )
+    };
+    // Las colas, que se le sacan a la tabla de los pines: del lado del cuerpo de los pines
+    // (en `ext`) el corte es justo; del lado de su punta, sobresale.
+    let e_pines = if fin_pines == 0.0 {
+        (-SOBRA_MM, largo_ext)
+    } else {
+        (0.0, largo_ext + SOBRA_MM)
+    };
+    let d_colas = (
+        if solape > 0.0 { solape } else { -SOBRA_MM },
+        largo_pen + SOBRA_MM,
+    );
+    for i in 0..cantidad.max(1) {
+        let m = centro(i);
+        let (m0, m1) = (mitad(d_colas.0), mitad(d_colas.1));
+        r.operaciones.push(trapecio(
+            pines,
+            (m - m0, m + m0),
+            (m - m1, m + m1),
+            d_colas,
+            e_pines,
+        ));
+    }
+    // Los pines, que se le sacan a la tabla de las colas: justo en el hombro (del lado de
+    // su cuerpo), sobresale en todo lo demás.
+    let e_colas = (-SOBRA_MM, largo_ext + SOBRA_MM);
+    let d_pines = (solape - SOBRA_MM, largo_pen);
+    let (m0, m1) = (mitad(d_pines.0), mitad(d_pines.1));
+    let oh = k.o.dot(k.eh);
+    let (abajo, arriba) = sobras(colas, k.eh, oh, oh + k.alto);
+    let (h0, h1) = (-abajo, k.alto + arriba);
+    let primera = centro(0);
+    r.operaciones.push(trapecio(
+        colas,
+        (h0, primera - m0),
+        (h0, primera - m1),
+        d_pines,
+        e_colas,
+    ));
+    for i in 1..cantidad.max(1) {
+        let (a, b) = (centro(i - 1), centro(i));
+        r.operaciones.push(trapecio(
+            colas,
+            (a + m0, b - m0),
+            (a + m1, b - m1),
+            d_pines,
+            e_colas,
+        ));
+    }
+    let ultima = centro(cantidad.max(1) - 1);
+    r.operaciones.push(trapecio(
+        colas,
+        (ultima + m0, h1),
+        (ultima + m1, h1),
+        d_pines,
+        e_colas,
+    ));
+    // La punta que tapa el solape.
+    if solape > 0.0 {
+        r.operaciones.push(trapecio(
+            colas,
+            (h0, h1),
+            (h0, h1),
+            (-SOBRA_MM, solape),
+            e_colas,
+        ));
+    }
+}
+
+/// Cola deslizante: una canaleta en la cara de la base, donde está metida la entrante, que
+/// mide `boca` en la cara y se abre `pendiente` por cada mm hacia el fondo (centrada en el
+/// espesor de la entrante). A la entrante se le sacan las dos cuñas de afuera de la cola.
+fn cola_deslizante(
+    r: &mut Resultado,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    pendiente: f64,
+    boca: f64,
+) {
+    let d = c.profundidad;
+    let medio = c.ancho / 2.0;
+    let mitad = |z: f64| boca / 2.0 + pendiente * z;
+    let punto = |a: f64, b: f64, z: f64| c.origen + c.u * a + c.v * b - c.normal * z;
+    let ou = c.origen.dot(c.u);
+    let corrido = |pieza: &Pieza, cara: [(f64, f64); 4]| {
+        let (antes, despues) = sobras(pieza, c.u, ou, ou + c.largo);
+        prisma_en_pieza(
+            pieza,
+            cara.map(|(b, z)| punto(-antes, b, z)),
+            c.u * (c.largo + antes + despues),
+        )
+    };
+    let z0 = -SOBRA_MM;
+    r.operaciones.push(corrido(
+        base,
+        [
+            (medio - mitad(z0), z0),
+            (medio + mitad(z0), z0),
+            (medio + mitad(d), d),
+            (medio - mitad(d), d),
+        ],
+    ));
+    let z1 = d + SOBRA_MM;
+    if medio - mitad(0.0) > -SOBRA_MM {
+        r.operaciones.push(corrido(
+            entrante,
+            [
+                (-SOBRA_MM, 0.0),
+                (medio - mitad(0.0), 0.0),
+                (medio - mitad(z1), z1),
+                (-SOBRA_MM, z1),
+            ],
+        ));
+        r.operaciones.push(corrido(
+            entrante,
+            [
+                (medio + mitad(0.0), 0.0),
+                (c.ancho + SOBRA_MM, 0.0),
+                (c.ancho + SOBRA_MM, z1),
+                (medio + mitad(z1), z1),
+            ],
+        ));
+    }
+}
+
+/// Un rectángulo del cruce donde se corta un inglete: `x` de 0 a `lx` sobre `ex`, `y` de 0
+/// a `ly` sobre `ey`, corrido sobre `ez`. `sigue_base` y `sigue_entrante`: hacia qué lado
+/// del rectángulo sigue cada pieza (en `x`, `y`).
+struct PlanoInglete {
+    o: DVec3,
+    ex: DVec3,
+    lx: f64,
+    ey: DVec3,
+    ly: f64,
+    ez: DVec3,
+    lz: f64,
+    sigue_base: (f64, f64),
+    sigue_entrante: (f64, f64),
+}
+
+impl PlanoInglete {
+    /// El de un contacto: dos listones cruzados en esquina (el inglete de un marco) o una
+    /// esquina de caja.
+    fn de(c: &Contacto, base: &Pieza, entrante: &Pieza) -> Option<Self> {
+        if c.tipo == TipoContacto::EsquinaCaja {
+            let k = Columna::de(c, base);
+            return Some(Self {
+                o: k.o,
+                ex: k.ex,
+                lx: k.lx,
+                ey: k.ey,
+                ly: k.ly,
+                ez: k.eh,
+                lz: k.alto,
+                sigue_base: (0.0, if k.fin_base == 0.0 { 1.0 } else { -1.0 }),
+                sigue_entrante: (-1.0, 0.0),
+            });
+        }
+        let hacia = |p: &Pieza| -> Option<(f64, f64)> {
+            for (eje, inicio, largo, en_x) in [
+                (c.u, c.origen.dot(c.u), c.largo, true),
+                (c.v, c.origen.dot(c.v), c.ancho, false),
+            ] {
+                let (pmin, pmax) = rango(p, eje);
+                let signo = if pmax > inicio + largo + TOLERANCIA_MM {
+                    1.0
+                } else if pmin < inicio - TOLERANCIA_MM {
+                    -1.0
+                } else {
+                    continue;
+                };
+                return Some(if en_x { (signo, 0.0) } else { (0.0, signo) });
+            }
+            None
+        };
+        let (sb, se) = (hacia(base)?, hacia(entrante)?);
+        // Tienen que seguir en direcciones perpendiculares.
+        if sb.0 * se.0 + sb.1 * se.1 != 0.0 {
+            return None;
+        }
+        Some(Self {
+            o: c.origen,
+            ex: c.u,
+            lx: c.largo,
+            ey: c.v,
+            ly: c.ancho,
+            ez: -c.normal,
+            lz: c.profundidad,
+            sigue_base: sb,
+            sigue_entrante: se,
+        })
+    }
+
+    fn punto(&self, (x, y): (f64, f64), z: f64) -> DVec3 {
+        self.o + self.ex * x + self.ey * y + self.ez * z
+    }
+
+    fn direccion(&self, (x, y): (f64, f64)) -> DVec3 {
+        self.ex * x + self.ey * y
+    }
+
+    /// La esquina del rectángulo hacia `(sx, sy)` (signos).
+    fn esquina(&self, (sx, sy): (f64, f64)) -> (f64, f64) {
+        (
+            if sx > 0.0 { self.lx } else { 0.0 },
+            if sy > 0.0 { self.ly } else { 0.0 },
+        )
+    }
+}
+
+/// Inglete: el cruce se corta en su diagonal, de la esquina de adentro (hacia donde siguen
+/// las dos piezas) a la de afuera. Cada pieza se queda con el triángulo de su lado. Con
+/// `lengueta` (espesor, ancho), una lengüeta suelta atraviesa el corte, centrada y
+/// perpendicular a él, a lo largo del lado más largo de la cara del inglete.
+fn inglete(
+    r: &mut Resultado,
+    union: &Union,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    lengueta: Option<(f64, f64)>,
+) {
+    let Some(pl) = PlanoInglete::de(c, base, entrante) else {
+        return;
+    };
+    let (sb, se) = (pl.sigue_base, pl.sigue_entrante);
+    let suma = |a: (f64, f64), b: (f64, f64)| (a.0 + b.0, a.1 + b.1);
+    let menos = |a: (f64, f64)| (-a.0, -a.1);
+    let adentro = pl.esquina(suma(sb, se));
+    let afuera = pl.esquina(suma(menos(sb), menos(se)));
+    // De la base, el triángulo con la esquina hacia donde sigue la entrante y no la base;
+    // de la entrante, al revés.
+    let lado_entrante = pl.esquina(suma(menos(sb), se));
+    let lado_base = pl.esquina(suma(sb, menos(se)));
+    let diagonal = (afuera.0 - adentro.0, afuera.1 - adentro.1);
+    let largo_diagonal = diagonal.0.hypot(diagonal.1);
+    if largo_diagonal <= 0.0 {
+        return;
+    }
+    let dd = (diagonal.0 / largo_diagonal, diagonal.1 / largo_diagonal);
+    let mover = |p: (f64, f64), d: (f64, f64), t: f64| (p.0 + d.0 * t, p.1 + d.1 * t);
+    let i = mover(adentro, dd, -SOBRA_MM);
+    let o = mover(afuera, dd, SOBRA_MM);
+    let oz = pl.o.dot(pl.ez);
+    for (pieza, punta, hacia) in [
+        (base, lado_entrante, suma(menos(sb), se)),
+        (entrante, lado_base, suma(sb, menos(se))),
+    ] {
+        let q = mover(punta, hacia, SOBRA_MM);
+        let (antes, despues) = sobras(pieza, pl.ez, oz, oz + pl.lz);
+        let z0 = -antes;
+        let cara = [
+            pl.punto(i, z0),
+            pl.punto(o, z0),
+            pl.punto(q, z0),
+            pl.punto(q, z0),
+        ];
+        r.operaciones.push(prisma_en_pieza(
+            pieza,
+            cara,
+            pl.ez * (pl.lz + antes + despues),
+        ));
+    }
+    let Some((espesor, ancho)) = lengueta else {
+        return;
+    };
+    // Perpendicular a la diagonal, hacia el lado de la base.
+    let mut nd = (-dd.1, dd.0);
+    let medio = mover(adentro, dd, largo_diagonal / 2.0);
+    if (lado_base.0 - medio.0) * nd.0 + (lado_base.1 - medio.1) * nd.1 < 0.0 {
+        nd = menos(nd);
+    }
+    let centro = pl.punto(medio, pl.lz / 2.0);
+    let (largo_dir, largo, fino_dir) = if pl.lz >= largo_diagonal {
+        (pl.ez, pl.lz, pl.direccion(dd))
+    } else {
+        (pl.direccion(dd), largo_diagonal, pl.ez)
+    };
+    let nd3 = pl.direccion(nd);
+    let rect = |l: f64, n0: f64| {
+        let a = centro - largo_dir * (l / 2.0) - fino_dir * (espesor / 2.0) + nd3 * n0;
+        [
+            a,
+            a + largo_dir * l,
+            a + largo_dir * l + fino_dir * espesor,
+            a + fino_dir * espesor,
+        ]
+    };
+    let l = largo + 2.0 * SOBRA_MM;
+    r.operaciones.push(prisma_en_pieza(
+        base,
+        rect(l, -SOBRA_MM),
+        nd3 * (ancho / 2.0 + SOBRA_MM),
+    ));
+    r.operaciones.push(prisma_en_pieza(
+        entrante,
+        rect(l, -ancho / 2.0),
+        nd3 * (ancho / 2.0 + SOBRA_MM),
+    ));
+    r.herrajes
+        .push(taco(union, rect(largo, -ancho / 2.0), nd3 * ancho));
+}
+
+/// Estaquillas en una esquina de caja: en cada posición a lo alto, un corte de `espesor`
+/// desde la esquina de afuera, perpendicular al alto, que llega hasta `al_interior` mm de
+/// la esquina de adentro (medido sobre la diagonal). Corta las dos tablas; en cada uno va
+/// una chapa triangular.
+fn estaquillas(
+    r: &mut Resultado,
+    union: &Union,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    a_lo_alto: &[f64],
+) {
+    let Parametros::IngleteEstaquillas {
+        espesor,
+        al_interior,
+        ..
+    } = union.parametros
+    else {
+        return;
+    };
+    if c.tipo != TipoContacto::EsquinaCaja {
+        return;
+    }
+    let k = Columna::de(c, base);
+    // Desde la esquina de afuera (x = lx, y = fin de la base) hacia la de adentro.
+    let afuera = k.punto(0.0, k.lx, k.fin_base);
+    let eu = -k.ex;
+    let ev = if k.fin_base == 0.0 { k.ey } else { -k.ey };
+    let (tx, ty) = (k.lx, k.ly);
+    let diagonal = tx.hypot(ty);
+    let hasta = (diagonal - al_interior) * diagonal;
+    if hasta <= 0.0 {
+        return;
+    }
+    let q = |x: f64, y: f64, h: f64| afuera + eu * x + ev * y + k.eh * h;
+    for &t in a_lo_alto {
+        let h = t - espesor / 2.0;
+        let s = SOBRA_MM;
+        let corte = [
+            q(-s, -s, h),
+            q((hasta + s * ty) / tx, -s, h),
+            q(-s, (hasta + s * tx) / ty, h),
+            q(-s, (hasta + s * tx) / ty, h),
+        ];
+        for pieza in [base, entrante] {
+            r.operaciones
+                .push(prisma_en_pieza(pieza, corte, k.eh * espesor));
+        }
+        let chapa = [
+            q(0.0, 0.0, h),
+            q(hasta / tx, 0.0, h),
+            q(0.0, hasta / ty, h),
+            q(0.0, hasta / ty, h),
+        ];
+        r.herrajes.push(taco(union, chapa, k.eh * espesor));
+    }
+}
+
+/// Un taco (lengüeta, galleta, estaquilla) como herraje.
+fn taco(union: &Union, cara: [DVec3; 4], hondo: DVec3) -> Herraje {
+    Herraje {
+        union: union.id,
+        tipo: TipoHerraje::Taco { cara, hondo },
+        inicio: cara[0],
+        eje: hondo.normalize_or_zero(),
+    }
+}
+
+/// Un prisma (en el modelo) como operación de `pieza`.
+fn prisma_en_pieza(pieza: &Pieza, cara: [DVec3; 4], hondo: DVec3) -> (IdPieza, Operacion) {
+    (
+        pieza.id,
+        Operacion::Prisma {
+            cara: cara.map(|p| pieza.transformacion.invertir(p)),
+            hondo: direccion_local(pieza, hondo),
+        },
+    )
+}
+
+/// Cuánto puede sobresalir un corte que va de `a` a `b` sobre `d` (unitaria) sin entrar en
+/// `pieza`: [`SOBRA_MM`] del lado donde la pieza no sigue, 0 donde sigue.
+fn sobras(pieza: &Pieza, d: DVec3, a: f64, b: f64) -> (f64, f64) {
+    let (pmin, pmax) = rango(pieza, d);
+    (
+        if pmin >= a - TOLERANCIA_MM {
+            SOBRA_MM
+        } else {
+            0.0
+        },
+        if pmax <= b + TOLERANCIA_MM {
+            SOBRA_MM
+        } else {
+            0.0
+        },
+    )
+}
+
 /// Una caja (en el modelo: una esquina y sus tres aristas) como operación de `pieza`,
 /// recortada a la pieza. `None` si no la toca.
 fn caja_en_pieza(
@@ -756,6 +1457,7 @@ pub fn piezas_de_la_union(
         } else {
             largo_util(c)
         },
+        profundidad: c.profundidad,
         cubre: match c.tipo {
             TipoContacto::ATopeL => c.ancho,
             TipoContacto::ConLuz => -c.luz,
@@ -840,7 +1542,9 @@ mod tests {
                 p.transformacion.rotacion * *eje,
                 0.0,
             ),
-            Operacion::Caja { .. } => unreachable!("las uniones con agujeros no hacen cajas"),
+            Operacion::Caja { .. } | Operacion::Prisma { .. } => {
+                unreachable!("las uniones con agujeros no hacen cajas")
+            }
         }
     }
 
@@ -1119,6 +1823,270 @@ mod tests {
             holgura_fondo: 0.0,
         });
         assert_eq!(calcular(&pasante, &a, &b).estado, Estado::Bien);
+    }
+
+    /// Lo que queda de la pieza después de los cortes de la unión (mm³), con la malla
+    /// cerrada.
+    fn volumen_cortado(r: &Resultado, p: &Pieza) -> f64 {
+        let ops: Vec<Operacion> = r
+            .operaciones
+            .iter()
+            .filter(|(id, _)| *id == p.id)
+            .map(|(_, op)| op.clone())
+            .collect();
+        let malla = crate::csg::pieza_con_cortes(&p.medidas, &ops);
+        assert!(malla.esta_cerrada(), "malla abierta");
+        malla.volumen()
+    }
+
+    fn casi(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-6 * b.abs().max(1.0)
+    }
+
+    /// Esquina de caja: costado de 18 × 300 × 90 (espesor en X) y frente de 400 × 18 × 90
+    /// (espesor en Y), con las puntas en la esquina (0, 0). Columna de 18 × 18 × 90.
+    fn esquina() -> (Pieza, Pieza) {
+        (
+            caja(1, [0.0, 0.0, 0.0], [18.0, 300.0, 90.0]),
+            caja(2, [0.0, 0.0, 0.0], [400.0, 18.0, 90.0]),
+        )
+    }
+    const COSTADO: f64 = 18.0 * 300.0 * 90.0;
+    const FRENTE: f64 = 400.0 * 18.0 * 90.0;
+
+    #[test]
+    fn dedos_resueltos_a_mano() {
+        // 90 / 9 = 10 dedos de 9; cada tabla pierde 5 de 9 × 18 × 18 = 2916 mm³.
+        let (costado, frente) = esquina();
+        let u = union(Parametros::Dedos {
+            ancho_dedo: 9.0,
+            invertir: false,
+        });
+        let r = calcular(&u, &costado, &frente);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(casi(volumen_cortado(&r, &costado), COSTADO - 5.0 * 2916.0));
+        assert!(casi(volumen_cortado(&r, &frente), FRENTE - 5.0 * 2916.0));
+    }
+
+    #[test]
+    fn cola_de_milano_pasante_resuelta_a_mano() {
+        // 2 colas, pines de 9, pendiente 1:8, en 90 de alto: colas de
+        // (90 − 3 × 9) / 2 = 31,5 en la punta del costado y 31,5 − 2 × 18 × 0,125 = 27 en
+        // el hombro (18 más adentro). Cada cola: (31,5 + 27) / 2 × 18 = 526,5 mm², por los
+        // 18 del espesor del costado. Al frente se le sacan las dos colas (18 954 mm³) y al
+        // costado el resto de la columna (18 × 18 × 90 − 18 954 = 10 206 mm³).
+        let (costado, frente) = esquina();
+        let u = union(Parametros::ColaMilano {
+            ciega: false,
+            pendiente: 0.125,
+            cantidad: 2,
+            ancho_pin: 9.0,
+            solape: 0.0,
+            invertir: false,
+        });
+        let r = calcular(&u, &costado, &frente);
+        assert_eq!(r.estado, Estado::Bien);
+        let colas = 2.0 * 526.5 * 18.0;
+        assert!(casi(volumen_cortado(&r, &frente), FRENTE - colas));
+        assert!(casi(
+            volumen_cortado(&r, &costado),
+            COSTADO - (18.0 * 18.0 * 90.0 - colas)
+        ));
+    }
+
+    #[test]
+    fn cola_de_milano_ciega_resuelta_a_mano() {
+        // Con 6,35 de solape, las colas miden 18 − 6,35 = 11,65 de largo: 31,5 donde
+        // empiezan y 31,5 − 2 × 11,65 × 0,125 = 28,5875 en el hombro. Al costado se le
+        // saca además la punta entera en los 6,35 del solape (6,35 × 18 × 90).
+        let (costado, frente) = esquina();
+        let u = union(Parametros::ColaMilano {
+            ciega: true,
+            pendiente: 0.125,
+            cantidad: 2,
+            ancho_pin: 9.0,
+            solape: 6.35,
+            invertir: false,
+        });
+        let r = calcular(&u, &costado, &frente);
+        let colas = 2.0 * (31.5 + 28.5875) / 2.0 * 11.65 * 18.0;
+        assert!(casi(volumen_cortado(&r, &frente), FRENTE - colas));
+        let resto = 18.0 * 18.0 * 90.0 - colas;
+        assert!(casi(volumen_cortado(&r, &costado), COSTADO - resto));
+        // Invertida, las colas en el frente: los volúmenes se cambian de pieza en la
+        // pasante (la columna es cuadrada).
+        let u = union(Parametros::ColaMilano {
+            ciega: false,
+            pendiente: 0.125,
+            cantidad: 2,
+            ancho_pin: 9.0,
+            solape: 0.0,
+            invertir: true,
+        });
+        let r = calcular(&u, &costado, &frente);
+        let colas = 2.0 * 526.5 * 18.0;
+        assert!(casi(volumen_cortado(&r, &costado), COSTADO - colas));
+    }
+
+    #[test]
+    fn ingletes_resueltos_a_mano() {
+        // Esquina de caja: cada tabla pierde media columna, 18 × 18 / 2 × 90 = 14 580.
+        let (costado, frente) = esquina();
+        let r = calcular(&union(Parametros::IngleteSimple), &costado, &frente);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(casi(volumen_cortado(&r, &costado), COSTADO - 14_580.0));
+        assert!(casi(volumen_cortado(&r, &frente), FRENTE - 14_580.0));
+        // Marco: listones de 45 × 22 cruzados en la esquina; cada uno pierde medio cruce,
+        // 45 × 45 / 2 × 22 = 22 275.
+        let a = caja(1, [0.0, 0.0, 0.0], [600.0, 45.0, 22.0]);
+        let b = caja(2, [0.0, 0.0, 0.0], [45.0, 600.0, 22.0]);
+        let r = calcular(&union(Parametros::IngleteSimple), &a, &b);
+        assert_eq!(r.estado, Estado::Bien);
+        let liston = 600.0 * 45.0 * 22.0;
+        assert!(casi(volumen_cortado(&r, &a), liston - 22_275.0));
+        assert!(casi(volumen_cortado(&r, &b), liston - 22_275.0));
+        // Con lengüeta de 6 × 18 en la caja: corre a lo alto (90 es más que la diagonal
+        // de 25,5) y entra 9 en cada tabla: 90 × 6 × 9 = 4860 más a cada una.
+        let r = calcular(
+            &union(Parametros::IngleteLengueta {
+                espesor: 6.0,
+                ancho: 18.0,
+            }),
+            &costado,
+            &frente,
+        );
+        assert_eq!(r.herrajes.len(), 1);
+        assert!(casi(
+            volumen_cortado(&r, &costado),
+            COSTADO - 14_580.0 - 4860.0
+        ));
+        assert!(casi(
+            volumen_cortado(&r, &frente),
+            FRENTE - 14_580.0 - 4860.0
+        ));
+    }
+
+    #[test]
+    fn estaquillas_resueltas_a_mano() {
+        // Desde la esquina de afuera, el corte llega hasta 3,2 de la de adentro sobre la
+        // diagonal (18√2): x + y ≤ a, con a = (18√2 − 3,2) × 18√2 / 18 = 31,4745. A cada
+        // tabla, después del inglete, le queda del lado de la diagonal un triángulo de
+        // a² / 4 de esa zona; por 3,2 de espesor y 2 estaquillas.
+        let (costado, frente) = esquina();
+        let u = union(Parametros::IngleteEstaquillas {
+            cantidad: 2,
+            margen: 18.0,
+            espesor: 3.2,
+            al_interior: 3.2,
+        });
+        let r = calcular(&u, &costado, &frente);
+        assert_eq!(r.herrajes.len(), 2);
+        let l = 18.0 * 2f64.sqrt();
+        let a = (l - 3.2) * l / 18.0;
+        let estaquillas = 2.0 * a * a / 4.0 * 3.2;
+        assert!(casi(
+            volumen_cortado(&r, &costado),
+            COSTADO - 14_580.0 - estaquillas
+        ));
+        assert!(casi(
+            volumen_cortado(&r, &frente),
+            FRENTE - 14_580.0 - estaquillas
+        ));
+    }
+
+    #[test]
+    fn cola_deslizante_resuelta_a_mano() {
+        // Estante metido 6 en el lateral (x de 12 a 18). Boca de 16,5, que en el fondo se
+        // abre a 16,5 + 2 × 6 × 0,125 = 18: canaleta de (16,5 + 18) / 2 × 6 = 103,5 mm²
+        // a lo largo de los 400. Al estante se le sacan las dos cuñas: 18 × 6 − 103,5 =
+        // 4,5 mm², por 400.
+        let lateral = lateral();
+        let estante = caja(2, [12.0, 0.0, 300.0], [564.0, 400.0, 18.0]);
+        let u = union(Parametros::ColaDeslizante {
+            pendiente: 0.125,
+            boca: 16.5,
+        });
+        let r = calcular(&u, &lateral, &estante);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(casi(
+            volumen_cortado(&r, &lateral),
+            18.0 * 400.0 * 700.0 - 103.5 * 400.0
+        ));
+        assert!(casi(
+            volumen_cortado(&r, &estante),
+            564.0 * 400.0 * 18.0 - 4.5 * 400.0
+        ));
+    }
+
+    #[test]
+    fn horquilla_en_t_resuelta_a_mano() {
+        // Como la media madera en T, con espiga de 7,5: a la que sigue se le sacan
+        // (22 − 7,5) / 2 = 7,25 arriba y abajo, y a la otra los 7,5 del medio.
+        let a = caja(1, [0.0, 0.0, 0.0], [600.0, 45.0, 22.0]);
+        let b = caja(2, [300.0, 0.0, 0.0], [45.0, 600.0, 22.0]);
+        let u = union(Parametros::Horquilla {
+            espesor_espiga: 7.5,
+            invertir: false,
+        });
+        let r = calcular(&u, &a, &b);
+        assert_eq!(r.estado, Estado::Bien);
+        let mut cajas_a = cajas_en_modelo(&r, &a);
+        cajas_a.sort_by(|p, q| p.0.z.total_cmp(&q.0.z));
+        assert_eq!(cajas_a.len(), 2);
+        assert!(cerca(cajas_a[0].0, DVec3::new(300.0, 0.0, 0.0)));
+        assert!(cerca(cajas_a[0].1, DVec3::new(345.0, 45.0, 7.25)));
+        assert!(cerca(cajas_a[1].0, DVec3::new(300.0, 0.0, 14.75)));
+        assert!(cerca(cajas_a[1].1, DVec3::new(345.0, 45.0, 22.0)));
+        assert!(caja_igual(
+            &cajas_en_modelo(&r, &b),
+            DVec3::new(300.0, 0.0, 7.25),
+            DVec3::new(345.0, 45.0, 14.75)
+        ));
+    }
+
+    #[test]
+    fn lengueta_suelta_y_galletas_resueltas_a_mano() {
+        // Estante a tope contra el lateral (x = 18), de 18 de espesor (z de 300 a 318).
+        // Lengüeta de 6 × 22: ranura centrada (z de 306 a 312) de 11 en cada pieza.
+        let lateral = lateral();
+        let estante = estante();
+        let u = union(Parametros::LenguetaSuelta {
+            espesor: 6.0,
+            ancho: 22.0,
+        });
+        let r = calcular(&u, &lateral, &estante);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(caja_igual(
+            &cajas_en_modelo(&r, &lateral),
+            DVec3::new(7.0, 0.0, 306.0),
+            DVec3::new(18.0, 400.0, 312.0)
+        ));
+        assert!(caja_igual(
+            &cajas_en_modelo(&r, &estante),
+            DVec3::new(18.0, 0.0, 306.0),
+            DVec3::new(29.0, 400.0, 312.0)
+        ));
+        assert_eq!(r.herrajes.len(), 1);
+        // Dos galletas 20 (56 × 23 × 4, ranura de 12,3) a 51 de las puntas: en y = 51 y
+        // 349. La primera ranura del lateral: y de 23 a 79, z de 307 a 311, x de 5,7 a 18.
+        let u = union(Parametros::Galletas {
+            cantidad: 2,
+            margen: 51.0,
+            largo: 56.0,
+            ancho: 23.0,
+            espesor: 4.0,
+            profundidad: 12.3,
+        });
+        let r = calcular(&u, &lateral, &estante);
+        let cajas = cajas_en_modelo(&r, &lateral);
+        assert_eq!(cajas.len(), 2);
+        assert!(cerca(cajas[0].0, DVec3::new(5.7, 23.0, 307.0)));
+        assert!(cerca(cajas[0].1, DVec3::new(18.0, 79.0, 311.0)));
+        assert_eq!(r.herrajes.len(), 2);
+        // A tope encolado: sirve y no corta nada.
+        let r = calcular(&union(Parametros::Encolado), &lateral, &estante);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(r.operaciones.is_empty() && r.herrajes.is_empty());
     }
 
     #[test]

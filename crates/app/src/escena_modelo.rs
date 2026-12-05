@@ -2,9 +2,11 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::f32::consts::TAU;
+use std::sync::Arc;
 
 use egui::Color32;
 use geometria::cache::{CacheMallas, MallaPieza};
+use geometria::picking::MallasPiezas;
 use geometria::pieza::{Cara, aristas, esquinas_de_cara, normal};
 use geometria::uniones::calcular_en;
 use glam::{DVec3, Vec3};
@@ -45,6 +47,8 @@ pub struct GeometriaModelo {
     pub piezas: Vec<IdPieza>,
     /// Los cortes de cada pieza, para dibujar con los suyos a las que se mueven.
     operaciones: HashMap<IdPieza, Vec<Operacion>>,
+    /// Las mallas cortadas que se dibujaron, para elegir con el mouse lo que se ve.
+    pub mallas: Arc<MallasPiezas>,
 }
 
 /// Con una unión en vista previa, los rayos X se prenden solos: los herrajes quedan adentro
@@ -85,6 +89,7 @@ pub fn geometria_del_proyecto(
     }
 
     let sin_color = [0.0; 4];
+    let mut mallas = MallasPiezas::new();
     for p in doc.proyecto.piezas_visibles() {
         if reemplazadas.contains(&p.id) {
             continue;
@@ -96,10 +101,14 @@ pub fn geometria_del_proyecto(
             .get(&p.id)
             .and_then(|ops| cache.malla(p.id, &p.medidas, ops));
         match malla {
-            Some(m) => agregar_pieza_cortada(&mut g.escena, p, &m, sin_color, sin_color),
+            Some(m) => {
+                agregar_pieza_cortada(&mut g.escena, p, &m, sin_color, sin_color);
+                mallas.insert(p.id, m);
+            }
             None => agregar_pieza(&mut g.escena, p, sin_color, sin_color),
         }
     }
+    g.mallas = Arc::new(mallas);
     g.escena.pieza = SIN_PIEZA;
     for h in &herrajes {
         agregar_herraje(&mut g.escena, h, None);
@@ -302,6 +311,37 @@ fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
                 ],
                 metal,
             );
+        }
+        TipoHerraje::Taco { cara, hondo } => {
+            let c = color.unwrap_or(srgb(COLOR_TARUGO));
+            agregar_prisma_herraje(e, cara.map(DVec3::as_vec3), hondo.as_vec3(), c);
+        }
+    }
+}
+
+/// Un prisma de herraje (lengüeta, galleta, estaquilla): la cara de cuatro puntos (un
+/// triángulo repite uno) y la misma corrida `hondo`, con los costados.
+fn agregar_prisma_herraje(e: &mut Escena, cara: [Vec3; 4], hondo: Vec3, color: Color) {
+    let otra = cara.map(|p| p + hondo);
+    let centro = (cara.iter().sum::<Vec3>() + otra.iter().sum::<Vec3>()) / 8.0;
+    let mut quads = vec![cara, otra];
+    for i in 0..4 {
+        let j = (i + 1) % 4;
+        quads.push([cara[i], cara[j], otra[j], otra[i]]);
+    }
+    for q in quads {
+        for t in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] {
+            let n = (t[1] - t[0]).cross(t[2] - t[0]);
+            // Los triángulos sin superficie (por el vértice repetido) no se dibujan.
+            if n.length_squared() < 1e-8 {
+                continue;
+            }
+            let medio = (t[0] + t[1] + t[2]) / 3.0;
+            if n.dot(medio - centro) < 0.0 {
+                e.agregar_triangulo_herraje([t[0], t[2], t[1]], color);
+            } else {
+                e.agregar_triangulo_herraje(t, color);
+            }
         }
     }
 }

@@ -12,9 +12,9 @@ use std::fmt;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::material::Dato;
+use crate::material::{Categoria, Dato};
 use crate::taller::{GrupoHerramientas, Requisito};
-use crate::union::{Parametros, TipoUnion};
+use crate::union::{FormaMediaMadera, Parametros, TipoUnion};
 
 const HERRAJES_JSON: &str = include_str!("../../../data/herrajes.json");
 const ENSAMBLES_JSON: &str = include_str!("../../../data/ensambles.json");
@@ -25,6 +25,9 @@ const VERSION_ESQUEMA: u32 = 1;
 /// (el mínimo para que la pieza no gire) y el usuario suma los que quiera. Las fuentes
 /// consultadas no dan una separación máxima para muebles de placa.
 const CANTIDAD_INICIAL: u32 = 2;
+/// De la bisagra de cada punta al extremo de la puerta. Criterio del proyecto: Blum no
+/// da un número.
+const MARGEN_BISAGRAS_MM: f64 = 100.0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ErrorDatos {
@@ -139,6 +142,59 @@ pub struct SoporteEstante {
     pub largo_total_mm: Dato,
 }
 
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Codo {
+    pub id: String,
+    pub nombre: String,
+    /// La «distancia fija» de Blum: solape = distancia fija + C − altura de la placa.
+    pub distancia_fija_mm: Dato,
+    /// Cuánto cubre la puerta el canto del lateral (rango en min y max).
+    pub cubre_canto_mm: Dato,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct FilaBisagrasPorAlto {
+    /// Alto máximo de la puerta para esta cantidad (en `max`).
+    pub hasta_mm: Dato,
+    pub cantidad: u32,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct BaseBisagra {
+    pub retiro_desde_frente_mm: Dato,
+    pub separacion_agujeros_mm: Dato,
+    pub diametro_agujero_mm: Dato,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct BisagraCazoleta {
+    pub cazoleta_diametro_mm: Dato,
+    pub cazoleta_profundidad_mm: Dato,
+    pub distancia_c_canto_a_cazoleta_mm: Dato,
+    pub base: BaseBisagra,
+    pub codos: Vec<Codo>,
+    pub cantidad_por_alto: Vec<FilaBisagrasPorAlto>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct CorrederaTelescopica {
+    pub luz_por_lado_mm: Dato,
+    pub largos_mm: Vec<Dato>,
+    pub alto_mm: Dato,
+    pub retroceso_frente_interior_mm: Dato,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Correderas {
+    pub telescopicas: CorrederaTelescopica,
+}
+
 #[derive(Deserialize)]
 struct ArchivoHerrajes {
     version_esquema: u32,
@@ -150,6 +206,10 @@ struct ArchivoHerrajes {
     minifix: Minifix,
     #[serde(default)]
     soporte_estante: SoporteEstante,
+    #[serde(default)]
+    bisagra_cazoleta: BisagraCazoleta,
+    #[serde(default)]
+    correderas: Correderas,
 }
 
 /// Fila de la tabla de Kreg: espesor de la pieza que topa y largo del tornillo.
@@ -197,6 +257,18 @@ pub enum TipoMaterial {
     Tablero,
 }
 
+impl TipoMaterial {
+    /// Las semiduras cuentan como duras: el pre-agujero va por densidad, y en el catálogo
+    /// las semiduras están más cerca de las duras que de las blandas. Sin material, dura.
+    pub fn de(categoria: Option<Categoria>) -> Self {
+        match categoria {
+            Some(Categoria::Tablero) => TipoMaterial::Tablero,
+            Some(Categoria::Blanda) => TipoMaterial::MaderaBlanda,
+            Some(Categoria::Dura | Categoria::Semidura) | None => TipoMaterial::MaderaDura,
+        }
+    }
+}
+
 /// Lo que se sabe de las dos piezas al proponer una unión a tope.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PiezasDeLaUnion {
@@ -206,6 +278,12 @@ pub struct PiezasDeLaUnion {
     pub espesor_entrante: f64,
     pub material_base: TipoMaterial,
     pub material_entrante: TipoMaterial,
+    /// Largo del contacto (mm): el alto de la puerta para las bisagras, la profundidad
+    /// del costado para las correderas.
+    pub largo_contacto: f64,
+    /// Cuánto cubre la puerta el canto del lateral (mm); negativo si la puerta va adentro
+    /// (la luz entre los dos, con signo menos).
+    pub cubre: f64,
 }
 
 /// Vacío si no se pudieron leer los archivos (la app avisa y sigue sin propuestas).
@@ -216,6 +294,8 @@ pub struct DatosHerrajes {
     pub sistema_32: Sistema32,
     pub minifix: Minifix,
     pub soporte_estante: SoporteEstante,
+    pub bisagra_cazoleta: BisagraCazoleta,
+    pub correderas: Correderas,
     pub ensambles: Vec<Ensamble>,
     /// Herramientas del perfil de taller, agrupadas.
     pub grupos_herramientas: Vec<GrupoHerramientas>,
@@ -252,6 +332,8 @@ impl DatosHerrajes {
             sistema_32: h.sistema_32,
             minifix: h.minifix,
             soporte_estante: h.soporte_estante,
+            bisagra_cazoleta: h.bisagra_cazoleta,
+            correderas: h.correderas,
             ensambles: e.ensambles,
             grupos_herramientas: t.grupos,
             requisitos: t.requisitos,
@@ -272,7 +354,8 @@ impl DatosHerrajes {
     }
 
     /// Una regla que es un dato simple.
-    fn regla(&self, ensamble: &str, regla: &str) -> Option<Dato> {
+    /// Una regla de un ensamble de `data/ensambles.json`, si es un número con fuente.
+    pub fn regla(&self, ensamble: &str, regla: &str) -> Option<Dato> {
         let v = self.ensamble(ensamble)?.reglas.get(regla)?;
         serde_json::from_value(v.clone()).ok()
     }
@@ -290,7 +373,145 @@ impl DatosHerrajes {
             TipoUnion::Minifix => self.propuesta_minifix(piezas),
             TipoUnion::TornilloOculto => self.propuesta_tornillo_oculto(piezas),
             TipoUnion::Sistema32 => self.propuesta_sistema_32(piezas),
+            TipoUnion::Bisagras => self.propuesta_bisagras(piezas),
+            TipoUnion::Correderas => self.propuesta_correderas(piezas),
+            TipoUnion::CajaEspigaCiega => self.propuesta_caja_espiga(piezas, false),
+            TipoUnion::CajaEspigaPasante => self.propuesta_caja_espiga(piezas, true),
+            TipoUnion::MediaMaderaEsquina => self.propuesta_media_madera(FormaMediaMadera::Esquina),
+            TipoUnion::MediaMaderaT => self.propuesta_media_madera(FormaMediaMadera::T),
+            TipoUnion::MediaMaderaCruz => self.propuesta_media_madera(FormaMediaMadera::Cruz),
         }
+    }
+
+    /// Profundidad de un agujero del sistema 32: el dato, o lo que entra el perno soporte.
+    fn profundidad_sistema_32(&self) -> Option<f64> {
+        self.sistema_32
+            .profundidad_mm
+            .valor
+            .or(self.soporte_estante.perno_largo_mm.valor)
+    }
+
+    /// El codo y la cota C para lo que cubre la puerta (Blum, con placa de altura 0):
+    /// el codo cuyo rango de solape incluye `cubre`, y C = cubre − distancia fija. Si
+    /// ninguno lo incluye, el de rango más cercano, con C dentro de lo que admite.
+    pub fn codo_para(&self, cubre: f64) -> Option<(u32, f64)> {
+        let b = &self.bisagra_cazoleta;
+        let rango_c = &b.distancia_c_canto_a_cazoleta_mm;
+        let (c_min, c_max) = (rango_c.min?, rango_c.max?);
+        let fuera = |codo: &Codo| -> Option<f64> {
+            let (min, max) = (codo.cubre_canto_mm.min?, codo.cubre_canto_mm.max?);
+            Some(if cubre < min {
+                min - cubre
+            } else if cubre > max {
+                cubre - max
+            } else {
+                0.0
+            })
+        };
+        let codo = b
+            .codos
+            .iter()
+            .filter_map(|c| Some((c, fuera(c)?)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))?
+            .0;
+        let grados = codo.id.strip_prefix("codo_")?.parse().ok()?;
+        let c = (cubre - codo.distancia_fija_mm.valor?).clamp(c_min, c_max);
+        Some((grados, c))
+    }
+
+    /// Bisagras de cazoleta (Blum):
+    /// - el codo y la cota C según lo que cubre la puerta (ver [`Self::codo_para`]);
+    /// - la cantidad según el alto de la puerta («Hinges per door»);
+    /// - cazoleta de Ø 35 × 13; la base en dos agujeros del sistema 32, a 37 mm del frente
+    ///   y a 32 mm entre sí;
+    /// - las de las puntas a 100 mm de los extremos: criterio del proyecto, Blum no da un
+    ///   número (solo que la distancia entre las de las puntas no sea menor que el ancho).
+    fn propuesta_bisagras(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let b = &self.bisagra_cazoleta;
+        let (codo, distancia_c) = self.codo_para(piezas.cubre)?;
+        let filas: Vec<(f64, u32)> = b
+            .cantidad_por_alto
+            .iter()
+            .filter_map(|f| Some((f.hasta_mm.max.or(f.hasta_mm.valor)?, f.cantidad)))
+            .collect();
+        let cantidad = filas
+            .iter()
+            .find(|(hasta, _)| piezas.largo_contacto <= *hasta)
+            .or(filas.last())
+            .map(|(_, n)| *n)?;
+        Some(Parametros::Bisagras {
+            cantidad,
+            margen: MARGEN_BISAGRAS_MM,
+            codo,
+            distancia_c,
+            diametro_cazoleta: b.cazoleta_diametro_mm.valor?,
+            profundidad_cazoleta: b.cazoleta_profundidad_mm.valor?,
+            diametro_base: b.base.diametro_agujero_mm.valor?,
+            profundidad_base: self.profundidad_sistema_32()?,
+            retiro_base: b.base.retiro_desde_frente_mm.valor?,
+            separacion_base: b.base.separacion_agujeros_mm.valor?,
+        })
+    }
+
+    /// Corredera telescópica (Accuride 3832): el largo comercial más largo que entra en
+    /// el costado, el alto de la corredera y 3,2 mm de retroceso. Los tornillos van en
+    /// agujeros del sistema 32 del lateral (tornillos Euro de 6 mm en Ø 5), el primero a
+    /// 37 mm del frente y después cada 32.
+    fn propuesta_correderas(&self, piezas: &PiezasDeLaUnion) -> Option<Parametros> {
+        let t = &self.correderas.telescopicas;
+        let retroceso = t.retroceso_frente_interior_mm.valor?;
+        let largo = t
+            .largos_mm
+            .iter()
+            .filter_map(|l| l.valor)
+            .filter(|l| *l + retroceso <= piezas.largo_contacto)
+            .max_by(f64::total_cmp)?;
+        Some(Parametros::Correderas {
+            largo,
+            alto: t.alto_mm.valor?,
+            retroceso,
+            diametro: self.sistema_32.diametro_mm.valor?,
+            profundidad: self.profundidad_sistema_32()?,
+            retiro_primer: self.sistema_32.retiro_desde_frente_mm.valor?,
+            paso: self.sistema_32.paso_mm.valor?,
+        })
+    }
+
+    /// Caja y espiga: la espiga de 1/3 del espesor de la pieza que entra (redondeada al
+    /// medio milímetro) y, en la ciega, la caja 1,6 mm más profunda que la espiga
+    /// (el mínimo de la holgura del fondo).
+    fn propuesta_caja_espiga(&self, piezas: &PiezasDeLaUnion, pasante: bool) -> Option<Parametros> {
+        let id = if pasante {
+            "caja_espiga_pasante"
+        } else {
+            "caja_espiga_ciega"
+        };
+        let fraccion = self.regla(id, "espiga_espesor_fraccion")?.valor?;
+        let espesor_espiga = (piezas.espesor_entrante * fraccion * 2.0).round() / 2.0;
+        let holgura_fondo = if pasante {
+            0.0
+        } else {
+            self.regla(id, "holgura_fondo_caja_mm")?.min?
+        };
+        Some(Parametros::CajaEspiga {
+            pasante,
+            espesor_espiga,
+            holgura_fondo,
+        })
+    }
+
+    /// Media madera: a cada pieza se le saca la mitad del espesor en el cruce.
+    fn propuesta_media_madera(&self, forma: FormaMediaMadera) -> Option<Parametros> {
+        let id = match forma {
+            FormaMediaMadera::Esquina => "media_madera_esquina",
+            FormaMediaMadera::T => "media_madera_t",
+            FormaMediaMadera::Cruz => "media_madera_cruz",
+        };
+        Some(Parametros::MediaMadera {
+            forma,
+            fraccion: self.regla(id, "rebaje_fraccion_espesor")?.valor?,
+            invertir: false,
+        })
     }
 
     /// Minifix 15 (Häfele):
@@ -521,7 +742,113 @@ mod tests {
             espesor_entrante: espesor,
             material_base: material,
             material_entrante: material,
+            largo_contacto: 700.0,
+            cubre: 0.0,
         }
+    }
+
+    #[test]
+    fn codo_segun_lo_que_cubre_la_puerta() {
+        // Blum: solape = distancia fija + C (placa 0). Codo 0: fija 11, cubre 14–18;
+        // codo 9: fija 1,5, cubre 4,5–8,5; codo 18: fija −7, cubre −4–0.
+        let d = datos();
+        // Puerta que cubre 18 (todo el canto de un lateral de 18): codo 0, C = 18 − 11 = 7.
+        assert_eq!(d.codo_para(18.0), Some((0, 7.0)));
+        // Dos puertas sobre un lateral de 18, 8 cada una: codo 9, C = 8 − 1,5 = 6,5.
+        assert_eq!(d.codo_para(8.0), Some((9, 6.5)));
+        // Puerta interior con 2 de luz (cubre −2): codo 18, C = −2 + 7 = 5.
+        assert_eq!(d.codo_para(-2.0), Some((18, 5.0)));
+        // 25 no entra en ningún codo: el más cercano es el 0, con C en su tope de 7.
+        assert_eq!(d.codo_para(25.0), Some((0, 7.0)));
+    }
+
+    #[test]
+    fn bisagras_segun_el_alto_de_la_puerta() {
+        // «Hinges per door» de Blum: hasta 1016 mm, 2; hasta 1524, 3.
+        let d = datos();
+        let cantidad = |alto: f64| {
+            let piezas = PiezasDeLaUnion {
+                largo_contacto: alto,
+                cubre: 18.0,
+                ..placas(18.0, TipoMaterial::Tablero)
+            };
+            match d.propuesta(TipoUnion::Bisagras, &piezas) {
+                Some(Parametros::Bisagras { cantidad, .. }) => cantidad,
+                otra => panic!("{otra:?}"),
+            }
+        };
+        assert_eq!(cantidad(700.0), 2);
+        assert_eq!(cantidad(1016.0), 2);
+        assert_eq!(cantidad(1200.0), 3);
+        let piezas = PiezasDeLaUnion {
+            cubre: 18.0,
+            ..placas(18.0, TipoMaterial::Tablero)
+        };
+        let Some(Parametros::Bisagras {
+            codo,
+            distancia_c,
+            diametro_cazoleta,
+            profundidad_cazoleta,
+            retiro_base,
+            separacion_base,
+            diametro_base,
+            ..
+        }) = d.propuesta(TipoUnion::Bisagras, &piezas)
+        else {
+            panic!("hay propuesta")
+        };
+        assert_eq!((codo, distancia_c), (0, 7.0));
+        assert_eq!((diametro_cazoleta, profundidad_cazoleta), (35.0, 13.0));
+        assert_eq!(
+            (retiro_base, separacion_base, diametro_base),
+            (37.0, 32.0, 5.0)
+        );
+    }
+
+    #[test]
+    fn corredera_del_largo_que_entra() {
+        // Costado de 380: entra la de 350 (350 + 3,2 de retroceso ≤ 380), no la de 400.
+        let piezas = PiezasDeLaUnion {
+            largo_contacto: 380.0,
+            ..placas(18.0, TipoMaterial::Tablero)
+        };
+        let Some(Parametros::Correderas {
+            largo,
+            alto,
+            retroceso,
+            diametro,
+            retiro_primer,
+            paso,
+            ..
+        }) = datos().propuesta(TipoUnion::Correderas, &piezas)
+        else {
+            panic!("hay propuesta")
+        };
+        assert_eq!((largo, alto, retroceso), (350.0, 45.7, 3.2));
+        assert_eq!((diametro, retiro_primer, paso), (5.0, 37.0, 32.0));
+    }
+
+    #[test]
+    fn espiga_de_un_tercio() {
+        // Travesaño de 22: espiga de 22 × 0,333 = 7,33, redondeada al medio mm: 7,5;
+        // la caja ciega 1,6 más honda que la espiga, la pasante sin holgura.
+        let d = datos();
+        let p = placas(22.0, TipoMaterial::MaderaDura);
+        assert!(matches!(
+            d.propuesta(TipoUnion::CajaEspigaCiega, &p),
+            Some(Parametros::CajaEspiga { pasante: false, espesor_espiga, holgura_fondo })
+                if espesor_espiga == 7.5 && holgura_fondo == 1.6
+        ));
+        assert!(matches!(
+            d.propuesta(TipoUnion::CajaEspigaPasante, &p),
+            Some(Parametros::CajaEspiga { pasante: true, holgura_fondo, .. })
+                if holgura_fondo == 0.0
+        ));
+        assert!(matches!(
+            d.propuesta(TipoUnion::MediaMaderaCruz, &p),
+            Some(Parametros::MediaMadera { forma: FormaMediaMadera::Cruz, fraccion, invertir: false })
+                if fraccion == 0.5
+        ));
     }
 
     #[test]

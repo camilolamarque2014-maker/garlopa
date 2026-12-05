@@ -147,7 +147,13 @@ pub const CONTACTO_A_TOPE_L: &str = "a tope en L (esquina, al ras del borde)";
 pub const CONTACTO_CANTO_CANTO: &str = "canto contra canto";
 pub const CONTACTO_ENCASTRADA: &str = "metida en la otra (para una ranura)";
 pub const CONTACTO_ENCASTRADA_AL_BORDE: &str =
-    "metida en la otra, al ras de un borde (para un rebaje)";
+    "metida en la otra, al ras de un borde (para un rebaje o una espiga)";
+pub const CONTACTO_PASANTE: &str = "una atraviesa a la otra (para una espiga pasante)";
+pub const CONTACTO_CON_LUZ: &str = "enfrentadas, con luz (cajón o puerta interior)";
+pub const CONTACTO_CRUZADA_ESQUINA: &str = "cruzadas en esquina, al mismo nivel";
+pub const CONTACTO_CRUZADA_T: &str = "cruzadas en T, al mismo nivel";
+pub const CONTACTO_CRUZADA_CRUZ: &str = "cruzadas en cruz, al mismo nivel";
+pub const CONTACTO_LUZ: &str = "luz de";
 pub const UNIONES_EXISTENTES: &str = "Uniones";
 pub const UNIONES_AGREGAR: &str = "Agregar una unión";
 pub const UNIONES_SIN_DATOS: &str = "No hay datos para estas piezas (por ejemplo, ningún tarugo de la tabla sirve para este espesor).";
@@ -161,6 +167,80 @@ pub const UNIONES_NO_SIRVE_RANURA: &str = "Para una ranura, meté una pieza en l
      tiene que entrar (por ejemplo, el fondo 8 mm en el lateral), lejos de los bordes.";
 pub const UNIONES_NO_SIRVE_REBAJE: &str = "Para un rebaje, meté una pieza en la otra lo que \
      tiene que entrar, al ras de un borde (por ejemplo, el fondo en el borde de atrás del lateral).";
+pub const UNIONES_NO_SIRVE_BISAGRAS: &str = "Las bisagras son para una puerta: delante del \
+     lateral, apoyada en su canto (superpuesta), o entre los laterales con unos milímetros de luz \
+     (interior).";
+pub const UNIONES_NO_SIRVE_CORREDERAS: &str = "La corredera va entre el lateral y el costado del \
+     cajón, paralelos y separados por la luz de la corredera (12,7 mm).";
+pub const UNIONES_NO_SIRVE_CAJA_ESPIGA: &str = "Para caja y espiga, meté la pieza que lleva la \
+     espiga en la otra lo que tiene que entrar, con todo su espesor adentro.";
+pub const UNIONES_NO_SIRVE_CAJA_ESPIGA_PASANTE: &str = "Para una espiga pasante, la pieza que \
+     lleva la espiga tiene que atravesar la otra de lado a lado.";
+pub const UNIONES_NO_SIRVE_MEDIA_MADERA: &str = "Para una media madera, cruzá dos piezas del \
+     mismo espesor al mismo nivel, una encima de la otra (en esquina, en T o en cruz, según \
+     la que elijas).";
+pub const UNIONES_OTRAS: &str = "Otras uniones (no sirven para cómo se tocan estas piezas)";
+pub const UNIONES_CORREDERA_SIN_AGUJEROS_CAJON: &str = "Los agujeros del costado del cajón no \
+     se dibujan: las hojas técnicas no dan su posición. Ubicalos con la corredera en la mano.";
+pub const UNIONES_BISAGRA_INTERIOR_RETIRO: &str = "En una puerta interior, verificá el retiro de \
+     la base con el catálogo de la bisagra: los datos son los de la puerta superpuesta.";
+// --- Validaciones en vivo (avisos de las uniones) ---
+// Cada `{}` se reemplaza, en orden, por un número.
+pub const AVISOS_TITULO: &str = "Avisos";
+pub const AVISOS_DEL_PROYECTO: &str = "Avisos del proyecto";
+pub const AVISOS_ARREGLAR: &str = "Arreglar";
+pub const AVISOS_ARREGLAR_AYUDA: &str = "Cambia las medidas de la unión a las recomendadas. Se \
+     puede deshacer.";
+pub const AVISOS_VER: &str = "Ver";
+pub const AVISOS_VER_AYUDA: &str = "Selecciona las dos piezas de la unión.";
+pub const AVISOS_UNO: &str = "1 aviso";
+pub const AVISOS_VARIOS: &str = "{} avisos";
+pub const AVISOS_BARRA_AYUDA: &str = "Hay uniones con problemas. Clic para ver el primero en el \
+     panel Herrajes y ensambles.";
+pub const AVISO_UNION_SUELTA: &str =
+    "Las piezas ya no se tocan: la unión no corta nada. Volvé a juntarlas o borrala.";
+pub const AVISO_UNION_NO_COMPATIBLE: &str =
+    "Esta unión no sirve para cómo se tocan ahora las piezas:";
+pub const AVISO_TARUGO_ATRAVIESA: &str =
+    "El agujero del tarugo ({} mm) atraviesa la pieza de {} mm: se vería del otro lado.";
+pub const AVISO_TARUGO_MUY_HONDO: &str = "El tarugo entra {} mm en la cara; con más de 2/3 del \
+     espesor ({} mm) puede marcar o romper la otra cara.";
+pub const AVISO_TARUGO_MUY_GRUESO: &str = "Un tarugo de Ø {} es grueso para este canto (hasta {} \
+     mm, 0,6 del espesor): puede rajarlo.";
+pub const AVISO_TARUGO_MUY_LARGO: &str =
+    "El tarugo de {} mm no entra en las piezas: cabe hasta {} mm.";
+pub const AVISO_TORNILLO_NO_LLEGA: &str =
+    "El tornillo de {} mm no pasa de la pieza de {} mm: no agarra la otra.";
+pub const AVISO_TORNILLO_POCA_ROSCA: &str = "El tornillo entra {} mm en la otra pieza; se \
+     recomiendan 7 diámetros ({} mm) para que agarre.";
+pub const AVISO_TORNILLO_CERCA_DEL_EXTREMO: &str = "Hay un tornillo a {} mm de la punta; a \
+     menos de un espesor ({} mm) la pieza puede rajarse.";
+pub const AVISO_TORNILLO_CERCA_DEL_CANTO: &str = "Los tornillos quedan a {} mm del canto de la \
+     pieza que sujetan; a menos de medio espesor ({} mm) puede rajarse.";
+pub const AVISO_TORNILLO_SIN_PRE_AGUJERO: &str = "Tornillo en el canto de MDF o aglomerado sin \
+     pre-agujero: el tablero se abre. Cargá el pre-agujero.";
+pub const AVISO_TORNILLO_EN_MELAMINA: &str = "Un tornillo común en el canto de melamina agarra \
+     poco y abre el tablero: mejor confirmat, minifix o tarugos.";
+pub const AVISO_MINIFIX_PLACA_FINA: &str =
+    "La placa mide {} mm: el minifix pide al menos {} mm para la excéntrica.";
+pub const AVISO_ESPIGA_GRUESA: &str = "La espiga mide {} mm, más de 1/3 del espesor ({} mm): \
+     las paredes de la caja quedan finas y pueden rajarse.";
+pub const AVISO_CAJA_AL_EXTREMO: &str = "La caja llega a la punta de la pieza: queda abierta y \
+     la espiga no traba. Dejá madera de más en la punta (se corta después) o usá una horquilla.";
+pub const AVISO_REBAJE_FUERA: &str =
+    "El rebaje entra el {} % del espesor; lo recomendado es de {} a {} %.";
+pub const AVISO_CAZOLETA_CHOCA: &str = "La cazoleta se cruza con otra perforación de la puerta: \
+     corré la bisagra o la otra unión.";
+pub const AVISO_BISAGRA_COTA_C: &str = "Cota C de {} mm: la bisagra admite de {} a {} mm.";
+pub const AVISO_POCAS_BISAGRAS: &str =
+    "Para una puerta de este alto, Blum pide {} bisagras (hay {}).";
+pub const AVISO_BISAGRAS_JUNTAS: &str = "Las bisagras de las puntas quedan a {} mm; Blum pide \
+     más que el ancho de la puerta ({} mm).";
+pub const AVISO_CORREDERA_LUZ: &str =
+    "Entre el costado y el lateral hay {} mm; la corredera pide de {} a {} mm.";
+pub const AVISO_CORREDERA_LARGA: &str = "La corredera de {} mm no entra en el costado de {} mm.";
+pub const AVISO_VETA_CRUZADA: &str = "Maderas macizas encoladas a veta cruzada en {} mm: la \
+     madera se mueve y puede rajar o despegarse (criterio del proyecto: hasta {} mm).";
 pub const UNIONES_EDITAR: &str = "Editar";
 pub const UNIONES_BORRAR: &str = "Borrar";
 pub const UNIONES_NUEVA: &str = "Unión nueva";
@@ -220,6 +300,67 @@ pub const UNION_SISTEMA_32_AYUDA: &str = "Agujeros de Ø 5 en el lateral, debajo
      con un perno soporte en cada uno: el estante queda apoyado y se puede mover.";
 pub const UNIONES_NO_SIRVE_SISTEMA_32: &str = "Los soportes son para un estante a tope entre \
      laterales (en T), apoyado en la cara del lateral.";
+pub const UNION_BISAGRAS: &str = "Bisagras de cazoleta";
+pub const UNION_BISAGRAS_CORTO: &str = "bisagras codo";
+pub const UNION_BISAGRAS_AYUDA: &str = "Cazoleta de Ø 35 en la cara de atrás de la puerta y la \
+     base en dos agujeros del lateral. El codo y la cota C salen de cuánto cubre la puerta el \
+     canto del lateral; la cantidad, del alto de la puerta (Blum).";
+pub const UNION_CORREDERAS: &str = "Corredera telescópica";
+pub const UNION_CORREDERAS_CORTO: &str = "corredera de";
+pub const UNION_CORREDERAS_AYUDA: &str = "Una corredera por costado: el largo comercial que \
+     entra en el costado y los tornillos en agujeros del sistema 32 del lateral (Accuride 3832).";
+pub const UNION_CAJA_ESPIGA_CIEGA: &str = "Caja y espiga ciega";
+pub const UNION_CAJA_ESPIGA_PASANTE: &str = "Caja y espiga pasante";
+pub const UNION_CAJA_ESPIGA_AYUDA: &str = "La parte de una pieza metida en la otra se \
+     adelgaza a 1/3 de su espesor (la espiga) y entra en un hueco de la otra (la caja).";
+pub const UNION_MEDIA_MADERA_ESQUINA: &str = "Media madera en esquina";
+pub const UNION_MEDIA_MADERA_T: &str = "Media madera en T";
+pub const UNION_MEDIA_MADERA_CRUZ: &str = "Media madera en cruz";
+pub const UNION_MEDIA_MADERA_AYUDA: &str = "A cada pieza se le saca la mitad del espesor en el \
+     cruce, y quedan al mismo nivel.";
+pub const PARAM_CODO: &str = "Codo";
+pub const PARAM_CODO_AYUDA: &str = "0: puerta superpuesta (cubre todo el canto); 9: \
+     semisuperpuesta (dos puertas sobre un mismo lateral); 18: interior (entre los laterales).";
+pub const PARAM_DISTANCIA_C: &str = "Cota C";
+pub const PARAM_DISTANCIA_C_AYUDA: &str = "Del canto de la puerta al borde de la cazoleta \
+     (Blum la llama «boring distance»). Con la placa 0: lo que cubre = distancia fija del codo + \
+     C. Blum la da de 3 a 7 mm.";
+pub const PARAM_DIAMETRO_CAZOLETA: &str = "Diámetro de la cazoleta";
+pub const PARAM_PROFUNDIDAD_CAZOLETA: &str = "Profundidad de la cazoleta";
+pub const PARAM_DIAMETRO_BASE: &str = "Agujeros de la base";
+pub const PARAM_PROFUNDIDAD_BASE_BISAGRA: &str = "Profundidad de la base";
+pub const PARAM_RETIRO_BASE: &str = "Base desde el frente";
+pub const PARAM_RETIRO_BASE_AYUDA: &str = "Del frente del lateral a la línea de agujeros de la \
+     base (Blum: 37 mm).";
+pub const PARAM_SEPARACION_BASE: &str = "Entre agujeros de la base";
+pub const PARAM_MARGEN_BISAGRAS_AYUDA: &str = "De la bisagra de cada punta al extremo de la \
+     puerta. 100 mm es un criterio del proyecto: Blum no da un número, solo pide que entre las \
+     de las puntas haya más que el ancho de la puerta.";
+pub const PARAM_LARGO_CORREDERA: &str = "Largo de la corredera";
+pub const PARAM_LARGO_CORREDERA_AYUDA: &str = "Largos comerciales de la Accuride 3832: de 250 a \
+     700 mm cada 50. Se propone el más largo que entra en el costado.";
+pub const PARAM_ALTO_CORREDERA: &str = "Alto de la corredera";
+pub const PARAM_RETROCESO: &str = "Detrás del frente";
+pub const PARAM_RETROCESO_AYUDA: &str = "Cuánto queda la corredera detrás del frente del \
+     costado del cajón (Accuride: 3,2 mm).";
+pub const PARAM_RETIRO_PRIMER: &str = "Primer agujero desde el frente";
+pub const PARAM_ESPESOR_ESPIGA: &str = "Espesor de la espiga";
+pub const PARAM_ESPESOR_ESPIGA_AYUDA: &str = "Se recomienda 1/3 del espesor de la pieza.";
+pub const PARAM_HOLGURA_FONDO: &str = "Holgura del fondo";
+pub const PARAM_HOLGURA_FONDO_AYUDA: &str = "Cuánto más honda que la espiga es la caja, para la \
+     cola y la viruta (de 1,6 a 3,2 mm).";
+pub const PARAM_FRACCION: &str = "Se le saca a la primera";
+pub const PARAM_FRACCION_AYUDA: &str = "Qué parte del espesor se le saca a la primera pieza en \
+     el cruce; a la otra, el resto. Lo común es la mitad.";
+pub const PARAM_INVERTIR: &str = "Invertir (la otra queda arriba)";
+pub const MEDIDAS_CORREDERA: &str = "Corredera de";
+pub const MEDIDAS_AGUJEROS_LATERAL: &str = "agujeros en el lateral";
+pub const MEDIDAS_ESPIGA: &str = "Espiga:";
+pub const MEDIDAS_CAJA: &str = "Caja:";
+pub const MEDIDAS_CRUCE: &str = "Cruce:";
+pub const MEDIDAS_SE_SACA: &str = "se saca";
+pub const MEDIDAS_A_CADA_UNA: &str = "a una y";
+pub const MEDIDAS_A_LA_OTRA: &str = "a la otra";
 pub const UNIONES_SIN_PILOTO_POCKET: &str = "Sin agujero piloto: ninguna fuente da su diámetro. \
      Se dibuja la cajera; el tornillo atraviesa el resto de la pieza sin agujero.";
 pub const PARAM_DIAMETRO_EXCENTRICA: &str = "Diámetro de la excéntrica";

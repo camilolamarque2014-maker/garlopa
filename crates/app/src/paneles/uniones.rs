@@ -3,10 +3,12 @@
 //! previa (en rayos X) y se aplica con un botón: cada cambio es un comando.
 
 use egui::{DragValue, RichText};
-use geometria::contacto::{Contacto, TipoContacto, contacto};
-use geometria::uniones::{Estado as EstadoUnion, admite, calcular_en, posiciones};
-use nucleo::herrajes::{PiezasDeLaUnion, TipoMaterial};
-use nucleo::material::Categoria;
+use geometria::contacto::{Contacto, TipoContacto, contactos};
+use geometria::uniones::{
+    Estado as EstadoUnion, Resultado, admite, calcular_en, piezas_de_la_union, posiciones,
+};
+use geometria::validaciones::{Aviso, Problema};
+use nucleo::herrajes::TipoMaterial;
 use nucleo::taller::{Disponibilidad, evaluar};
 use nucleo::union::{Parametros, TipoUnion};
 use nucleo::{IdPieza, IdUnion, Pieza, Union};
@@ -67,6 +69,13 @@ pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut 
     match (&par, ids.len()) {
         (Some((a, b)), _) => con_margen(ui, |ui| dos_piezas(ui, doc, paleta, estado, a, b)),
         (None, 1) => con_margen(ui, |ui| una_pieza(ui, doc, paleta, ids[0])),
+        _ if !doc.avisos().is_empty() => con_margen(ui, |ui| {
+            ui.label(RichText::new(t::UNIONES_VACIO).color(paleta.texto_tenue));
+            ui.add_space(8.0);
+            ui.label(RichText::new(t::AVISOS_DEL_PROYECTO).strong());
+            let avisos = doc.avisos().to_vec();
+            lista_de_avisos(ui, doc, paleta, &avisos, true);
+        }),
         _ => texto_vacio(ui, paleta, t::UNIONES_VACIO),
     }
 
@@ -83,10 +92,18 @@ fn dos_piezas(
     b: &Pieza,
 ) {
     ui.label(RichText::new(format!("{}  +  {}", a.nombre, b.nombre)).strong());
-    let c = contacto(a, b);
-    let texto_contacto = c
-        .as_ref()
-        .map_or(t::CONTACTO_NINGUNO, |c| nombre_contacto(c.tipo));
+    let lecturas = contactos(a, b);
+    let c = lecturas.first().cloned();
+    let texto_contacto = match &c {
+        None => t::CONTACTO_NINGUNO.to_owned(),
+        Some(c) if c.tipo == TipoContacto::ConLuz => format!(
+            "{} ({} {} mm)",
+            nombre_contacto(c.tipo),
+            t::CONTACTO_LUZ,
+            mm_corto(c.luz)
+        ),
+        Some(c) => nombre_contacto(c.tipo).to_owned(),
+    };
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t::UNIONES_CONTACTO).color(paleta.texto_tenue));
         ui.label(texto_contacto);
@@ -108,6 +125,7 @@ fn dos_piezas(
             ui.horizontal(|ui| {
                 ui.label(descripcion_union(u));
                 estado_union(ui, doc, paleta, u);
+                avisos_en_fila(ui, doc, paleta, u.id);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button(t::UNIONES_BORRAR).clicked() {
                         doc.borrar_union(u.id);
@@ -127,41 +145,75 @@ fn dos_piezas(
                 });
             });
         }
+        let avisos: Vec<Aviso> = doc
+            .avisos()
+            .iter()
+            .filter(|a| existentes.iter().any(|u| u.id == a.union))
+            .cloned()
+            .collect();
+        lista_de_avisos(ui, doc, paleta, &avisos, false);
         ui.add_space(8.0);
     }
 
-    // Uniones que se pueden agregar.
+    // Uniones que se pueden agregar: primero las que sirven para cómo se tocan; las demás,
+    // plegadas, con el porqué en el globo de ayuda.
     if let Some(c) = &c
         && estado.propuesta.is_none()
     {
         ui.label(RichText::new(t::UNIONES_AGREGAR).strong())
             .on_hover_text(t::TALLER_ORDEN_AYUDA);
         perfil_activo(ui, doc, paleta);
-        for (tipo, disponible) in uniones_recomendadas(doc) {
-            let parametros = propuesta_inicial(doc, tipo, c);
-            let sirve = parametros.as_ref().is_some_and(|p| admite(p, c.tipo));
-            let mut clic = false;
+        let opciones: Vec<_> = uniones_recomendadas(doc)
+            .into_iter()
+            .map(|(tipo, disponible)| {
+                let (parametros, sirve) = propuesta_para(doc, tipo, &lecturas, c);
+                (tipo, disponible, parametros, sirve)
+            })
+            .collect();
+        let mut elegida = None;
+        let mut fila = |ui: &mut egui::Ui,
+                        (tipo, disponible, parametros, sirve): &(
+            TipoUnion,
+            Option<Disponibilidad>,
+            Option<Parametros>,
+            bool,
+        )| {
             ui.horizontal_wrapped(|ui| {
-                let r = ui.add_enabled(sirve, egui::Button::new(nombre_union(tipo)));
-                let r = match (&parametros, sirve) {
-                    (_, true) => r.on_hover_text(ayuda_union(tipo)),
+                let r = ui.add_enabled(*sirve, egui::Button::new(nombre_union(*tipo)));
+                let r = match (parametros, sirve) {
+                    (_, true) => r.on_hover_text(ayuda_union(*tipo)),
                     (None, false) => r.on_disabled_hover_text(t::UNIONES_SIN_DATOS),
-                    (Some(_), false) => r.on_disabled_hover_text(no_sirve(tipo)),
+                    (Some(_), false) => r.on_disabled_hover_text(no_sirve(*tipo)),
                 };
-                clic = r.clicked();
+                if r.clicked() {
+                    elegida = parametros.clone();
+                }
                 rotulo_disponibilidad(ui, doc, paleta, disponible.as_ref());
             });
-            if clic && let Some(parametros) = parametros {
-                estado.propuesta = Some(Propuesta {
-                    editando: None,
-                    union: Union {
-                        id: ID_PREVIA,
-                        piezas: [a.id, b.id],
-                        parametros,
-                        posiciones: None,
-                    },
+        };
+        for o in opciones.iter().filter(|o| o.3) {
+            fila(ui, o);
+        }
+        if opciones.iter().any(|o| !o.3) {
+            egui::CollapsingHeader::new(RichText::new(t::UNIONES_OTRAS).color(paleta.texto_tenue))
+                .id_salt("uniones_otras")
+                .default_open(false)
+                .show(ui, |ui| {
+                    for o in opciones.iter().filter(|o| !o.3) {
+                        fila(ui, o);
+                    }
                 });
-            }
+        }
+        if let Some(parametros) = elegida {
+            estado.propuesta = Some(Propuesta {
+                editando: None,
+                union: Union {
+                    id: ID_PREVIA,
+                    piezas: [a.id, b.id],
+                    parametros,
+                    posiciones: None,
+                },
+            });
         }
     }
 
@@ -184,7 +236,7 @@ fn dos_piezas(
         if p.union.parametros.tiene_elementos() {
             ubicacion(ui, paleta, &mut p.union, largo);
         } else if let Some(c) = &resultado.contacto {
-            medidas_canaleta(ui, paleta, c, &p.union.parametros);
+            medidas_sin_elementos(ui, paleta, c, &resultado, &p.union.parametros);
         }
         if resultado.fuera > 0 {
             ui.colored_label(
@@ -207,6 +259,38 @@ fn dos_piezas(
         }
         if let Parametros::TornilloOculto { .. } = p.union.parametros {
             ui.colored_label(paleta.aviso, t::UNIONES_SIN_PILOTO_POCKET);
+        }
+        if let Parametros::Correderas { .. } = p.union.parametros {
+            ui.colored_label(paleta.aviso, t::UNIONES_CORREDERA_SIN_AGUJEROS_CAJON);
+        }
+        if let Parametros::Bisagras { .. } = p.union.parametros
+            && resultado
+                .contacto
+                .as_ref()
+                .is_some_and(|c| c.tipo == TipoContacto::ConLuz)
+        {
+            ui.colored_label(paleta.aviso, t::UNIONES_BISAGRA_INTERIOR_RETIRO);
+        }
+        // Las validaciones de la vista previa, en vivo mientras se cambian las medidas.
+        for aviso in doc.validar_union(&p.union) {
+            // Que la unión esté suelta ya se ve arriba, en su estado.
+            if matches!(
+                aviso.problema,
+                Problema::UnionSuelta | Problema::UnionNoCompatible(_)
+            ) {
+                continue;
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(paleta.aviso, format!("⚠ {}", texto_aviso(&aviso.problema)));
+                if let Some(arreglo) = aviso.arreglo
+                    && ui
+                        .small_button(t::AVISOS_ARREGLAR)
+                        .on_hover_text(t::AVISOS_ARREGLAR_AYUDA)
+                        .clicked()
+                {
+                    p.union.parametros = arreglo;
+                }
+            });
         }
         let validos = p.union.es_valida();
         if !validos {
@@ -254,8 +338,163 @@ fn una_pieza(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, id: IdPiez
             estado_union(ui, doc, paleta, u);
         });
     }
+    let avisos: Vec<Aviso> = doc
+        .avisos()
+        .iter()
+        .filter(|a| a.piezas.contains(&id))
+        .cloned()
+        .collect();
+    if !avisos.is_empty() {
+        ui.add_space(6.0);
+        ui.label(RichText::new(t::AVISOS_TITULO).strong());
+        lista_de_avisos(ui, doc, paleta, &avisos, true);
+    }
     ui.add_space(4.0);
     ui.label(RichText::new(t::UNIONES_PARA_EDITAR).color(paleta.texto_tenue));
+}
+
+/// Un rótulo «⚠ n» en la fila de una unión que tiene avisos.
+fn avisos_en_fila(ui: &mut egui::Ui, doc: &Documento, paleta: &Paleta, union: IdUnion) {
+    let n = doc.avisos().iter().filter(|a| a.union == union).count();
+    if n > 0 {
+        ui.colored_label(paleta.aviso, format!("⚠ {n}"));
+    }
+}
+
+/// Los avisos, cada uno con su explicación, «Arreglar» si se puede y, con `ver`, un botón
+/// para seleccionar sus piezas.
+fn lista_de_avisos(
+    ui: &mut egui::Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    avisos: &[Aviso],
+    ver: bool,
+) {
+    for aviso in avisos {
+        let mut texto = texto_aviso(&aviso.problema);
+        if ver {
+            let nombre = |id| {
+                doc.proyecto
+                    .pieza(id)
+                    .map_or_else(String::new, |p| p.nombre.clone())
+            };
+            texto = format!(
+                "{} + {}: {texto}",
+                nombre(aviso.piezas[0]),
+                nombre(aviso.piezas[1])
+            );
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(paleta.aviso, format!("⚠ {texto}"));
+            if let Some(arreglo) = &aviso.arreglo
+                && ui
+                    .small_button(t::AVISOS_ARREGLAR)
+                    .on_hover_text(t::AVISOS_ARREGLAR_AYUDA)
+                    .clicked()
+            {
+                let posiciones = doc
+                    .proyecto
+                    .uniones
+                    .get(&aviso.union)
+                    .and_then(|u| u.posiciones.clone());
+                doc.editar_union(aviso.union, arreglo.clone(), posiciones);
+            }
+            if ver
+                && ui
+                    .small_button(t::AVISOS_VER)
+                    .on_hover_text(t::AVISOS_VER_AYUDA)
+                    .clicked()
+            {
+                doc.seleccionar(aviso.piezas, false);
+            }
+        });
+    }
+}
+
+/// Reemplaza cada `{}` de la plantilla, en orden, por un valor.
+fn rellenar(plantilla: &str, valores: &[String]) -> String {
+    let mut partes = plantilla.split("{}");
+    let mut texto = partes.next().unwrap_or_default().to_owned();
+    for (i, parte) in partes.enumerate() {
+        texto.push_str(valores.get(i).map_or("", String::as_str));
+        texto.push_str(parte);
+    }
+    texto
+}
+
+/// La explicación de una línea de un aviso.
+pub fn texto_aviso(p: &Problema) -> String {
+    let mm = |v: f64| mm_corto(v);
+    let pc = |v: f64| format!("{:.0}", v * 100.0);
+    match *p {
+        Problema::UnionSuelta => t::AVISO_UNION_SUELTA.to_owned(),
+        Problema::UnionNoCompatible(tipo) => {
+            format!("{} {}", t::AVISO_UNION_NO_COMPATIBLE, nombre_contacto(tipo))
+        }
+        Problema::TarugoAtraviesa {
+            profundidad,
+            espesor,
+        } => rellenar(t::AVISO_TARUGO_ATRAVIESA, &[mm(profundidad), mm(espesor)]),
+        Problema::TarugoMuyHondo {
+            profundidad,
+            maximo,
+        } => rellenar(t::AVISO_TARUGO_MUY_HONDO, &[mm(profundidad), mm(maximo)]),
+        Problema::TarugoMuyGrueso { diametro, maximo } => {
+            rellenar(t::AVISO_TARUGO_MUY_GRUESO, &[mm(diametro), mm(maximo)])
+        }
+        Problema::TarugoMuyLargo { largo, maximo } => {
+            rellenar(t::AVISO_TARUGO_MUY_LARGO, &[mm(largo), mm(maximo)])
+        }
+        Problema::TornilloNoLlega { largo, espesor } => {
+            rellenar(t::AVISO_TORNILLO_NO_LLEGA, &[mm(largo), mm(espesor)])
+        }
+        Problema::TornilloPocaRosca { rosca, recomendada } => {
+            rellenar(t::AVISO_TORNILLO_POCA_ROSCA, &[mm(rosca), mm(recomendada)])
+        }
+        Problema::TornilloCercaDelExtremo { distancia, minimo } => rellenar(
+            t::AVISO_TORNILLO_CERCA_DEL_EXTREMO,
+            &[mm(distancia), mm(minimo)],
+        ),
+        Problema::TornilloCercaDelCanto { distancia, minimo } => rellenar(
+            t::AVISO_TORNILLO_CERCA_DEL_CANTO,
+            &[mm(distancia), mm(minimo)],
+        ),
+        Problema::TornilloSinPreAgujero => t::AVISO_TORNILLO_SIN_PRE_AGUJERO.to_owned(),
+        Problema::TornilloEnMelamina => t::AVISO_TORNILLO_EN_MELAMINA.to_owned(),
+        Problema::MinifixPlacaFina { espesor, minimo } => {
+            rellenar(t::AVISO_MINIFIX_PLACA_FINA, &[mm(espesor), mm(minimo)])
+        }
+        Problema::EspigaGruesa { espesor, maximo } => {
+            rellenar(t::AVISO_ESPIGA_GRUESA, &[mm(espesor), mm(maximo)])
+        }
+        Problema::CajaAlExtremo => t::AVISO_CAJA_AL_EXTREMO.to_owned(),
+        Problema::RebajeFuera { fraccion, min, max } => {
+            rellenar(t::AVISO_REBAJE_FUERA, &[pc(fraccion), pc(min), pc(max)])
+        }
+        Problema::CazoletaChoca => t::AVISO_CAZOLETA_CHOCA.to_owned(),
+        Problema::BisagraCotaC { c, min, max } => {
+            rellenar(t::AVISO_BISAGRA_COTA_C, &[mm(c), mm(min), mm(max)])
+        }
+        Problema::PocasBisagras {
+            cantidad,
+            recomendada,
+        } => rellenar(
+            t::AVISO_POCAS_BISAGRAS,
+            &[recomendada.to_string(), cantidad.to_string()],
+        ),
+        Problema::BisagrasJuntas { separacion, ancho } => {
+            rellenar(t::AVISO_BISAGRAS_JUNTAS, &[mm(separacion), mm(ancho)])
+        }
+        Problema::CorrederaLuz { luz, min, max } => {
+            rellenar(t::AVISO_CORREDERA_LUZ, &[mm(luz), mm(min), mm(max)])
+        }
+        Problema::CorrederaLarga { largo, costado } => {
+            rellenar(t::AVISO_CORREDERA_LARGA, &[mm(largo), mm(costado)])
+        }
+        Problema::VetaCruzada { ancho, maximo } => {
+            rellenar(t::AVISO_VETA_CRUZADA, &[mm(ancho), mm(maximo)])
+        }
+    }
 }
 
 /// Elegir el perfil de taller activo sin salir del panel.
@@ -538,7 +777,197 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros, a_mano: boo
                     Some(t::PARAM_HOLGURA_CANALETA_AYUDA),
                 );
             }
+            Parametros::Bisagras {
+                cantidad,
+                margen,
+                codo,
+                distancia_c,
+                diametro_cazoleta,
+                profundidad_cazoleta,
+                diametro_base,
+                profundidad_base,
+                retiro_base,
+                separacion_base,
+            } => {
+                if !a_mano {
+                    campo_cantidad(ui, cantidad);
+                    campo_mm(
+                        ui,
+                        t::PARAM_MARGEN,
+                        margen,
+                        Some(t::PARAM_MARGEN_BISAGRAS_AYUDA),
+                    );
+                }
+                ui.label(t::PARAM_CODO).on_hover_text(t::PARAM_CODO_AYUDA);
+                egui::ComboBox::from_id_salt("codo_bisagra")
+                    .selected_text(format!("{codo}"))
+                    .show_ui(ui, |ui| {
+                        for c in [0, 9, 18] {
+                            ui.selectable_value(codo, c, format!("{c}"));
+                        }
+                    });
+                ui.end_row();
+                campo_mm(
+                    ui,
+                    t::PARAM_DISTANCIA_C,
+                    distancia_c,
+                    Some(t::PARAM_DISTANCIA_C_AYUDA),
+                );
+                campo_mm(ui, t::PARAM_DIAMETRO_CAZOLETA, diametro_cazoleta, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_PROFUNDIDAD_CAZOLETA,
+                    profundidad_cazoleta,
+                    None,
+                );
+                campo_mm(ui, t::PARAM_DIAMETRO_BASE, diametro_base, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_PROFUNDIDAD_BASE_BISAGRA,
+                    profundidad_base,
+                    Some(t::PARAM_PROFUNDIDAD_SISTEMA_32_AYUDA),
+                );
+                campo_mm(
+                    ui,
+                    t::PARAM_RETIRO_BASE,
+                    retiro_base,
+                    Some(t::PARAM_RETIRO_BASE_AYUDA),
+                );
+                campo_mm(ui, t::PARAM_SEPARACION_BASE, separacion_base, None);
+            }
+            Parametros::Correderas {
+                largo,
+                alto,
+                retroceso,
+                diametro,
+                profundidad,
+                retiro_primer,
+                paso,
+            } => {
+                campo_mm(
+                    ui,
+                    t::PARAM_LARGO_CORREDERA,
+                    largo,
+                    Some(t::PARAM_LARGO_CORREDERA_AYUDA),
+                );
+                campo_mm(ui, t::PARAM_ALTO_CORREDERA, alto, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_RETROCESO,
+                    retroceso,
+                    Some(t::PARAM_RETROCESO_AYUDA),
+                );
+                campo_mm(ui, t::PARAM_DIAMETRO, diametro, None);
+                campo_mm(
+                    ui,
+                    t::PARAM_PROFUNDIDAD,
+                    profundidad,
+                    Some(t::PARAM_PROFUNDIDAD_SISTEMA_32_AYUDA),
+                );
+                campo_mm(ui, t::PARAM_RETIRO_PRIMER, retiro_primer, None);
+                campo_mm(ui, t::PARAM_PASO, paso, None);
+            }
+            Parametros::CajaEspiga {
+                pasante,
+                espesor_espiga,
+                holgura_fondo,
+            } => {
+                campo_mm(
+                    ui,
+                    t::PARAM_ESPESOR_ESPIGA,
+                    espesor_espiga,
+                    Some(t::PARAM_ESPESOR_ESPIGA_AYUDA),
+                );
+                if !*pasante {
+                    campo_mm(
+                        ui,
+                        t::PARAM_HOLGURA_FONDO,
+                        holgura_fondo,
+                        Some(t::PARAM_HOLGURA_FONDO_AYUDA),
+                    );
+                }
+            }
+            Parametros::MediaMadera {
+                fraccion, invertir, ..
+            } => {
+                ui.label(t::PARAM_FRACCION)
+                    .on_hover_text(t::PARAM_FRACCION_AYUDA);
+                let mut porciento = *fraccion * 100.0;
+                if ui
+                    .add(
+                        DragValue::new(&mut porciento)
+                            .range(10.0..=90.0)
+                            .speed(0.5)
+                            .max_decimals(0)
+                            .suffix(" %"),
+                    )
+                    .changed()
+                {
+                    *fraccion = porciento / 100.0;
+                }
+                ui.end_row();
+                campo_lado(ui, invertir, t::PARAM_INVERTIR);
+            }
         });
+}
+
+/// Las medidas de una unión sin elementos que se ubican, que salen de dónde están las
+/// piezas: la canaleta, la espiga y la caja, el cruce, la corredera.
+fn medidas_sin_elementos(
+    ui: &mut egui::Ui,
+    paleta: &Paleta,
+    c: &Contacto,
+    r: &Resultado,
+    parametros: &Parametros,
+) {
+    match *parametros {
+        Parametros::Ranura { .. } | Parametros::Rebaje { .. } => {
+            medidas_canaleta(ui, paleta, c, parametros);
+        }
+        Parametros::Correderas { largo, .. } => {
+            ui.label(format!(
+                "{} {} mm, {} {}",
+                t::MEDIDAS_CORREDERA,
+                mm_corto(largo),
+                r.operaciones.len(),
+                t::MEDIDAS_AGUJEROS_LATERAL
+            ));
+        }
+        Parametros::CajaEspiga {
+            espesor_espiga,
+            holgura_fondo,
+            ..
+        } => {
+            ui.label(format!(
+                "{} {} × {} × {} mm",
+                t::MEDIDAS_ESPIGA,
+                mm_corto(espesor_espiga),
+                mm_corto(c.largo),
+                mm_corto(c.profundidad)
+            ));
+            ui.label(format!(
+                "{} {} × {} × {} mm",
+                t::MEDIDAS_CAJA,
+                mm_corto(espesor_espiga),
+                mm_corto(c.largo),
+                mm_corto(c.profundidad + holgura_fondo)
+            ));
+        }
+        Parametros::MediaMadera { fraccion, .. } => {
+            ui.label(format!(
+                "{} {} × {} mm, {} {} mm {} {} mm {}",
+                t::MEDIDAS_CRUCE,
+                mm_corto(c.largo),
+                mm_corto(c.ancho),
+                t::MEDIDAS_SE_SACA,
+                mm_corto(c.profundidad * fraccion),
+                t::MEDIDAS_A_CADA_UNA,
+                mm_corto(c.profundidad * (1.0 - fraccion)),
+                t::MEDIDAS_A_LA_OTRA
+            ));
+        }
+        _ => {}
+    }
 }
 
 /// Las medidas de la ranura o del rebaje, que salen de dónde está la pieza.
@@ -658,10 +1087,15 @@ fn poner_cantidad(parametros: &mut Parametros, n: u32) {
         | Parametros::Tornillos { cantidad, .. }
         | Parametros::Minifix { cantidad, .. }
         | Parametros::TornilloOculto { cantidad, .. }
-        | Parametros::Sistema32 { cantidad, .. } => {
+        | Parametros::Sistema32 { cantidad, .. }
+        | Parametros::Bisagras { cantidad, .. } => {
             *cantidad = n.max(1);
         }
-        Parametros::Ranura { .. } | Parametros::Rebaje { .. } => {}
+        Parametros::Ranura { .. }
+        | Parametros::Rebaje { .. }
+        | Parametros::Correderas { .. }
+        | Parametros::CajaEspiga { .. }
+        | Parametros::MediaMadera { .. } => {}
     }
 }
 
@@ -751,6 +1185,19 @@ fn descripcion_union(u: &Union) -> String {
         }
         Parametros::Ranura { .. } => t::UNION_RANURA.to_owned(),
         Parametros::Rebaje { .. } => t::UNION_REBAJE.to_owned(),
+        Parametros::Bisagras {
+            codo, distancia_c, ..
+        } => format!(
+            "{cantidad} {} {codo}, C {}{a_mano}",
+            t::UNION_BISAGRAS_CORTO,
+            mm_corto(distancia_c)
+        ),
+        Parametros::Correderas { largo, .. } => {
+            format!("{} {} mm", t::UNION_CORREDERAS_CORTO, mm_corto(largo))
+        }
+        Parametros::CajaEspiga { .. } | Parametros::MediaMadera { .. } => {
+            nombre_union(u.tipo()).to_owned()
+        }
     }
 }
 
@@ -762,6 +1209,11 @@ pub fn nombre_contacto(tipo: TipoContacto) -> &'static str {
         TipoContacto::CantoCanto => t::CONTACTO_CANTO_CANTO,
         TipoContacto::Encastrada => t::CONTACTO_ENCASTRADA,
         TipoContacto::EncastradaAlBorde => t::CONTACTO_ENCASTRADA_AL_BORDE,
+        TipoContacto::Pasante => t::CONTACTO_PASANTE,
+        TipoContacto::ConLuz => t::CONTACTO_CON_LUZ,
+        TipoContacto::CruzadaEsquina => t::CONTACTO_CRUZADA_ESQUINA,
+        TipoContacto::CruzadaT => t::CONTACTO_CRUZADA_T,
+        TipoContacto::CruzadaCruz => t::CONTACTO_CRUZADA_CRUZ,
     }
 }
 
@@ -774,6 +1226,13 @@ fn nombre_union(tipo: TipoUnion) -> &'static str {
         TipoUnion::Minifix => t::UNION_MINIFIX,
         TipoUnion::TornilloOculto => t::UNION_TORNILLO_OCULTO,
         TipoUnion::Sistema32 => t::UNION_SISTEMA_32,
+        TipoUnion::Bisagras => t::UNION_BISAGRAS,
+        TipoUnion::Correderas => t::UNION_CORREDERAS,
+        TipoUnion::CajaEspigaCiega => t::UNION_CAJA_ESPIGA_CIEGA,
+        TipoUnion::CajaEspigaPasante => t::UNION_CAJA_ESPIGA_PASANTE,
+        TipoUnion::MediaMaderaEsquina => t::UNION_MEDIA_MADERA_ESQUINA,
+        TipoUnion::MediaMaderaT => t::UNION_MEDIA_MADERA_T,
+        TipoUnion::MediaMaderaCruz => t::UNION_MEDIA_MADERA_CRUZ,
     }
 }
 
@@ -786,6 +1245,12 @@ fn ayuda_union(tipo: TipoUnion) -> &'static str {
         TipoUnion::Minifix => t::UNION_MINIFIX_AYUDA,
         TipoUnion::TornilloOculto => t::UNION_TORNILLO_OCULTO_AYUDA,
         TipoUnion::Sistema32 => t::UNION_SISTEMA_32_AYUDA,
+        TipoUnion::Bisagras => t::UNION_BISAGRAS_AYUDA,
+        TipoUnion::Correderas => t::UNION_CORREDERAS_AYUDA,
+        TipoUnion::CajaEspigaCiega | TipoUnion::CajaEspigaPasante => t::UNION_CAJA_ESPIGA_AYUDA,
+        TipoUnion::MediaMaderaEsquina | TipoUnion::MediaMaderaT | TipoUnion::MediaMaderaCruz => {
+            t::UNION_MEDIA_MADERA_AYUDA
+        }
     }
 }
 
@@ -799,7 +1264,32 @@ fn no_sirve(tipo: TipoUnion) -> &'static str {
         TipoUnion::Sistema32 => t::UNIONES_NO_SIRVE_SISTEMA_32,
         TipoUnion::Ranura => t::UNIONES_NO_SIRVE_RANURA,
         TipoUnion::Rebaje => t::UNIONES_NO_SIRVE_REBAJE,
+        TipoUnion::Bisagras => t::UNIONES_NO_SIRVE_BISAGRAS,
+        TipoUnion::Correderas => t::UNIONES_NO_SIRVE_CORREDERAS,
+        TipoUnion::CajaEspigaCiega => t::UNIONES_NO_SIRVE_CAJA_ESPIGA,
+        TipoUnion::CajaEspigaPasante => t::UNIONES_NO_SIRVE_CAJA_ESPIGA_PASANTE,
+        TipoUnion::MediaMaderaEsquina | TipoUnion::MediaMaderaT | TipoUnion::MediaMaderaCruz => {
+            t::UNIONES_NO_SIRVE_MEDIA_MADERA
+        }
     }
+}
+
+/// Las medidas con las que arranca una unión y si sirve: con la primera lectura del
+/// contacto que la unión admite; si ninguna, con la primera (para decir por qué no).
+fn propuesta_para(
+    doc: &Documento,
+    tipo: TipoUnion,
+    lecturas: &[Contacto],
+    primera: &Contacto,
+) -> (Option<Parametros>, bool) {
+    for c in lecturas {
+        if let Some(p) = propuesta_inicial(doc, tipo, c)
+            && admite(&p, c.tipo)
+        {
+            return (Some(p), true);
+        }
+    }
+    (propuesta_inicial(doc, tipo, primera), false)
 }
 
 /// Medidas con las que arranca una unión nueva, de los datos con fuentes, según el espesor
@@ -807,24 +1297,17 @@ fn no_sirve(tipo: TipoUnion) -> &'static str {
 fn propuesta_inicial(doc: &Documento, tipo: TipoUnion, c: &Contacto) -> Option<Parametros> {
     let base = doc.proyecto.pieza(c.base)?;
     let entrante = doc.proyecto.pieza(c.entrante)?;
-    let piezas = PiezasDeLaUnion {
-        espesor_base: base.medidas.espesor,
-        // El contacto a tope tiene de ancho el espesor de la pieza que apoya el canto.
-        espesor_entrante: c.ancho,
-        material_base: tipo_material(doc, base),
-        material_entrante: tipo_material(doc, entrante),
-    };
+    let piezas = piezas_de_la_union(
+        c,
+        base,
+        tipo_material(doc, base),
+        tipo_material(doc, entrante),
+    );
     doc.herrajes.propuesta(tipo, &piezas)
 }
 
-/// Las semiduras cuentan como duras: el pre-agujero va por densidad, y en el catálogo
-/// las semiduras están más cerca de las duras que de las blandas.
 fn tipo_material(doc: &Documento, p: &Pieza) -> TipoMaterial {
-    match doc.material(&p.material).map(|m| m.categoria()) {
-        Some(Categoria::Tablero) => TipoMaterial::Tablero,
-        Some(Categoria::Blanda) => TipoMaterial::MaderaBlanda,
-        Some(Categoria::Dura | Categoria::Semidura) | None => TipoMaterial::MaderaDura,
-    }
+    TipoMaterial::de(doc.material(&p.material).map(|m| m.categoria()))
 }
 
 #[cfg(test)]
@@ -838,6 +1321,22 @@ mod tests {
         // Con uno solo en 100, el hueco más grande va de 100 a 400.
         assert_eq!(lugar_libre(&[100.0], 400.0), 250.0);
         assert_eq!(lugar_libre(&[], 400.0), 200.0);
+    }
+
+    #[test]
+    fn plantillas_de_avisos() {
+        assert_eq!(
+            rellenar("de {} a {} mm", &["3".into(), "7".into()]),
+            "de 3 a 7 mm"
+        );
+        assert_eq!(
+            texto_aviso(&Problema::BisagraCotaC {
+                c: 8.0,
+                min: 3.0,
+                max: 7.0
+            }),
+            "Cota C de 8 mm: la bisagra admite de 3 a 7 mm."
+        );
     }
 
     #[test]
@@ -860,19 +1359,28 @@ mod tests {
                 .collect()
         };
         // Sin perfil manda la resistencia (de 1 a 5) y, a igual resistencia, la
-        // facilidad: tarugos (3; 4), minifix (3; 3), tornillos y tornillo oculto (2; 5, en
-        // el orden de la lista), rebaje (2; 4), ranura (2; 3) y los soportes, que no
-        // tienen resistencia porque no son una unión que se cargue.
+        // facilidad: caja y espiga (5; 2, la ciega y la pasante en el orden de la lista),
+        // media madera (4; 4), tarugos (3; 4), minifix (3; 3), tornillos y tornillo oculto
+        // (2; 5), rebaje (2; 4), ranura (2; 3) y al final los herrajes que no son una
+        // unión que se cargue (sin resistencia), por facilidad: soportes y correderas (4,
+        // en el orden de la lista) y bisagras (3).
         assert_eq!(
             orden(&doc),
             [
+                TipoUnion::CajaEspigaCiega,
+                TipoUnion::CajaEspigaPasante,
+                TipoUnion::MediaMaderaEsquina,
+                TipoUnion::MediaMaderaT,
+                TipoUnion::MediaMaderaCruz,
                 TipoUnion::Tarugos,
                 TipoUnion::Minifix,
                 TipoUnion::Tornillos,
                 TipoUnion::TornilloOculto,
                 TipoUnion::Rebaje,
                 TipoUnion::Ranura,
-                TipoUnion::Sistema32
+                TipoUnion::Sistema32,
+                TipoUnion::Correderas,
+                TipoUnion::Bisagras,
             ]
         );
         // Con solo un taladro atornillador, a los tarugos les falta la plantilla: los
@@ -886,12 +1394,24 @@ mod tests {
             lista[0],
             (TipoUnion::Tornillos, Some(Disponibilidad::LoPodesHacer))
         );
-        assert_eq!(
-            lista[1],
-            (
-                TipoUnion::Tarugos,
-                Some(Disponibilidad::Necesitas(vec!["plantilla_tarugos".into()]))
-            )
+        // Todas las que necesitan algo van después de las demás; las correderas (que
+        // solo piden el taladro) van antes, y a los tarugos les falta la plantilla.
+        let falta = |d: &Option<Disponibilidad>| matches!(d, Some(Disponibilidad::Necesitas(_)));
+        let corte = lista
+            .iter()
+            .position(|(_, d)| falta(d))
+            .unwrap_or(lista.len());
+        assert!(lista[corte..].iter().all(|(_, d)| falta(d)));
+        assert!(
+            lista[..corte]
+                .iter()
+                .any(|(t, _)| *t == TipoUnion::Correderas)
+        );
+        let necesita = Some(Disponibilidad::Necesitas(vec!["plantilla_tarugos".into()]));
+        assert!(
+            lista[corte..]
+                .iter()
+                .any(|(t, d)| *t == TipoUnion::Tarugos && *d == necesita)
         );
     }
 }

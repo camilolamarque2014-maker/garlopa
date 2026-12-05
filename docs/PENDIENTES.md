@@ -41,6 +41,7 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 
 ## Rendimiento y compatibilidad
 - **Armar la escena sin rehacer la geometría al seleccionar** (Fase 2, antes de cerrar la fase). Con 500 piezas agujereadas, armar la escena tarda 31 ms en la PC de desarrollo (373 200 triángulos) y hoy se rehace entera, y se sube entera a la placa, cada vez que cambia la selección o lo que está bajo el mouse. En la PC de referencia eso se va a sentir. Plan: cada vértice lleva el número de su pieza y el color sale de una tabla chica en la GPU (una textura de 2 colores por pieza). La geometría se rearma solo cuando cambia el modelo, y elegir o resaltar reescribe solo la tabla. Además, guardar en la caché los vértices con sus normales ya calculadas.
+- **Validaciones en un hilo aparte si crecen** (Fase 2 → Fase 6). Hoy se recalculan en el hilo de la interfaz cuando cambia el modelo: 4,9 ms con 1400 uniones en la PC de desarrollo. Medir en la PC de referencia.
 - **Medir con ~500 piezas en una PC de referencia real** (Fase 0 → Fase 6). La PC de desarrollo tiene una RTX 2060, así que sus números no representan una Intel UHD 620.
 - **GL con el driver de NVIDIA** (Fase 0, sin fase asignada). wgpu en modo GL no encuentra una superficie compatible con el EGL de NVIDIA (ver DECISIONES.md). No afecta a las placas Intel/AMD con Mesa. Revisar cuando se actualice wgpu.
 
@@ -48,7 +49,15 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Probar la feature `parallel` de Manifold (TBB)** (Fase 0 → Fase 6). Hoy está apagada para no compilar ni empaquetar TBB. Medir si acelera los ensambles de piezas con muchos agujeros antes de prenderla.
 - **Uniones con piezas giradas en ángulos raros** (Fase 2 → Fase 6). La detección de contacto pide caras enfrentadas y bordes paralelos o perpendiculares.
 - **Datos que faltan en herrajes.json** (Fase 2 → cuando aparezca la fuente). Diámetro de raíz y pre-agujero en mm de los tornillos fresados, diámetro de la cabeza para el avellanado, profundidad del agujero de sistema 32 (hoy, lo que entra el perno: 8 mm), distancia mínima de un tarugo al canto, separación máxima entre tarugos, diámetro del piloto del tornillo oculto (hoy no se dibuja) y largo del agujero del canto del minifix (hoy, hasta el centro de la excéntrica). El detalle está en `docs/FUENTES_HERRAJES.md`.
-- **Rebaje fuera de 1/3 a 2/3 del espesor** (Fase 2, entrega 3, validaciones). El dato está en `ensambles.json` (Fine Woodworking); falta el aviso.
+- **Datos que faltan para bisagras y correderas** (Fase 2 → cuando aparezca la fuente):
+  - profundidad de los agujeros de fijación de la cazoleta (no se dibujan);
+  - retiro de la base en puertas interiores (hoy, los 37 mm de la superpuesta, con aviso en el panel);
+  - distancia de las bisagras de las puntas a los extremos de la puerta (hoy, 100 mm, criterio del proyecto);
+  - posición de los agujeros de la corredera en el costado del cajón (no se dibujan);
+  - altura de la corredera en el costado (hoy, al medio).
+- **Ancho máximo de un encolado a veta cruzada** (Fase 2 → cuando aparezca la fuente). Hoy es un criterio del proyecto (150 mm). Se podría calcular con la contracción del catálogo y un cambio de humedad, si hay una fuente para ese cambio.
+- **Distancia mínima de la caja al extremo** (Fase 2 → cuando aparezca la fuente). `ensambles.json` la tiene en `null`: hoy solo se avisa si la caja llega a la punta.
+- **Placas de bisagra de otra altura** (Fase 2 → Fase 6). El codo y la cota C se calculan con la placa 0; Blum también tiene placas de 3 y 9 mm.
 - **Rebaje desde un contacto a tope en L** (Fase 2 → Fase 6). `ensambles.json` dice que el rebaje también sirve en L; hoy hay que meter una pieza en la otra. Se podría ofrecer correr la pieza y cortar el rebaje en un paso.
 - **Los herrajes no acompañan el arrastre** (Fase 2 → Fase 6). Mientras se mueve una pieza con Mover, sus agujeros la siguen pero sus herrajes se ocultan hasta soltarla.
 

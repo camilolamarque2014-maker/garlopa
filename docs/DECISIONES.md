@@ -337,3 +337,45 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 **Sistema 32:** agujeros de Ø 5 en la cara del lateral, a 37 mm de las puntas, con el centro 2,5 mm debajo de la cara de abajo del estante (el soporte queda tangente). Ninguna fuente da la profundidad del agujero: se usa lo que entra el perno soporte (8 mm), lo mínimo que lo aloja. "Agujeros extra" suma una hilera cada 32 mm arriba y abajo de cada soporte. Solo para contactos en T.
 - La excéntrica y la cajera van, por defecto, en la cara de la pieza que mira al centro de la otra (suele ser la de adentro del mueble), con una casilla para la otra cara.
 - El demo `GARLOPA_DEMO=modulo` arma piso con tarugos, estante sobre soportes con dos agujeros extra, techo con minifix y fondo en ranuras.
+
+## 2026-12-05 · Bisagras de cazoleta
+**Qué** (Blum, «Concealed hinges», 2016):
+- **Codo y cota C:** salen de cuánto cubre la puerta el canto del lateral, con la fórmula de Blum para la placa de altura 0: solape = distancia fija del codo + C. Se elige el codo cuyo rango de solape incluye lo que cubre la puerta (si ninguno, el más cercano) y C = solape − distancia fija, dentro de 3 a 7 mm. Una puerta interior tiene solape negativo (la luz con el lateral).
+- **Cantidad:** de la tabla «Hinges per door», según el alto de la puerta.
+- **Agujeros:** la cazoleta de Ø 35 × 13 en la cara de atrás de la puerta, con el centro a C + 17,5 del canto. La base va en dos agujeros de Ø 5 de la cara de adentro del lateral, a 37 mm del frente y a 32 mm entre sí. Su profundidad no tiene fuente: se usa la del sistema 32 (8 mm), porque esos agujeros son del sistema 32.
+- **Posiciones:** se miden a lo alto de la puerta, no del contacto con el lateral. Así una puerta que también tapa el canto del techo lleva las bisagras a 100 mm de sus puntas. Esos 100 mm son un criterio del proyecto: Blum solo pide que las de las puntas queden más separadas que el ancho de la puerta, y eso se valida.
+- **Dos casos:** puerta superpuesta (a tope en L: la puerta apoya en el canto del lateral) y puerta interior (con luz: el canto de la puerta frente a la cara del lateral). En la interior, el retiro de 37 mm de la base no está verificado (los datos son de la superpuesta) y el panel lo avisa.
+- Los dos agujeros de fijación de la cazoleta no se dibujan: su profundidad no tiene fuente.
+
+## 2026-12-05 · Correderas telescópicas
+**Qué** (Accuride 3832): la corredera más larga de la lista comercial (de 250 a 700 cada 50) que entra en el costado del cajón con sus 3,2 mm de retroceso. Los tornillos van en agujeros del sistema 32 del lateral (Ø 5, a 37 mm del frente y cada 32), mientras caigan dentro de la corredera; Accuride los admite de 4,4 a 6,4 mm.
+- **Contacto con luz:** el costado y el lateral son caras paralelas enfrentadas, separadas por la luz (12,7 a 13,5 mm). Se detecta cualquier luz de hasta 30 mm (criterio del proyecto) y la validación avisa si no es la de la corredera. La base es la cara más grande (el lateral).
+- **Frente:** el frente del mueble mira a −Y, lo que muestra la vista Frontal. Si el cajón corre en X, el frente es la punta del costado más cerca del borde del lateral.
+- **Altura:** al medio del costado. Es un criterio del proyecto: Accuride no da la altura.
+- Los agujeros del costado del cajón no se dibujan: la hoja técnica no da su posición, y el panel lo dice.
+
+## 2026-12-05 · Caja y espiga, media madera y las lecturas de un contacto
+**Qué:** las dos se modelan superponiendo las piezas, como el rebaje. El largo del travesaño incluye la espiga, y las dos tablas de una media madera quedan al mismo nivel. Los cortes salen del volumen superpuesto.
+- **Caja y espiga:** la espiga es la parte metida, adelgazada a 1/3 del espesor (redondeado al medio mm) y centrada. Se cortan las dos mejillas hasta la punta, y en la otra pieza la caja, 1,6 mm más honda en la ciega (el mínimo de la holgura del fondo). La ciega toma un encastre; la pasante, una pieza que atraviesa la otra de lado a lado (contacto «pasante»).
+- **Media madera:** contacto «cruzadas». Las dos tienen el espesor en el mismo eje y entero en el cruce, y cada una atraviesa a la otra a lo ancho. Es en cruz si las dos siguen de largo, en T si sigue una (que queda como base) y en esquina si ninguna. A la base se le saca la mitad de arriba del cruce y a la otra la de abajo (o al revés, con «invertir»).
+- **Lecturas:** una espiga pasante del mismo espesor que el montante es exactamente la misma geometría que una media madera en T. Por eso `contactos()` devuelve todas las lecturas posibles, en orden (cruzadas, encastre, apoyadas, con luz), y cada unión usa la primera que admite. El panel muestra la primera y ofrece todas las uniones que sirven para alguna.
+- **Caras de piezas de sección cuadrada:** en una pata de 45 × 45, las cuatro caras largas cuentan como grandes. Si no, un faldón contra la pata daba «canto contra canto» y no se ofrecían tarugos.
+
+## 2026-12-05 · Validaciones en vivo
+**Qué:** `geometria::validaciones` revisa cada unión con las piezas como están y da una lista de avisos. Cada aviso tiene una explicación de una línea y, si se arregla cambiando las medidas de la unión, las medidas que lo arreglan. «Arreglar» las aplica con el comando de editar la unión, así que se puede deshacer.
+- **Reglas, todas de los datos con fuente:**
+  - tarugo: hasta 2/3 del espesor en la cara, o atraviesa; diámetro hasta 0,6 del espesor del canto; que entre en la pieza;
+  - tornillo: que pase de la pieza que sujeta, con 7 diámetros de rosca (salvo el confirmat), a un espesor de las puntas y a medio espesor del canto; sin pre-agujero en el canto de MDF o aglomerado; común en el canto de melamina (el arreglo es el confirmat);
+  - minifix: placa de al menos 12 mm;
+  - espiga: hasta 1/3 del espesor; caja que llega a la punta (la distancia mínima no tiene dato, así que solo se avisa si queda abierta);
+  - rebaje: de 1/3 a 2/3 del espesor;
+  - bisagras: cota C de 3 a 7, la cantidad de la tabla, las de las puntas más separadas que el ancho de la puerta, y que la cazoleta no se cruce con otra perforación de la puerta (los agujeros como cápsulas);
+  - corredera: luz de 12,7 a 13,5 y que entre en el costado;
+  - unión suelta o que ya no sirve para cómo se tocan las piezas.
+- **Veta cruzada:** en tarugos, caja y espiga y media madera entre maderas macizas con las vetas cruzadas, avisa si la unión mide más de 150 mm a lo largo de la veta de alguna. Los 150 mm son un criterio del proyecto (no encontramos una fuente con un número) y el aviso lo dice.
+- **Dónde se ve:**
+  - en el panel, debajo de las uniones de las piezas elegidas;
+  - en la vista previa, mientras se cambian las medidas;
+  - con una pieza elegida, los avisos de sus uniones; sin nada elegido, todos los del proyecto, con «Ver» para elegir las piezas;
+  - en la barra de estado, «⚠ n avisos», que lleva al primero.
+- **Cuándo:** se recalculan solo cuando cambia el modelo (no la selección). Con 100 módulos (1400 uniones) tardan 4,9 ms en release en la PC de desarrollo.

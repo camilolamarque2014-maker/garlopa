@@ -30,6 +30,8 @@ const OPACIDAD_RAYOS_X: f32 = 0.25;
 const COLOR_TARUGO: [u8; 3] = [214, 178, 120];
 /// La excéntrica del minifix suele ser de zamak, más clara que los tornillos.
 const COLOR_EXCENTRICA: [u8; 3] = [190, 192, 196];
+/// Radio del brazo de una bisagra, solo para dibujarlo (mm).
+const RADIO_BRAZO: f32 = 6.0;
 const COLOR_METAL: [u8; 3] = [150, 154, 160];
 /// Lados de los cilindros de los herrajes: son chicos y hay muchos, alcanza con pocos.
 const LADOS_HERRAJE: u32 = 12;
@@ -206,6 +208,66 @@ fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
             let r = (diametro / 2.0) as f32;
             let c = color.unwrap_or(srgb(COLOR_EXCENTRICA));
             agregar_cilindro(e, inicio, eje, r, r, alto as f32, c);
+        }
+        TipoHerraje::Cazoleta {
+            diametro,
+            alto,
+            brazo,
+        } => {
+            let metal = color.unwrap_or(srgb(COLOR_METAL));
+            let r = (diametro / 2.0) as f32;
+            agregar_cilindro(e, inicio, eje, r, r, alto as f32, metal);
+            // El brazo, de la cazoleta a la base, por afuera de la puerta.
+            let hasta = brazo.as_vec3() - inicio;
+            let largo = hasta.length();
+            if largo > 0.0 {
+                agregar_cilindro(
+                    e,
+                    inicio,
+                    hasta / largo,
+                    RADIO_BRAZO,
+                    RADIO_BRAZO,
+                    largo,
+                    metal,
+                );
+            }
+        }
+        TipoHerraje::Corredera {
+            largo,
+            alto,
+            espesor,
+            arriba,
+            costado,
+        } => {
+            let metal = color.unwrap_or(srgb(COLOR_METAL));
+            agregar_caja_herraje(
+                e,
+                inicio,
+                [
+                    eje * largo as f32,
+                    arriba.as_vec3() * alto as f32,
+                    costado.as_vec3() * espesor as f32,
+                ],
+                metal,
+            );
+        }
+    }
+}
+
+/// Una caja de herraje: una esquina y sus tres aristas (en cualquier orden).
+fn agregar_caja_herraje(e: &mut Escena, o: Vec3, aristas: [Vec3; 3], color: Color) {
+    let centro = o + (aristas[0] + aristas[1] + aristas[2]) / 2.0;
+    for k in 0..3 {
+        let (a, b) = (aristas[(k + 1) % 3], aristas[(k + 2) % 3]);
+        for desde in [o, o + aristas[k]] {
+            let mut q = [desde, desde + a, desde + a + b, desde + b];
+            // Que la cara mire hacia afuera.
+            let medio = desde + (a + b) / 2.0;
+            if (q[1] - q[0]).cross(q[2] - q[0]).dot(medio - centro) < 0.0 {
+                q.reverse();
+            }
+            e.agregar_triangulo_herraje([q[0], q[1], q[2]], color);
+            e.agregar_triangulo_herraje([q[0], q[2], q[3]], color);
         }
     }
 }

@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use exportar::archivo::Manifiesto;
+use geometria::validaciones::{Aviso, validar, validar_union};
 
 use nucleo::herrajes::DatosHerrajes;
 use nucleo::material::MATERIAL_POR_DEFECTO;
@@ -62,6 +63,12 @@ pub struct Documento {
     pub manifiesto: Manifiesto,
     /// Unión que se está armando en el panel y todavía no se aplicó.
     previa_union: Option<Union>,
+    /// Cambia solo con los cambios del modelo (no con la selección): para saber cuándo
+    /// rehacer las validaciones.
+    modelo: u64,
+    /// Los avisos de las uniones (validaciones en vivo) y de qué estado del modelo son.
+    avisos: Vec<Aviso>,
+    modelo_avisos: Option<u64>,
 }
 
 impl Documento {
@@ -80,7 +87,32 @@ impl Documento {
             ruta: None,
             manifiesto: Manifiesto::nuevo(env!("CARGO_PKG_VERSION")),
             previa_union: None,
+            modelo: 0,
+            avisos: Vec::new(),
+            modelo_avisos: None,
         }
+    }
+
+    // --- Validaciones ---
+
+    /// Rehace las validaciones si cambió el modelo desde la última vez.
+    pub fn actualizar_avisos(&mut self) {
+        if self.modelo_avisos == Some(self.modelo) {
+            return;
+        }
+        let avisos = validar(&self.proyecto, &self.herrajes, &|id| self.material(id));
+        self.avisos = avisos;
+        self.modelo_avisos = Some(self.modelo);
+    }
+
+    /// Los avisos de todas las uniones, como quedaron en el último `actualizar_avisos`.
+    pub fn avisos(&self) -> &[Aviso] {
+        &self.avisos
+    }
+
+    /// Los avisos de una unión que puede no estar en el proyecto (la vista previa).
+    pub fn validar_union(&self, u: &Union) -> Vec<Aviso> {
+        validar_union(u, &self.proyecto, &self.herrajes, &|id| self.material(id))
     }
 
     // --- Archivo ---
@@ -131,6 +163,7 @@ impl Documento {
             self.material_actual = IdMaterial::from(MATERIAL_POR_DEFECTO);
         }
         self.version += 1;
+        self.modelo += 1;
     }
 
     pub fn version(&self) -> u64 {
@@ -146,6 +179,7 @@ impl Documento {
             Ok(()) => {
                 self.limpiar_seleccion_inexistente();
                 self.version += 1;
+                self.modelo += 1;
                 true
             }
             Err(e) => {
@@ -163,6 +197,7 @@ impl Documento {
         }
         self.limpiar_seleccion_inexistente();
         self.version += 1;
+        self.modelo += 1;
     }
 
     pub fn rehacer(&mut self) {
@@ -173,6 +208,7 @@ impl Documento {
         }
         self.limpiar_seleccion_inexistente();
         self.version += 1;
+        self.modelo += 1;
     }
 
     /// Cambia con cada comando, deshacer o rehacer: sirve para saber si lo último que hay en

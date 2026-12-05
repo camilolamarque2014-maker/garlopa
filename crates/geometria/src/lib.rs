@@ -12,5 +12,6 @@ pub mod picking;
 pub mod pieza;
 pub mod snaps;
 pub mod uniones;
+pub mod validaciones;
 
 pub use malla::Malla;

@@ -199,6 +199,15 @@ impl AppGarlopa {
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
         }
+        // Solo para desarrollo: arrancar en otra vista (`GARLOPA_VISTA=Fr`, con el nombre
+        // corto del botón).
+        if let Ok(nombre) = std::env::var("GARLOPA_VISTA")
+            && let Some(vista) = Vista::TODAS
+                .into_iter()
+                .find(|v| nombre_corto_vista(*v) == nombre)
+        {
+            app.visor.aplicar(AccionCamara::Vista(vista), &app.doc);
+        }
         if !app.doc.proyecto.piezas.is_empty() {
             app.visor.aplicar(AccionCamara::ZoomATodo, &app.doc);
         }
@@ -865,8 +874,34 @@ impl AppGarlopa {
                     .response
                     .on_hover_text(t::AYUDA_CAJA_MEDIDAS);
                 ui.label(RichText::new(rotulo).color(self.paleta.texto_tenue));
+                self.contador_de_avisos(ui);
             });
         });
+    }
+
+    /// «⚠ n avisos» en la barra de estado: lleva al primero en el panel de uniones.
+    fn contador_de_avisos(&mut self, ui: &mut egui::Ui) {
+        let n = self.doc.avisos().len();
+        if n == 0 {
+            return;
+        }
+        ui.separator();
+        let texto = if n == 1 {
+            t::AVISOS_UNO.to_owned()
+        } else {
+            t::AVISOS_VARIOS.replace("{}", &n.to_string())
+        };
+        let boton = egui::Button::new(RichText::new(format!("⚠ {texto}")).color(self.paleta.aviso))
+            .frame(false);
+        if ui.add(boton).on_hover_text(t::AVISOS_BARRA_AYUDA).clicked() {
+            let piezas = self.doc.avisos().first().map(|a| a.piezas);
+            if let Some(piezas) = piezas {
+                self.doc.seleccionar(piezas, false);
+            }
+            if let Some(lugar) = self.dock.find_tab(&Pestana::Uniones) {
+                self.dock.set_active_tab(lugar).ok();
+            }
+        }
     }
 
     fn abrir_dialogo_pieza(&mut self) {
@@ -1018,6 +1053,7 @@ impl eframe::App for AppGarlopa {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.rendimiento.registrar_cuadro();
+        self.doc.actualizar_avisos();
         // Con una ventana de bienvenida o del taller abierta, las teclas son de ella.
         if self.bienvenida.is_none() && self.asistente_taller.is_none() {
             self.atajos(&ctx);
@@ -1198,14 +1234,29 @@ fn cargar_demo(doc: &mut Documento) {
 fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
     let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
     // El fondo de 3 mm va metido 8 mm en ranuras de los laterales, el piso y el techo, a
-    // 10 mm del borde de atrás; el estante es menos profundo para no tocarlo.
-    let cajas: [(&str, [f64; 3], [f64; 3]); 6] = [
+    // 10 mm del borde de atrás; el estante es menos profundo para no tocarlo. Adelante, dos
+    // puertas superpuestas (cada una cubre el canto de su lateral) y, abajo, el frente de
+    // un cajón cuyos costados corren a 12,7 mm de los laterales (la luz de la corredera).
+    let cajas: [(&str, [f64; 3], [f64; 3]); 11] = [
         ("Lateral izquierdo", [0.0, 0.0, 0.0], [18.0, 400.0, 700.0]),
         ("Lateral derecho", [582.0, 0.0, 0.0], [18.0, 400.0, 700.0]),
         ("Piso", [18.0, 0.0, 0.0], [564.0, 400.0, 18.0]),
         ("Estante", [18.0, 0.0, 340.0], [564.0, 380.0, 18.0]),
         ("Techo", [0.0, 0.0, 700.0], [600.0, 400.0, 18.0]),
         ("Fondo", [10.0, 387.0, 10.0], [580.0, 3.0, 698.0]),
+        (
+            "Puerta izquierda",
+            [0.0, -18.0, 202.0],
+            [299.0, 18.0, 516.0],
+        ),
+        (
+            "Puerta derecha",
+            [301.0, -18.0, 202.0],
+            [299.0, 18.0, 516.0],
+        ),
+        ("Frente del cajón", [0.0, -18.0, 0.0], [600.0, 18.0, 200.0]),
+        ("Costado izquierdo", [30.7, 0.0, 40.0], [18.0, 380.0, 150.0]),
+        ("Costado derecho", [551.3, 0.0, 40.0], [18.0, 380.0, 150.0]),
     ];
     let mut piezas = Vec::new();
     let mut ids = Vec::new();
@@ -1226,11 +1277,25 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         espesor_entrante: 18.0,
         material_base: TipoMaterial::Tablero,
         material_entrante: TipoMaterial::Tablero,
+        largo_contacto: 0.0,
+        cubre: 0.0,
     };
-    let (Some(tarugos), Some(minifix), Some(sistema_32)) = (
+    // Las puertas, de 516 de alto, cubren los 18 mm del canto; los costados miden 380.
+    let puerta = PiezasDeLaUnion {
+        largo_contacto: 516.0,
+        cubre: 18.0,
+        ..melamina
+    };
+    let costado = PiezasDeLaUnion {
+        largo_contacto: 380.0,
+        ..melamina
+    };
+    let (Some(tarugos), Some(minifix), Some(sistema_32), Some(bisagras), Some(correderas)) = (
         doc.herrajes.propuesta(TipoUnion::Tarugos, &melamina),
         doc.herrajes.propuesta(TipoUnion::Minifix, &melamina),
         doc.herrajes.propuesta(TipoUnion::Sistema32, &melamina),
+        doc.herrajes.propuesta(TipoUnion::Bisagras, &puerta),
+        doc.herrajes.propuesta(TipoUnion::Correderas, &costado),
     ) else {
         return;
     };
@@ -1256,7 +1321,7 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         otro => otro,
     };
     let ranura = nucleo::union::Parametros::Ranura { holgura: 0.0 };
-    let pares: [(usize, usize, &nucleo::union::Parametros); 10] = [
+    let pares: [(usize, usize, &nucleo::union::Parametros); 14] = [
         (2, 0, &tarugos),
         (2, 1, &tarugos),
         (3, 0, &sistema_32),
@@ -1267,6 +1332,10 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         (5, 1, &ranura),
         (5, 2, &ranura),
         (5, 4, &ranura),
+        (6, 0, &bisagras),
+        (7, 1, &bisagras),
+        (0, 9, &correderas),
+        (1, 10, &correderas),
     ];
     let mut uniones = Vec::new();
     for (a, b, parametros) in pares {

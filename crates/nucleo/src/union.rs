@@ -30,10 +30,19 @@ pub enum TipoUnion {
     TornilloOculto,
     /// Soportes de estante en agujeros del sistema 32.
     Sistema32,
+    /// Bisagras de cazoleta de 35 mm entre una puerta y un lateral.
+    Bisagras,
+    /// Corredera telescópica entre el costado de un cajón y el lateral.
+    Correderas,
+    CajaEspigaCiega,
+    CajaEspigaPasante,
+    MediaMaderaEsquina,
+    MediaMaderaT,
+    MediaMaderaCruz,
 }
 
 impl TipoUnion {
-    pub const TODAS: [TipoUnion; 7] = [
+    pub const TODAS: [TipoUnion; 14] = [
         TipoUnion::Tarugos,
         TipoUnion::Tornillos,
         TipoUnion::Minifix,
@@ -41,6 +50,13 @@ impl TipoUnion {
         TipoUnion::Sistema32,
         TipoUnion::Ranura,
         TipoUnion::Rebaje,
+        TipoUnion::Bisagras,
+        TipoUnion::Correderas,
+        TipoUnion::CajaEspigaCiega,
+        TipoUnion::CajaEspigaPasante,
+        TipoUnion::MediaMaderaEsquina,
+        TipoUnion::MediaMaderaT,
+        TipoUnion::MediaMaderaCruz,
     ];
 
     /// El `id` en `data/ensambles.json` y `data/herramientas.json`.
@@ -53,6 +69,13 @@ impl TipoUnion {
             TipoUnion::Minifix => "minifix",
             TipoUnion::TornilloOculto => "tornillo_oculto",
             TipoUnion::Sistema32 => "sistema_32",
+            TipoUnion::Bisagras => "bisagra_cazoleta",
+            TipoUnion::Correderas => "corredera_telescopica",
+            TipoUnion::CajaEspigaCiega => "caja_espiga_ciega",
+            TipoUnion::CajaEspigaPasante => "caja_espiga_pasante",
+            TipoUnion::MediaMaderaEsquina => "media_madera_esquina",
+            TipoUnion::MediaMaderaT => "media_madera_t",
+            TipoUnion::MediaMaderaCruz => "media_madera_cruz",
         }
     }
 }
@@ -142,6 +165,61 @@ pub enum Parametros {
         hilera: u32,
         paso: f64,
     },
+    /// Bisagras de cazoleta: la cazoleta en la cara de atrás de la puerta, a
+    /// `distancia_c` de su canto, y la base en el lateral, en dos agujeros del sistema 32.
+    Bisagras {
+        cantidad: u32,
+        margen: f64,
+        /// 0 (superpuesta), 9 (semisuperpuesta) o 18 (interior).
+        codo: u32,
+        /// Del canto de la puerta al borde de la cazoleta (la cota C).
+        distancia_c: f64,
+        diametro_cazoleta: f64,
+        profundidad_cazoleta: f64,
+        diametro_base: f64,
+        profundidad_base: f64,
+        /// De la base al frente del lateral.
+        retiro_base: f64,
+        /// Entre los dos agujeros de la base.
+        separacion_base: f64,
+    },
+    /// Una corredera por costado. Sus tornillos van en agujeros del sistema 32 del
+    /// lateral: el primero a `retiro_primer` del frente y después cada `paso`.
+    Correderas {
+        largo: f64,
+        alto: f64,
+        /// Cuánto queda la corredera hacia atrás del frente del costado.
+        retroceso: f64,
+        diametro: f64,
+        profundidad: f64,
+        retiro_primer: f64,
+        paso: f64,
+    },
+    /// La espiga es la parte de la entrante metida en la base, adelgazada a
+    /// `espesor_espiga` (centrada); la caja, el hueco que la recibe.
+    CajaEspiga {
+        /// Atraviesa la base (pasante) o no (ciega).
+        pasante: bool,
+        espesor_espiga: f64,
+        /// Lo que la caja es más profunda que la espiga, para la cola (en la ciega).
+        holgura_fondo: f64,
+    },
+    /// Las dos piezas se cruzan al mismo nivel: a cada una se le saca su parte del cruce.
+    MediaMadera {
+        forma: FormaMediaMadera,
+        /// Lo que se le saca a la primera pieza, como fracción del espesor.
+        fraccion: f64,
+        /// Cambia cuál pieza queda arriba.
+        invertir: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FormaMediaMadera {
+    Esquina,
+    T,
+    Cruz,
 }
 
 impl Parametros {
@@ -154,13 +232,29 @@ impl Parametros {
             Parametros::Minifix { .. } => TipoUnion::Minifix,
             Parametros::TornilloOculto { .. } => TipoUnion::TornilloOculto,
             Parametros::Sistema32 { .. } => TipoUnion::Sistema32,
+            Parametros::Bisagras { .. } => TipoUnion::Bisagras,
+            Parametros::Correderas { .. } => TipoUnion::Correderas,
+            Parametros::CajaEspiga { pasante: false, .. } => TipoUnion::CajaEspigaCiega,
+            Parametros::CajaEspiga { pasante: true, .. } => TipoUnion::CajaEspigaPasante,
+            Parametros::MediaMadera { forma, .. } => match forma {
+                FormaMediaMadera::Esquina => TipoUnion::MediaMaderaEsquina,
+                FormaMediaMadera::T => TipoUnion::MediaMaderaT,
+                FormaMediaMadera::Cruz => TipoUnion::MediaMaderaCruz,
+            },
         }
     }
 
     /// Si la unión lleva elementos repartidos a lo largo del contacto (tarugos,
     /// tornillos…). Una ranura o un rebaje es un solo corte.
     pub fn tiene_elementos(&self) -> bool {
-        !matches!(self, Parametros::Ranura { .. } | Parametros::Rebaje { .. })
+        !matches!(
+            self,
+            Parametros::Ranura { .. }
+                | Parametros::Rebaje { .. }
+                | Parametros::Correderas { .. }
+                | Parametros::CajaEspiga { .. }
+                | Parametros::MediaMadera { .. }
+        )
     }
 
     /// Cuántos elementos lleva (1 en una unión sin elementos: el corte).
@@ -170,8 +264,13 @@ impl Parametros {
             | Parametros::Tornillos { cantidad, .. }
             | Parametros::Minifix { cantidad, .. }
             | Parametros::TornilloOculto { cantidad, .. }
-            | Parametros::Sistema32 { cantidad, .. } => *cantidad,
-            Parametros::Ranura { .. } | Parametros::Rebaje { .. } => 1,
+            | Parametros::Sistema32 { cantidad, .. }
+            | Parametros::Bisagras { cantidad, .. } => *cantidad,
+            Parametros::Ranura { .. }
+            | Parametros::Rebaje { .. }
+            | Parametros::Correderas { .. }
+            | Parametros::CajaEspiga { .. }
+            | Parametros::MediaMadera { .. } => 1,
         }
     }
 
@@ -181,8 +280,13 @@ impl Parametros {
             | Parametros::Tornillos { margen, .. }
             | Parametros::Minifix { margen, .. }
             | Parametros::TornilloOculto { margen, .. }
-            | Parametros::Sistema32 { margen, .. } => *margen,
-            Parametros::Ranura { .. } | Parametros::Rebaje { .. } => 0.0,
+            | Parametros::Sistema32 { margen, .. }
+            | Parametros::Bisagras { margen, .. } => *margen,
+            Parametros::Ranura { .. }
+            | Parametros::Rebaje { .. }
+            | Parametros::Correderas { .. }
+            | Parametros::CajaEspiga { .. }
+            | Parametros::MediaMadera { .. } => 0.0,
         }
     }
 
@@ -283,6 +387,51 @@ impl Parametros {
                     && positivo(largo_soporte)
                     && (hilera == 0 || positivo(paso))
             }
+            Parametros::Bisagras {
+                cantidad,
+                margen,
+                distancia_c,
+                diametro_cazoleta,
+                profundidad_cazoleta,
+                diametro_base,
+                profundidad_base,
+                retiro_base,
+                separacion_base,
+                ..
+            } => {
+                cantidad > 0
+                    && no_negativo(margen)
+                    && no_negativo(distancia_c)
+                    && positivo(diametro_cazoleta)
+                    && positivo(profundidad_cazoleta)
+                    && positivo(diametro_base)
+                    && positivo(profundidad_base)
+                    && no_negativo(retiro_base)
+                    && no_negativo(separacion_base)
+            }
+            Parametros::Correderas {
+                largo,
+                alto,
+                retroceso,
+                diametro,
+                profundidad,
+                retiro_primer,
+                paso,
+            } => {
+                positivo(largo)
+                    && positivo(alto)
+                    && no_negativo(retroceso)
+                    && positivo(diametro)
+                    && positivo(profundidad)
+                    && no_negativo(retiro_primer)
+                    && positivo(paso)
+            }
+            Parametros::CajaEspiga {
+                espesor_espiga,
+                holgura_fondo,
+                ..
+            } => positivo(espesor_espiga) && no_negativo(holgura_fondo),
+            Parametros::MediaMadera { fraccion, .. } => positivo(fraccion) && fraccion < 1.0,
         }
     }
 }
@@ -430,6 +579,23 @@ pub enum TipoHerraje {
     Excentrica {
         diametro: f64,
         alto: f64,
+    },
+    /// La cazoleta de una bisagra: un disco de `alto` mm. El brazo va de `inicio` hasta
+    /// `brazo` (en el modelo), donde está la base.
+    Cazoleta {
+        diametro: f64,
+        alto: f64,
+        brazo: DVec3,
+    },
+    /// Una corredera: una caja de `largo` (a lo largo de `eje`) por `alto` (hacia
+    /// `arriba`) por `espesor` (hacia `costado`, del lateral al cajón). `inicio` es la
+    /// esquina de adelante, abajo, contra el lateral.
+    Corredera {
+        largo: f64,
+        alto: f64,
+        espesor: f64,
+        arriba: DVec3,
+        costado: DVec3,
     },
 }
 

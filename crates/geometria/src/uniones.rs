@@ -3,10 +3,11 @@
 //! el modelo).
 
 use glam::DVec3;
-use nucleo::union::{Herraje, Operacion, Parametros, TipoHerraje};
+use nucleo::herrajes::{PiezasDeLaUnion, TipoMaterial};
+use nucleo::union::{FormaMediaMadera, Herraje, Operacion, Parametros, TipoHerraje};
 use nucleo::{IdPieza, Pieza, Proyecto, Union};
 
-use crate::contacto::{Contacto, TipoContacto, contacto};
+use crate::contacto::{Contacto, TipoContacto, contactos};
 
 /// Cómo quedó una unión con las piezas como están ahora.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,6 +89,43 @@ pub fn admite(parametros: &Parametros, tipo: TipoContacto) -> bool {
         Parametros::Sistema32 { .. } => tipo == TipoContacto::ATopeT,
         Parametros::Ranura { .. } => tipo == TipoContacto::Encastrada,
         Parametros::Rebaje { .. } => tipo == TipoContacto::EncastradaAlBorde,
+        Parametros::Bisagras { .. } => {
+            matches!(tipo, TipoContacto::ATopeL | TipoContacto::ConLuz)
+        }
+        Parametros::Correderas { .. } => tipo == TipoContacto::ConLuz,
+        Parametros::CajaEspiga { pasante: false, .. } => tipo.es_encastre(),
+        Parametros::CajaEspiga { pasante: true, .. } => tipo == TipoContacto::Pasante,
+        Parametros::MediaMadera { forma, .. } => {
+            tipo == match forma {
+                FormaMediaMadera::Esquina => TipoContacto::CruzadaEsquina,
+                FormaMediaMadera::T => TipoContacto::CruzadaT,
+                FormaMediaMadera::Cruz => TipoContacto::CruzadaCruz,
+            }
+        }
+    }
+}
+
+/// Cuál de las lecturas de cómo se tocan dos piezas usa una unión.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ContactoPara {
+    /// La primera lectura que la unión admite.
+    Sirve(Contacto),
+    /// Ninguna sirve: la primera lectura, para decir cómo se tocan.
+    NoSirve(Contacto),
+    /// No se tocan.
+    Ninguno,
+}
+
+/// El contacto que usa una unión: la primera lectura de cómo se tocan las piezas que la
+/// unión admite.
+pub fn contacto_para(parametros: &Parametros, a: &Pieza, b: &Pieza) -> ContactoPara {
+    let lista = contactos(a, b);
+    if let Some(c) = lista.iter().find(|c| admite(parametros, c.tipo)) {
+        return ContactoPara::Sirve(c.clone());
+    }
+    match lista.into_iter().next() {
+        Some(c) => ContactoPara::NoSirve(c),
+        None => ContactoPara::Ninguno,
     }
 }
 
@@ -104,22 +142,46 @@ pub fn calcular_en(union: &Union, proyecto: &Proyecto) -> Resultado {
 
 /// Calcula una unión entre dos piezas.
 pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
-    let Some(c) = contacto(a, b) else {
-        return Resultado::sin_cortes(Estado::Suelta, None);
+    let c = match contacto_para(&union.parametros, a, b) {
+        ContactoPara::Sirve(c) if matches!(union.parametros, Parametros::Bisagras { .. }) => {
+            let base = if c.base == a.id { a } else { b };
+            a_lo_alto_de_la_puerta(c, base)
+        }
+        ContactoPara::Sirve(c) => c,
+        ContactoPara::Ninguno => return Resultado::sin_cortes(Estado::Suelta, None),
+        ContactoPara::NoSirve(c) => {
+            return Resultado::sin_cortes(Estado::NoCompatible(c.tipo), Some(c));
+        }
     };
-    if !admite(&union.parametros, c.tipo) {
-        return Resultado::sin_cortes(Estado::NoCompatible(c.tipo), Some(c));
-    }
     let (base, entrante) = if c.base == a.id { (a, b) } else { (b, a) };
     let mut r = Resultado::sin_cortes(Estado::Bien, None);
-    if let Parametros::Ranura { holgura } | Parametros::Rebaje { holgura } = union.parametros {
-        r.operaciones.push(canaleta(base, &c, holgura));
+    match union.parametros {
+        Parametros::Ranura { holgura } | Parametros::Rebaje { holgura } => {
+            r.operaciones.push(canaleta(base, &c, holgura));
+        }
+        Parametros::Correderas { .. } => correderas(&mut r, union, &c, base, entrante),
+        Parametros::CajaEspiga {
+            espesor_espiga,
+            holgura_fondo,
+            ..
+        } => caja_espiga(&mut r, &c, base, entrante, espesor_espiga, holgura_fondo),
+        Parametros::MediaMadera {
+            fraccion, invertir, ..
+        } => media_madera(&mut r, &c, base, entrante, fraccion, invertir),
+        _ => {}
+    }
+    if !union.parametros.tiene_elementos() {
         r.contacto = Some(c);
         return r;
     }
     // Los elementos van por el medio del ancho del contacto (del espesor de la entrante).
     let (a_lo_largo, fuera) = posiciones_de(union, c.largo);
     r.fuera = fuera;
+    if matches!(union.parametros, Parametros::Bisagras { .. }) {
+        bisagras(&mut r, union, &c, base, entrante, &a_lo_largo);
+        r.contacto = Some(c);
+        return r;
+    }
     let puntos: Vec<DVec3> = a_lo_largo
         .into_iter()
         .map(|t| c.punto(t, c.ancho / 2.0))
@@ -319,10 +381,277 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
                 });
             }
         }
-        Parametros::Ranura { .. } | Parametros::Rebaje { .. } => {}
+        Parametros::Ranura { .. }
+        | Parametros::Rebaje { .. }
+        | Parametros::Bisagras { .. }
+        | Parametros::Correderas { .. }
+        | Parametros::CajaEspiga { .. }
+        | Parametros::MediaMadera { .. } => {}
     }
     r.contacto = Some(c);
     r
+}
+
+/// En una puerta superpuesta (a tope en L, la base es la puerta), el contacto con el
+/// lateral se estira a todo el alto de la puerta: las bisagras se miden desde sus puntas,
+/// aunque la puerta siga más allá del lateral (por ejemplo, tapando el canto del techo).
+fn a_lo_alto_de_la_puerta(mut c: Contacto, base: &Pieza) -> Contacto {
+    if c.tipo == TipoContacto::ATopeL {
+        let (desde, hasta) = rango(base, c.u);
+        c.origen += c.u * (desde - c.origen.dot(c.u));
+        c.largo = hasta - desde;
+    }
+    c
+}
+
+/// Desde dónde hasta dónde llega una pieza en la dirección `d` (unitaria).
+pub fn rango(pieza: &Pieza, d: DVec3) -> (f64, f64) {
+    pieza
+        .esquinas()
+        .iter()
+        .map(|p| p.dot(d))
+        .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+}
+
+/// Bisagras de cazoleta. Dos casos:
+/// - puerta superpuesta (a tope en L): la base del contacto es la puerta y la entrante
+///   el lateral; la puerta cubre `c.ancho` del canto del lateral;
+/// - puerta interior (con luz): la base es el lateral y la entrante la puerta, con su
+///   canto a `c.luz` del lateral.
+///
+/// En los dos, con `adentro` (del canto de la puerta hacia su centro) y `atras` (del
+/// frente hacia el fondo del mueble):
+/// - la cazoleta, en la cara de atrás de la puerta, con el centro a C + Ø/2 del canto;
+/// - los dos agujeros de la base en la cara de adentro del lateral, a `retiro_base` de su
+///   frente y a `separacion_base / 2` arriba y abajo de la cazoleta.
+fn bisagras(
+    r: &mut Resultado,
+    union: &Union,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    a_lo_largo: &[f64],
+) {
+    let Parametros::Bisagras {
+        distancia_c,
+        diametro_cazoleta,
+        profundidad_cazoleta,
+        diametro_base,
+        profundidad_base,
+        retiro_base,
+        separacion_base,
+        ..
+    } = union.parametros
+    else {
+        return;
+    };
+    let (puerta, lateral, adentro, atras) = if c.tipo == TipoContacto::ConLuz {
+        (entrante, base, c.normal, lado_de_la_cara(base, c, false))
+    } else {
+        // El canto de la puerta es el borde de la franja de contacto que coincide con el
+        // borde de la puerta.
+        let o = c.origen.dot(c.v);
+        let (dmin, dmax) = rango(base, c.v);
+        let adentro = if (dmin - o).abs() <= (dmax - o - c.ancho).abs() {
+            c.v
+        } else {
+            -c.v
+        };
+        (base, entrante, adentro, c.normal)
+    };
+    let a_cazoleta = rango(puerta, adentro).0 + distancia_c + diametro_cazoleta / 2.0;
+    let b_cazoleta = rango(puerta, atras).1;
+    let a_base = rango(lateral, adentro).1;
+    let b_base = rango(lateral, atras).0 + retiro_base;
+    let punto = |s: f64, a: f64, b: f64| c.u * s + adentro * a + atras * b;
+    for &t in a_lo_largo {
+        let s = c.origen.dot(c.u) + t;
+        let cazoleta = punto(s, a_cazoleta, b_cazoleta);
+        r.operaciones.push(agujero(
+            puerta,
+            cazoleta,
+            -atras,
+            diametro_cazoleta,
+            profundidad_cazoleta,
+        ));
+        for signo in [-1.0, 1.0] {
+            let p = punto(s + signo * separacion_base / 2.0, a_base, b_base);
+            r.operaciones.push(agujero(
+                lateral,
+                p,
+                -adentro,
+                diametro_base,
+                profundidad_base,
+            ));
+        }
+        r.herrajes.push(Herraje {
+            union: union.id,
+            tipo: TipoHerraje::Cazoleta {
+                diametro: diametro_cazoleta,
+                alto: profundidad_cazoleta,
+                brazo: punto(s, a_base, b_base),
+            },
+            inicio: cazoleta,
+            eje: -atras,
+        });
+    }
+}
+
+/// Una corredera entre el lateral (la base del contacto con luz) y el costado del cajón:
+/// - a lo largo de la dirección horizontal del contacto, arrancando `retroceso` detrás
+///   del frente del costado. El frente del mueble mira a −Y (es lo que muestra la vista
+///   Frontal); si el cajón corre en X, el frente es la punta del costado más cerca del
+///   borde del lateral;
+/// - a la altura del medio del costado (criterio del proyecto);
+/// - los agujeros en el lateral, en la línea del medio de la corredera, a
+///   `retiro_primer` del frente del lateral y después cada `paso`, mientras caigan
+///   dentro de la corredera.
+fn correderas(r: &mut Resultado, union: &Union, c: &Contacto, lateral: &Pieza, costado: &Pieza) {
+    let Parametros::Correderas {
+        largo,
+        alto,
+        retroceso,
+        diametro,
+        profundidad,
+        retiro_primer,
+        paso,
+    } = union.parametros
+    else {
+        return;
+    };
+    let (largo_dir, mut arriba) = if c.u.z.abs() <= c.v.z.abs() {
+        (c.u, c.v)
+    } else {
+        (c.v, c.u)
+    };
+    if arriba.z < 0.0 {
+        arriba = -arriba;
+    }
+    let (lmin, lmax) = rango(lateral, largo_dir);
+    let (dmin, dmax) = rango(costado, largo_dir);
+    let atras = if largo_dir.y.abs() > 0.5 {
+        largo_dir * largo_dir.y.signum()
+    } else if dmin - lmin <= lmax - dmax {
+        largo_dir
+    } else {
+        -largo_dir
+    };
+    let frente_costado = rango(costado, atras).0;
+    let frente_lateral = rango(lateral, atras).0;
+    let (hmin, hmax) = rango(costado, arriba);
+    let medio = (hmin + hmax) / 2.0;
+    let n = c.normal;
+    let cara = c.origen.dot(n);
+    let punto = |a: f64, b: f64| n * cara + arriba * a + atras * b;
+    let inicio = frente_costado + retroceso;
+    let fin = inicio + largo;
+    let mut b = frente_lateral + retiro_primer;
+    while paso > 0.0 && b <= fin + 1e-9 {
+        if b >= inicio - 1e-9 {
+            r.operaciones
+                .push(agujero(lateral, punto(medio, b), -n, diametro, profundidad));
+        }
+        b += paso;
+    }
+    r.herrajes.push(Herraje {
+        union: union.id,
+        tipo: TipoHerraje::Corredera {
+            largo,
+            alto,
+            espesor: c.luz,
+            arriba,
+            costado: n,
+        },
+        inicio: punto(medio - alto / 2.0, inicio),
+        eje: atras,
+    });
+}
+
+/// Caja y espiga: la parte de la entrante metida en la base es la espiga, adelgazada a
+/// `espesor` y centrada en su espesor. A la entrante se le sacan los dos costados (las
+/// «mejillas») hasta la punta; a la base, la caja, `holgura_fondo` más honda que la
+/// espiga.
+fn caja_espiga(
+    r: &mut Resultado,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    espesor: f64,
+    holgura_fondo: f64,
+) {
+    let e = espesor.clamp(0.0, c.ancho);
+    let mejilla = (c.ancho - e) / 2.0;
+    let (u, v, hacia) = (c.u * c.largo, c.v, -c.normal);
+    r.operaciones.extend(caja_en_pieza(
+        base,
+        c.origen + v * mejilla,
+        [u, v * e, hacia * (c.profundidad + holgura_fondo)],
+    ));
+    // Hasta la punta de la entrante (en la pasante puede sobresalir de la base).
+    let punta = rango(entrante, hacia).1 - c.origen.dot(hacia);
+    if mejilla > 1e-6 {
+        for desde in [0.0, mejilla + e] {
+            r.operaciones.extend(caja_en_pieza(
+                entrante,
+                c.origen + v * desde,
+                [u, v * mejilla, hacia * punta],
+            ));
+        }
+    }
+}
+
+/// Media madera: el cruce se parte en el espesor. A la base se le saca la parte de
+/// arriba (`fraccion` del espesor, del lado de la normal) y a la otra el resto; con
+/// `invertir`, al revés.
+fn media_madera(
+    r: &mut Resultado,
+    c: &Contacto,
+    base: &Pieza,
+    entrante: &Pieza,
+    fraccion: f64,
+    invertir: bool,
+) {
+    let h = c.profundidad;
+    let f = fraccion.clamp(0.0, 1.0) * h;
+    let (de_base, de_entrante) = if invertir {
+        ((h - f, h), (0.0, h - f))
+    } else {
+        ((0.0, f), (f, h))
+    };
+    for (pieza, (d0, d1)) in [(base, de_base), (entrante, de_entrante)] {
+        r.operaciones.extend(caja_en_pieza(
+            pieza,
+            c.origen - c.normal * d0,
+            [c.u * c.largo, c.v * c.ancho, -c.normal * (d1 - d0)],
+        ));
+    }
+}
+
+/// Una caja (en el modelo: una esquina y sus tres aristas) como operación de `pieza`,
+/// recortada a la pieza. `None` si no la toca.
+fn caja_en_pieza(
+    pieza: &Pieza,
+    esquina: DVec3,
+    aristas: [DVec3; 3],
+) -> Option<(IdPieza, Operacion)> {
+    let (mut min, mut max) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
+    for i in 0..8 {
+        let mut p = esquina;
+        for (k, a) in aristas.iter().enumerate() {
+            if i & (1 << k) != 0 {
+                p += *a;
+            }
+        }
+        let local = pieza.transformacion.invertir(p);
+        min = min.min(local);
+        max = max.max(local);
+    }
+    let m = pieza.medidas.como_vector();
+    let (min, max) = (min.max(DVec3::ZERO), max.min(m));
+    if (max - min).min_element() <= 1e-6 {
+        return None;
+    }
+    Some((pieza.id, Operacion::Caja { min, max }))
 }
 
 /// Hacia qué cara de la entrante va un herraje que se pone de un lado (la excéntrica del
@@ -400,10 +729,61 @@ fn direccion_local(pieza: &Pieza, eje: DVec3) -> DVec3 {
 }
 
 /// Lo que mide la pieza en la dirección `d` (unitaria).
-fn espesor_segun(pieza: &Pieza, d: DVec3) -> f64 {
+pub fn espesor_segun(pieza: &Pieza, d: DVec3) -> f64 {
     let local = direccion_local(pieza, d).abs();
     let m = pieza.medidas.como_vector();
     local.dot(m)
+}
+
+/// Lo que hace falta saber de las dos piezas para proponer las medidas de una unión
+/// (`DatosHerrajes::propuesta`). `material` da el tipo de material de cada pieza.
+pub fn piezas_de_la_union(
+    c: &Contacto,
+    base: &Pieza,
+    material_base: TipoMaterial,
+    material_entrante: TipoMaterial,
+) -> PiezasDeLaUnion {
+    PiezasDeLaUnion {
+        espesor_base: base.medidas.espesor,
+        // El contacto a tope tiene de ancho el espesor de la pieza que apoya el canto.
+        espesor_entrante: c.ancho,
+        material_base,
+        material_entrante,
+        largo_contacto: if c.tipo == TipoContacto::ATopeL {
+            // El alto de la puerta, aunque siga más allá del lateral.
+            let (desde, hasta) = rango(base, c.u);
+            hasta - desde
+        } else {
+            largo_util(c)
+        },
+        cubre: match c.tipo {
+            TipoContacto::ATopeL => c.ancho,
+            TipoContacto::ConLuz => -c.luz,
+            _ => 0.0,
+        },
+    }
+}
+
+/// El largo que importa del contacto: el alto de la puerta para las bisagras (el lado
+/// largo) y, en un contacto con luz, el lado horizontal (lo que mide el costado del cajón
+/// de adelante hacia atrás).
+pub fn largo_util(c: &Contacto) -> f64 {
+    if c.tipo == TipoContacto::ConLuz && c.u.z.abs() > c.v.z.abs() {
+        c.ancho
+    } else {
+        c.largo
+    }
+}
+
+/// La puerta de una unión con bisagras y su ancho (del canto de las bisagras al otro).
+pub fn ancho_de_la_puerta(c: &Contacto, base: &Pieza, entrante: &Pieza) -> f64 {
+    let (puerta, d) = if c.tipo == TipoContacto::ConLuz {
+        (entrante, c.normal)
+    } else {
+        (base, c.v)
+    };
+    let (a, b) = rango(puerta, d);
+    b - a
 }
 
 /// Todas las operaciones de una pieza, de todas sus uniones que están bien.
@@ -492,6 +872,253 @@ mod tests {
 
     fn cerca(a: DVec3, b: DVec3) -> bool {
         (a - b).length() < 1e-6
+    }
+
+    /// Las cajas que la unión le saca a la pieza, en el modelo (mínimo y máximo).
+    fn cajas_en_modelo(r: &Resultado, pieza: &Pieza) -> Vec<(DVec3, DVec3)> {
+        r.operaciones
+            .iter()
+            .filter(|(id, _)| *id == pieza.id)
+            .filter_map(|(_, op)| match op {
+                Operacion::Caja { min, max } => {
+                    let (a, b) = (
+                        pieza.transformacion.aplicar(*min),
+                        pieza.transformacion.aplicar(*max),
+                    );
+                    Some((a.min(b), a.max(b)))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Una sola caja, de `min` a `max`.
+    fn caja_igual(cajas: &[(DVec3, DVec3)], min: DVec3, max: DVec3) -> bool {
+        matches!(cajas, [(a, b)] if cerca(*a, min) && cerca(*b, max))
+    }
+
+    fn bisagras(distancia_c: f64) -> Parametros {
+        Parametros::Bisagras {
+            cantidad: 2,
+            margen: 100.0,
+            codo: 0,
+            distancia_c,
+            diametro_cazoleta: 35.0,
+            profundidad_cazoleta: 13.0,
+            diametro_base: 5.0,
+            profundidad_base: 8.0,
+            retiro_base: 37.0,
+            separacion_base: 32.0,
+        }
+    }
+
+    /// Ordena por altura (z) y después por y.
+    fn por_altura(mut v: Vec<(DVec3, DVec3, f64, f64)>) -> Vec<(DVec3, DVec3, f64, f64)> {
+        v.sort_by(|a, b| {
+            (a.0.z, a.0.y)
+                .partial_cmp(&(b.0.z, b.0.y))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        v
+    }
+
+    #[test]
+    fn bisagras_de_puerta_superpuesta_resueltas_a_mano() {
+        // Puerta de 450 × 18 × 700 delante del lateral (y de −18 a 0), que le cubre los
+        // 18 mm del canto (x de 0 a 18 y sigue hasta 450). Codo 0, C = 7.
+        // - Cazoletas: en la cara de atrás de la puerta (y = 0), a 7 + 17,5 = 24,5 del
+        //   canto (x = 24,5), a 100 de las puntas (z = 100 y 600), hacia −Y, Ø 35 × 13.
+        // - Base: en la cara de adentro del lateral (x = 18), a 37 del frente (y = 37),
+        //   a ±16 de cada cazoleta (z = 84, 116, 584, 616), hacia −X, Ø 5 × 8.
+        let puerta = caja(2, [0.0, -18.0, 0.0], [450.0, 18.0, 700.0]);
+        let r = calcular(&union(bisagras(7.0)), &lateral(), &puerta);
+        assert_eq!(r.estado, Estado::Bien);
+        let cazoletas = por_altura(agujeros_en_modelo(&r, &puerta));
+        assert_eq!(cazoletas.len(), 2);
+        for (h, z) in cazoletas.iter().zip([100.0, 600.0]) {
+            assert!(cerca(h.0, DVec3::new(24.5, 0.0, z)), "{h:?}");
+            assert!(cerca(h.1, -DVec3::Y) && (h.2, h.3) == (35.0, 13.0));
+        }
+        let base = por_altura(agujeros_en_modelo(&r, &lateral()));
+        assert_eq!(base.len(), 4);
+        for (h, z) in base.iter().zip([84.0, 116.0, 584.0, 616.0]) {
+            assert!(cerca(h.0, DVec3::new(18.0, 37.0, z)), "{h:?}");
+            assert!(cerca(h.1, -DVec3::X) && (h.2, h.3) == (5.0, 8.0));
+        }
+        // El brazo va de la cazoleta a la base.
+        assert!(matches!(
+            r.herrajes[0].tipo,
+            TipoHerraje::Cazoleta { brazo, .. } if cerca(brazo, DVec3::new(18.0, 37.0, 100.0))
+                || cerca(brazo, DVec3::new(18.0, 37.0, 600.0))
+        ));
+    }
+
+    #[test]
+    fn bisagras_desde_las_puntas_de_la_puerta() {
+        // La puerta tapa también el canto del techo: mide 718 y el lateral 700. Las
+        // bisagras van a 100 de las puntas de la puerta (z = 100 y 618), no del lateral.
+        let puerta = caja(2, [0.0, -18.0, 0.0], [450.0, 18.0, 718.0]);
+        let r = calcular(&union(bisagras(7.0)), &lateral(), &puerta);
+        let cazoletas = por_altura(agujeros_en_modelo(&r, &puerta));
+        let alturas: Vec<f64> = cazoletas.iter().map(|h| h.0.z).collect();
+        assert!(
+            (alturas[0] - 100.0).abs() < 1e-6 && (alturas[1] - 618.0).abs() < 1e-6,
+            "{alturas:?}"
+        );
+    }
+
+    #[test]
+    fn bisagras_de_puerta_interior_resueltas_a_mano() {
+        // Puerta de 400 × 18 × 700 entre los laterales, al ras del frente (y de 0 a 18),
+        // con su canto a 2 mm del lateral (x = 20). Codo 18, C = −2 + 7 = 5.
+        // - Cazoletas: en la cara de atrás (y = 18), a 20 + 5 + 17,5 = 42,5, hacia −Y.
+        // - Base: en la cara de adentro del lateral (x = 18), a 37 del frente.
+        let puerta = caja(2, [20.0, 0.0, 0.0], [400.0, 18.0, 700.0]);
+        let r = calcular(&union(bisagras(5.0)), &lateral(), &puerta);
+        assert_eq!(r.estado, Estado::Bien);
+        assert_eq!(
+            r.contacto.as_ref().map(|c| c.tipo),
+            Some(TipoContacto::ConLuz)
+        );
+        let cazoletas = por_altura(agujeros_en_modelo(&r, &puerta));
+        assert!(
+            cerca(cazoletas[0].0, DVec3::new(42.5, 18.0, 100.0)),
+            "{cazoletas:?}"
+        );
+        assert!(cerca(cazoletas[0].1, -DVec3::Y));
+        let base = por_altura(agujeros_en_modelo(&r, &lateral()));
+        assert!(cerca(base[0].0, DVec3::new(18.0, 37.0, 84.0)), "{base:?}");
+        assert!(cerca(base[0].1, -DVec3::X));
+    }
+
+    #[test]
+    fn corredera_de_un_cajon_resuelta_a_mano() {
+        // Costado de 380 × 12 × 150 desde el frente (y = 0), con 12,7 de luz (x = 30,7) y
+        // de z = 100 a 250. Corredera de 350, alta 45,7, 3,2 detrás del frente:
+        // - va de y = 3,2 a 353,2, centrada en z = 175 (de 152,15 a 197,85);
+        // - agujeros en el lateral (x = 18, hacia −X) a 37 del frente y cada 32 mientras
+        //   caigan en la corredera: 37, 69, …, 325 (357 ya no): 10 agujeros a z = 175.
+        let costado = caja(2, [30.7, 0.0, 100.0], [12.0, 380.0, 150.0]);
+        let u = union(Parametros::Correderas {
+            largo: 350.0,
+            alto: 45.7,
+            retroceso: 3.2,
+            diametro: 5.0,
+            profundidad: 8.0,
+            retiro_primer: 37.0,
+            paso: 32.0,
+        });
+        let r = calcular(&u, &lateral(), &costado);
+        assert_eq!(r.estado, Estado::Bien);
+        let agujeros = por_altura(agujeros_en_modelo(&r, &lateral()));
+        assert_eq!(agujeros.len(), 10);
+        for (k, h) in agujeros.iter().enumerate() {
+            let y = 37.0 + 32.0 * k as f64;
+            assert!(cerca(h.0, DVec3::new(18.0, y, 175.0)), "{h:?}");
+            assert!(cerca(h.1, -DVec3::X) && (h.2, h.3) == (5.0, 8.0));
+        }
+        assert!(agujeros_en_modelo(&r, &costado).is_empty());
+        let Herraje {
+            inicio, eje, tipo, ..
+        } = &r.herrajes[0];
+        assert!(
+            cerca(*inicio, DVec3::new(18.0, 3.2, 175.0 - 45.7 / 2.0)),
+            "{inicio}"
+        );
+        assert!(cerca(*eje, DVec3::Y));
+        assert!(
+            matches!(tipo, TipoHerraje::Corredera { espesor, .. } if (espesor - 12.7).abs() < 1e-9)
+        );
+    }
+
+    #[test]
+    fn caja_y_espiga_ciega_resuelta_a_mano() {
+        // Montante de 22 × 45 × 700; travesaño de 22 × 70 que entra 30 mm por el canto de
+        // y = 0 (z de 300 a 370). Espiga de 7,5, centrada: mejillas de (22 − 7,5) / 2 =
+        // 7,25.
+        // - Caja en el montante: x de 7,25 a 14,75, y de 0 a 30 + 1,6 = 31,6.
+        // - Mejillas del travesaño: x de 0 a 7,25 y de 14,75 a 22, y de 0 a 30.
+        let montante = caja(1, [0.0, 0.0, 0.0], [22.0, 45.0, 700.0]);
+        let travesano = caja(2, [0.0, -400.0, 300.0], [22.0, 430.0, 70.0]);
+        let u = union(Parametros::CajaEspiga {
+            pasante: false,
+            espesor_espiga: 7.5,
+            holgura_fondo: 1.6,
+        });
+        let r = calcular(&u, &montante, &travesano);
+        assert_eq!(r.estado, Estado::Bien);
+        let caja_m = cajas_en_modelo(&r, &montante);
+        assert_eq!(caja_m.len(), 1);
+        assert!(
+            cerca(caja_m[0].0, DVec3::new(7.25, 0.0, 300.0)),
+            "{caja_m:?}"
+        );
+        assert!(
+            cerca(caja_m[0].1, DVec3::new(14.75, 31.6, 370.0)),
+            "{caja_m:?}"
+        );
+        let mut mejillas = cajas_en_modelo(&r, &travesano);
+        mejillas.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
+        assert_eq!(mejillas.len(), 2);
+        assert!(cerca(mejillas[0].0, DVec3::new(0.0, 0.0, 300.0)));
+        assert!(cerca(mejillas[0].1, DVec3::new(7.25, 30.0, 370.0)));
+        assert!(cerca(mejillas[1].0, DVec3::new(14.75, 0.0, 300.0)));
+        assert!(cerca(mejillas[1].1, DVec3::new(22.0, 30.0, 370.0)));
+        // La pasante no admite una espiga que no atraviesa.
+        let pasante = union(Parametros::CajaEspiga {
+            pasante: true,
+            espesor_espiga: 7.5,
+            holgura_fondo: 0.0,
+        });
+        assert!(matches!(
+            calcular(&pasante, &montante, &travesano).estado,
+            Estado::NoCompatible(_)
+        ));
+    }
+
+    #[test]
+    fn media_madera_en_t_resuelta_a_mano() {
+        // Listón de 600 × 45 × 22 en X y otro de 45 × 600 × 22 que termina en él (x de
+        // 300 a 345). Cruce de 45 × 45 × 22, partido a la mitad: al que sigue (la base)
+        // se le saca la mitad de arriba (z de 11 a 22) y al otro la de abajo (0 a 11).
+        let a = caja(1, [0.0, 0.0, 0.0], [600.0, 45.0, 22.0]);
+        let b = caja(2, [300.0, 0.0, 0.0], [45.0, 600.0, 22.0]);
+        let mut u = union(Parametros::MediaMadera {
+            forma: FormaMediaMadera::T,
+            fraccion: 0.5,
+            invertir: false,
+        });
+        let r = calcular(&u, &b, &a);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(caja_igual(
+            &cajas_en_modelo(&r, &a),
+            DVec3::new(300.0, 0.0, 11.0),
+            DVec3::new(345.0, 45.0, 22.0)
+        ));
+        assert!(caja_igual(
+            &cajas_en_modelo(&r, &b),
+            DVec3::new(300.0, 0.0, 0.0),
+            DVec3::new(345.0, 45.0, 11.0)
+        ));
+        // Invertida, al revés.
+        u.parametros = Parametros::MediaMadera {
+            forma: FormaMediaMadera::T,
+            fraccion: 0.5,
+            invertir: true,
+        };
+        let r = calcular(&u, &a, &b);
+        assert!(caja_igual(
+            &cajas_en_modelo(&r, &a),
+            DVec3::new(300.0, 0.0, 0.0),
+            DVec3::new(345.0, 45.0, 11.0)
+        ));
+        // La misma geometría, pedida como espiga pasante, también sirve.
+        let pasante = union(Parametros::CajaEspiga {
+            pasante: true,
+            espesor_espiga: 7.5,
+            holgura_fondo: 0.0,
+        });
+        assert_eq!(calcular(&pasante, &a, &b).estado, Estado::Bien);
     }
 
     #[test]

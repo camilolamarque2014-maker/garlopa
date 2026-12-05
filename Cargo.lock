@@ -1418,6 +1418,7 @@ name = "geometria"
 version = "0.0.1"
 dependencies = [
  "glam",
+ "log",
  "manifold3d",
  "nucleo",
 ]

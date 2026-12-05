@@ -14,11 +14,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Cuadros que se esperan antes de capturar, para que la interfaz termine de acomodarse.
+/// `GARLOPA_CAPTURA_CUADROS` cambia la espera (por ejemplo, para medir con todo cortado).
 const CUADROS_DE_ESPERA: u32 = 10;
 
 pub struct Captura {
     ruta: PathBuf,
     cuadros: u32,
+    espera: u32,
     pedida: bool,
     terminada: Arc<AtomicBool>,
 }
@@ -29,6 +31,10 @@ impl Captura {
         Some(Self {
             ruta: PathBuf::from(ruta),
             cuadros: 0,
+            espera: std::env::var("GARLOPA_CAPTURA_CUADROS")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(CUADROS_DE_ESPERA),
             pedida: false,
             terminada: Arc::new(AtomicBool::new(false)),
         })
@@ -41,7 +47,7 @@ impl Captura {
             return;
         }
         self.cuadros += 1;
-        if !self.pedida && self.cuadros >= CUADROS_DE_ESPERA {
+        if !self.pedida && self.cuadros >= self.espera {
             self.pedida = true;
             let ruta = self.ruta.clone();
             let terminada = Arc::clone(&self.terminada);

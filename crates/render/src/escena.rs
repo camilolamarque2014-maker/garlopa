@@ -29,6 +29,11 @@ pub struct VerticeLinea {
 pub struct Escena {
     pub caras: Vec<VerticeCara>,
     pub aristas: Vec<VerticeLinea>,
+    /// Triángulos de los herrajes (tarugos, tornillos…). Van aparte porque en rayos X se
+    /// dibujan opacos mientras las piezas se vuelven transparentes.
+    pub herrajes: Vec<VerticeCara>,
+    /// Rayos X: las caras de las piezas se dibujan transparentes y sin tapar lo de atrás.
+    pub rayos_x: bool,
     /// Caja que envuelve la escena (mínimo, máximo), para "zoom a todo".
     pub caja: Option<(Vec3, Vec3)>,
 }
@@ -111,6 +116,20 @@ impl Escena {
         }
     }
 
+    /// Agrega un triángulo de pieza con normal plana. Los vértices van en sentido
+    /// antihorario visto desde afuera. Los triángulos degenerados se descartan.
+    pub fn agregar_triangulo(&mut self, vertices: [Vec3; 3], color: Color) {
+        if empujar_triangulo(&mut self.caras, vertices, color) {
+            let [a, b, c] = vertices;
+            self.ampliar_caja(a.min(b).min(c), a.max(b).max(c));
+        }
+    }
+
+    /// Como [`Self::agregar_triangulo`], pero para un herraje.
+    pub fn agregar_triangulo_herraje(&mut self, vertices: [Vec3; 3], color: Color) {
+        empujar_triangulo(&mut self.herrajes, vertices, color);
+    }
+
     pub fn agregar_linea(&mut self, a: Vec3, b: Vec3, color: Color) {
         for v in [a, b] {
             self.aristas.push(VerticeLinea {
@@ -129,7 +148,7 @@ impl Escena {
     }
 
     pub fn esta_vacia(&self) -> bool {
-        self.caras.is_empty() && self.aristas.is_empty()
+        self.caras.is_empty() && self.aristas.is_empty() && self.herrajes.is_empty()
     }
 
     /// Cubo de prueba apoyado en el piso, con una esquina en el origen.
@@ -138,6 +157,23 @@ impl Escena {
         e.agregar_caja(Vec3::ZERO, Vec3::splat(lado), color_cara, color_arista);
         e
     }
+}
+
+/// Agrega un triángulo con su normal geométrica. Devuelve `false` si era degenerado.
+fn empujar_triangulo(destino: &mut Vec<VerticeCara>, v: [Vec3; 3], color: Color) -> bool {
+    let normal = (v[1] - v[0]).cross(v[2] - v[0]);
+    if normal.length_squared() <= f32::EPSILON * f32::EPSILON {
+        return false;
+    }
+    let normal = normal.normalize().to_array();
+    for p in v {
+        destino.push(VerticeCara {
+            posicion: p.to_array(),
+            normal,
+            color,
+        });
+    }
+    true
 }
 
 /// Colores del entorno del visor (salen de la paleta del tema).
@@ -238,6 +274,19 @@ mod tests {
             let normal_geometrica = (b - a).cross(c - a).normalize();
             assert!(normal_geometrica.dot(Vec3::from(t[0].normal)) > 0.99);
         }
+    }
+
+    #[test]
+    fn un_triangulo_lleva_su_normal_y_los_degenerados_no_entran() {
+        let mut e = Escena::default();
+        e.agregar_triangulo([Vec3::ZERO, Vec3::X, Vec3::Y], BLANCO);
+        assert_eq!(e.caras.len(), 3);
+        assert_eq!(e.caras[0].normal, [0.0, 0.0, 1.0]);
+        assert_eq!(e.caja, Some((Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0))));
+        e.agregar_triangulo([Vec3::ZERO, Vec3::X, Vec3::X * 2.0], BLANCO);
+        assert_eq!(e.caras.len(), 3);
+        e.agregar_triangulo_herraje([Vec3::ZERO, Vec3::Y, Vec3::Z], NEGRO);
+        assert_eq!(e.herrajes[0].normal, [1.0, 0.0, 0.0]);
     }
 
     #[test]

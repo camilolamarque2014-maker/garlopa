@@ -20,7 +20,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Versión del esquema que escribe esta app.
-pub const VERSION_FORMATO: u32 = 1;
+pub const VERSION_FORMATO: u32 = 2;
 /// Extensión de los archivos de proyecto, sin el punto.
 pub const EXTENSION: &str = "garlopa";
 
@@ -312,7 +312,7 @@ fn leer_parte(
 type Migracion = fn(&mut Value) -> Result<(), String>;
 
 /// `MIGRACIONES[n]` lleva `proyecto.json` del formato `n` al `n + 1`.
-const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [de_0_a_1];
+const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [de_0_a_1, de_1_a_2];
 
 fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
     for paso in MIGRACIONES.iter().skip(desde as usize) {
@@ -341,6 +341,14 @@ fn de_0_a_1(proyecto: &mut Value) -> Result<(), String> {
         }
         mapa.insert(clave.into(), Value::Object(por_id));
     }
+    Ok(())
+}
+
+/// Formato 2: el proyecto suma `uniones` (ensambles y herrajes). Un archivo del formato 1
+/// no tiene, y al leerlo quedan vacías: no hay nada que convertir. El número sube igual
+/// para que una versión vieja de la app rechace el archivo nuevo con un aviso, en vez de
+/// abrirlo y perder las uniones sin decir nada.
+fn de_1_a_2(_proyecto: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
@@ -454,6 +462,22 @@ mod tests {
                 .aplicar(&mut p)
                 .unwrap_or_else(|e| panic!("{e}"));
         }
+        let patas: Vec<nucleo::IdPieza> = p.piezas.keys().copied().collect();
+        let union = nucleo::Union {
+            id: p.reservar_id_union(),
+            piezas: [patas[0], patas[1]],
+            parametros: nucleo::union::Parametros::Tarugos {
+                cantidad: 2,
+                diametro: 8.0,
+                largo: 35.0,
+                margen: 10.0,
+                profundidad_base: 12.0,
+                holgura: 1.0,
+            },
+        };
+        Comando::CrearUniones(vec![union])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
         let base = catalogo
             .get(&IdMaterial::from("melamina"))
             .unwrap_or_else(|| panic!("melamina existe"));
@@ -537,6 +561,53 @@ mod tests {
         // El contador de ids sigue después de la pieza 7.
         let mut p = abierto.proyecto;
         assert_eq!(p.reservar_id(), nucleo::IdPieza(8));
+    }
+
+    /// Un archivo del formato 1 (sin uniones) abre igual, con las uniones vacías.
+    #[test]
+    fn abre_un_archivo_del_formato_1_sin_uniones() {
+        let mut p = proyecto_de_prueba();
+        p.uniones.clear();
+        let mut m = Manifiesto::nuevo("0.1.0");
+        m.version_formato = 1;
+        let bytes = a_bytes(&p, &m, None).unwrap_or_else(|e| panic!("{e}"));
+        // Lo que escribía la versión 1: el proyecto sin la clave `uniones`.
+        let mut zip = ZipArchive::new(Cursor::new(&bytes[..])).unwrap_or_else(|e| panic!("{e}"));
+        let mut salida = ZipWriter::new(Cursor::new(Vec::new()));
+        for i in 0..zip.len() {
+            let mut parte = zip.by_index(i).unwrap_or_else(|e| panic!("{e}"));
+            let nombre = parte
+                .name()
+                .map(|n| n.into_owned())
+                .unwrap_or_else(|e| panic!("{e}"));
+            let mut contenido = Vec::new();
+            parte
+                .read_to_end(&mut contenido)
+                .unwrap_or_else(|e| panic!("{e}"));
+            if nombre == "proyecto.json" {
+                let mut v: Value =
+                    serde_json::from_slice(&contenido).unwrap_or_else(|e| panic!("{e}"));
+                if let Value::Object(mapa) = &mut v {
+                    mapa.remove("uniones");
+                    mapa.remove("siguiente_id_union");
+                }
+                contenido = serde_json::to_vec(&v).unwrap_or_else(|e| panic!("{e}"));
+            }
+            salida
+                .start_file(nombre, SimpleFileOptions::default())
+                .unwrap_or_else(|e| panic!("{e}"));
+            salida
+                .write_all(&contenido)
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+        let bytes = salida
+            .finish()
+            .unwrap_or_else(|e| panic!("{e}"))
+            .into_inner();
+        let abierto = desde_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(abierto.migrado_desde, Some(1));
+        assert!(abierto.proyecto.uniones.is_empty());
+        assert_eq!(abierto.proyecto.piezas, p.piezas);
     }
 
     #[test]

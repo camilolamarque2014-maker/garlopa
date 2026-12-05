@@ -57,6 +57,9 @@ pub const EDITAR_SALIR_GRUPO: &str = "Salir del grupo";
 pub const VER_TEMA: &str = "Tema";
 pub const VER_VISTAS: &str = "Vistas";
 pub const VER_PERSPECTIVA: &str = "Perspectiva";
+pub const VER_RAYOS_X: &str = "Rayos X";
+pub const AYUDA_RAYOS_X: &str =
+    "Piezas transparentes, para ver los agujeros y los herrajes que quedan adentro";
 pub const VER_ZOOM_TODO: &str = "Zoom a todo";
 pub const VER_ZOOM_SELECCION: &str = "Zoom a la selección";
 pub const VER_RENDIMIENTO: &str = "Rendimiento";
@@ -86,6 +89,7 @@ pub const REND_FPS: &str = "FPS";
 pub const REND_CUADRO: &str = "Tiempo por cuadro";
 pub const REND_RENDER_3D: &str = "Render 3D (CPU)";
 pub const REND_ESCENA: &str = "Armar escena (CPU)";
+pub const REND_CSG: &str = "Último corte CSG (hilo aparte)";
 pub const REND_PIEZAS: &str = "Piezas";
 pub const REND_RESOLUCION: &str = "Resolución del visor";
 pub const REND_ANTIALIASING: &str = "Antialiasing";
@@ -127,6 +131,72 @@ pub const PESTANA_VISOR: &str = "Visor 3D";
 pub const PESTANA_PROPIEDADES: &str = "Propiedades";
 pub const PESTANA_ARBOL: &str = "Árbol de piezas";
 pub const PESTANA_MATERIALES: &str = "Materiales";
+pub const PESTANA_UNIONES: &str = "Herrajes y ensambles";
+
+// --- Panel Herrajes y ensambles ---
+pub const UNIONES_VACIO: &str =
+    "Seleccioná dos piezas que se toquen (Ctrl + clic) para ver cómo se pueden unir.";
+pub const UNIONES_CONTACTO: &str = "Contacto:";
+pub const CONTACTO_NINGUNO: &str = "no se tocan";
+pub const CONTACTO_NINGUNO_AYUDA: &str = "Para unirlas, una tiene que apoyar contra la otra \
+     (con medio milímetro de tolerancia) y con los bordes paralelos.";
+pub const CONTACTO_CARA_CARA: &str = "cara contra cara";
+pub const CONTACTO_A_TOPE_T: &str = "a tope en T (el canto de una contra la cara de la otra)";
+pub const CONTACTO_A_TOPE_L: &str = "a tope en L (esquina, al ras del borde)";
+pub const CONTACTO_CANTO_CANTO: &str = "canto contra canto";
+pub const UNIONES_EXISTENTES: &str = "Uniones";
+pub const UNIONES_AGREGAR: &str = "Agregar una unión";
+pub const UNIONES_SIN_DATOS: &str = "No hay datos para estas piezas (por ejemplo, ningún tarugo de la tabla sirve para este espesor).";
+pub const UNIONES_SIN_PRE_AGUJERO: &str = "Sin pre-agujero: ninguna fuente da el número para este tornillo. \
+     El Wood Handbook recomienda cerca del 70 % del diámetro de la raíz de la rosca en maderas \
+     blandas y del 90 % en duras: medí la raíz y cargalo.";
+pub const UNIONES_SIN_AVELLANADO: &str = "Sin avellanado: falta el diámetro de la cabeza de este tornillo. Si es fresado, medilo y cargalo.";
+pub const UNIONES_NO_SIRVE_A_TOPE: &str =
+    "Esta unión es para piezas a tope: el canto de una contra la cara de la otra.";
+pub const UNIONES_EDITAR: &str = "Editar";
+pub const UNIONES_BORRAR: &str = "Borrar";
+pub const UNIONES_NUEVA: &str = "Unión nueva";
+pub const UNIONES_EDITANDO: &str = "Editando";
+pub const UNIONES_VISTA_PREVIA: &str =
+    "Vista previa en rayos X: los herrajes nuevos se ven resaltados.";
+pub const UNIONES_MEDIDAS_INVALIDAS: &str =
+    "Revisá las medidas: tienen que ser positivas y el tarugo tiene que entrar en las dos piezas.";
+pub const UNIONES_APLICAR: &str = "Aplicar";
+pub const UNIONES_CANCELAR: &str = "Cancelar";
+pub const UNIONES_DE_LA_PIEZA: &str = "Uniones de esta pieza";
+pub const UNIONES_PIEZA_SIN_UNIONES: &str = "Esta pieza no tiene uniones.";
+pub const UNIONES_PARA_EDITAR: &str = "Para cambiar una unión, seleccioná las dos piezas que une.";
+pub const UNION_TARUGOS: &str = "Tarugos";
+pub const UNION_TORNILLOS: &str = "Tornillos";
+pub const UNION_TARUGOS_CORTO: &str = "tarugos";
+pub const UNION_TORNILLOS_CORTO: &str = "tornillos";
+pub const UNION_TARUGOS_AYUDA: &str =
+    "Tarugos de madera encolados: no se ven desde afuera. Hace falta agujerear justo.";
+pub const UNION_TORNILLOS_AYUDA: &str = "Tornillos que atraviesan una pieza y muerden en el canto de la otra. La cabeza queda a la vista.";
+pub const UNION_SUELTA: &str = "suelta";
+pub const UNION_SUELTA_AYUDA: &str =
+    "Las piezas ya no se tocan: la unión no agujerea nada hasta que vuelvan a apoyarse.";
+pub const UNION_NO_COMPATIBLE: &str = "no sirve";
+pub const UNION_NO_COMPATIBLE_AYUDA: &str = "Esta unión no sirve para este contacto:";
+pub const PARAM_CANTIDAD: &str = "Cantidad";
+pub const PARAM_DIAMETRO: &str = "Diámetro";
+pub const PARAM_LARGO: &str = "Largo";
+pub const PARAM_MARGEN: &str = "Distancia a los extremos";
+pub const PARAM_MARGEN_AYUDA: &str = "Dónde va el primero y el último, medido desde cada punta del contacto. El resto se reparte parejo.";
+pub const PARAM_PROFUNDIDAD_BASE: &str = "Entra en la cara";
+pub const PARAM_PROFUNDIDAD_BASE_AYUDA: &str = "Cuánto del tarugo entra en la pieza que recibe por la cara. El resto entra por el canto de la otra.";
+pub const PARAM_HOLGURA: &str = "Holgura del agujero";
+pub const PARAM_HOLGURA_AYUDA: &str =
+    "Lo que se agujerea de más en cada agujero, para que tenga lugar la cola.";
+pub const PARAM_AGUJERO_PASO: &str = "Agujero de paso";
+pub const PARAM_AGUJERO_PASO_AYUDA: &str =
+    "Agujero en la pieza que el tornillo atraviesa: un poco más grande que el tornillo.";
+pub const PARAM_AGUJERO_GUIA: &str = "Agujero guía";
+pub const PARAM_AGUJERO_GUIA_AYUDA: &str =
+    "Pre-agujero en la pieza donde muerde la rosca, para que no se raje.";
+pub const PARAM_AVELLANADO: &str = "Avellanado";
+pub const PARAM_AVELLANADO_AYUDA: &str =
+    "Diámetro del cono para que la cabeza fresada quede al ras (0 = sin avellanar).";
 
 pub const PROPIEDADES_VACIO: &str = "Seleccioná una pieza para ver y editar sus propiedades.";
 pub const ARBOL_VACIO: &str = "Todavía no hay piezas en el proyecto.";
@@ -217,6 +287,9 @@ pub const ACCION_MOSTRAR: &str = "Mostrar";
 pub const ACCION_DUPLICAR_MATERIAL: &str = "Duplicar material";
 pub const ACCION_EDITAR_MATERIAL: &str = "Editar material";
 pub const ACCION_BORRAR_MATERIAL: &str = "Borrar material";
+pub const ACCION_CREAR_UNION: &str = "Unir piezas";
+pub const ACCION_EDITAR_UNION: &str = "Cambiar unión";
+pub const ACCION_BORRAR_UNION: &str = "Borrar unión";
 
 // --- Mensajes de la barra de estado ---
 pub const MENSAJE_DESHECHO: &str = "Deshecho:";
@@ -289,6 +362,8 @@ WGPU_BACKEND=gl para usar el modo de compatibilidad.";
 pub const ERROR_DETALLE: &str = "Detalle técnico:";
 pub const ERROR_VISOR_SIN_GPU: &str = "No se pudo usar la placa de video para el visor 3D.";
 pub const ERROR_CATALOGO: &str = "No se pudo cargar el catálogo de materiales:";
+pub const ERROR_DATOS_HERRAJES: &str =
+    "No se pudieron cargar los datos de herrajes y ensambles (no habrá medidas propuestas):";
 pub const ERROR_COMANDO: &str = "No se pudo hacer el cambio:";
 pub const ERROR_MEDIDA: &str = "No entendí la medida:";
 pub const ERROR_MEDIDA_VACIA: &str = "falta un valor.";

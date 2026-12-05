@@ -10,6 +10,7 @@ use crate::grupo::{Grupo, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdPieza, Pieza};
 use crate::proyecto::Proyecto;
+use crate::union::{IdUnion, Union};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Comando {
@@ -31,6 +32,12 @@ pub enum Comando {
         id: IdMaterial,
         material: Option<Material>,
     },
+    /// Agrega uniones (con ids reservados con [`Proyecto::reservar_id_union`]).
+    CrearUniones(Vec<Union>),
+    /// Saca uniones.
+    BorrarUniones(Vec<IdUnion>),
+    /// Reemplaza uniones existentes (para cambiar sus medidas).
+    ReemplazarUniones(Vec<Union>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -60,6 +67,14 @@ pub enum ErrorModelo {
     MaterialMalIdentificado(IdMaterial),
     #[error("el material «{0}» lo usan piezas del proyecto: cambiales el material primero")]
     MaterialEnUso(IdMaterial),
+    #[error("la unión {0:?} no existe")]
+    UnionInexistente(IdUnion),
+    #[error("ya hay una unión con el id {0:?}")]
+    UnionRepetida(IdUnion),
+    #[error("la unión {0:?} tiene medidas inválidas o une una pieza consigo misma")]
+    UnionInvalida(IdUnion),
+    #[error("la pieza {0:?} tiene uniones: primero hay que borrarlas")]
+    PiezaConUniones(IdPieza),
 }
 
 impl Comando {
@@ -96,6 +111,13 @@ impl Comando {
                 // Un grupo no puede quedar apuntando a una pieza que ya no existe.
                 if let Some(id) = ids.iter().find(|id| proyecto.grupo_de(**id).is_some()) {
                     return Err(ErrorModelo::PiezaEnGrupo(*id));
+                }
+                // Tampoco una unión.
+                if let Some(id) = ids
+                    .iter()
+                    .find(|id| proyecto.uniones_de(**id).next().is_some())
+                {
+                    return Err(ErrorModelo::PiezaConUniones(*id));
                 }
             }
             Comando::ReemplazarPiezas(piezas) => {
@@ -153,6 +175,37 @@ impl Comando {
                     return Err(ErrorModelo::GrupoInexistente(g.id));
                 }
                 validar_piezas_de_grupos(proyecto, grupos)?;
+            }
+            Comando::CrearUniones(uniones) => {
+                if uniones.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for u in uniones {
+                    if proyecto.uniones.contains_key(&u.id) || !vistos.insert(u.id) {
+                        return Err(ErrorModelo::UnionRepetida(u.id));
+                    }
+                    validar_union(proyecto, u)?;
+                }
+            }
+            Comando::BorrarUniones(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.uniones.contains_key(id)) {
+                    return Err(ErrorModelo::UnionInexistente(*id));
+                }
+            }
+            Comando::ReemplazarUniones(uniones) => {
+                if uniones.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                for u in uniones {
+                    if !proyecto.uniones.contains_key(&u.id) {
+                        return Err(ErrorModelo::UnionInexistente(u.id));
+                    }
+                    validar_union(proyecto, u)?;
+                }
             }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
@@ -222,6 +275,27 @@ impl Comando {
                     .collect();
                 Comando::ReemplazarGrupos(anteriores)
             }
+            Comando::CrearUniones(uniones) => {
+                let ids = uniones.iter().map(|u| u.id).collect();
+                for u in uniones {
+                    proyecto.uniones.insert(u.id, u);
+                }
+                Comando::BorrarUniones(ids)
+            }
+            Comando::BorrarUniones(ids) => {
+                let borradas = ids
+                    .iter()
+                    .filter_map(|id| proyecto.uniones.remove(id))
+                    .collect();
+                Comando::CrearUniones(borradas)
+            }
+            Comando::ReemplazarUniones(uniones) => {
+                let anteriores = uniones
+                    .into_iter()
+                    .filter_map(|u| proyecto.uniones.insert(u.id, u))
+                    .collect();
+                Comando::ReemplazarUniones(anteriores)
+            }
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
                     .into_iter()
@@ -232,6 +306,17 @@ impl Comando {
             }
         }
     }
+}
+
+/// Una unión tiene que unir dos piezas distintas que existan, con medidas válidas.
+fn validar_union(proyecto: &Proyecto, u: &Union) -> Result<(), ErrorModelo> {
+    if let Some(id) = u.piezas.iter().find(|id| !proyecto.piezas.contains_key(id)) {
+        return Err(ErrorModelo::PiezaInexistente(*id));
+    }
+    if u.piezas[0] == u.piezas[1] || !u.parametros.son_validos() {
+        return Err(ErrorModelo::UnionInvalida(u.id));
+    }
+    Ok(())
 }
 
 /// Las piezas de los grupos tienen que existir, el grupo no puede estar vacío y ninguna
@@ -501,6 +586,92 @@ mod tests {
         assert_eq!(
             Comando::CrearPiezas(vec![a.clone(), a.clone()]).aplicar(&mut p),
             Err(ErrorModelo::IdRepetido(a.id))
+        );
+    }
+
+    fn tarugos(p: &mut Proyecto, a: IdPieza, b: IdPieza) -> Union {
+        Union {
+            id: p.reservar_id_union(),
+            piezas: [a, b],
+            parametros: crate::union::Parametros::Tarugos {
+                cantidad: 3,
+                diametro: 8.0,
+                largo: 35.0,
+                margen: 32.0,
+                profundidad_base: 12.0,
+                holgura: 1.0,
+            },
+        }
+    }
+
+    #[test]
+    fn uniones_ida_y_vuelta_y_piezas_unidas_no_se_borran_solas() {
+        let mut p = Proyecto::nuevo();
+        let (a, b) = (tabla(&mut p, 0.0), tabla(&mut p, 700.0));
+        let (ia, ib) = (a.id, b.id);
+        if let Err(e) = Comando::CrearPiezas(vec![a, b]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        let u = tarugos(&mut p, ia, ib);
+        let iu = u.id;
+        let antes = p.clone();
+        let inverso = Comando::CrearUniones(vec![u.clone()])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.uniones_de(ia).count(), 1);
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p, antes);
+        Comando::CrearUniones(vec![u.clone()])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+
+        // Una pieza unida no se puede borrar sola; con un lote que borra antes la unión, sí.
+        assert_eq!(
+            Comando::BorrarPiezas(vec![ia]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaConUniones(ia))
+        );
+        let con_union = p.clone();
+        let inverso = Comando::Lote(vec![
+            Comando::BorrarUniones(vec![iu]),
+            Comando::BorrarPiezas(vec![ia]),
+        ])
+        .aplicar(&mut p)
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert!(p.uniones.is_empty() && p.pieza(ia).is_none());
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p, con_union);
+
+        // Cambiar las medidas y deshacer.
+        let mut cambiada = u;
+        if let crate::union::Parametros::Tarugos { cantidad, .. } = &mut cambiada.parametros {
+            *cantidad = 4;
+        }
+        let inverso = Comando::ReemplazarUniones(vec![cambiada])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.uniones[&iu].parametros.cantidad(), 4);
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p, con_union);
+    }
+
+    #[test]
+    fn una_union_invalida_no_entra() {
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let ia = a.id;
+        if let Err(e) = Comando::CrearPiezas(vec![a]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        let consigo_misma = tarugos(&mut p, ia, ia);
+        let id = consigo_misma.id;
+        assert_eq!(
+            Comando::CrearUniones(vec![consigo_misma]).aplicar(&mut p),
+            Err(ErrorModelo::UnionInvalida(id))
+        );
+        let con_fantasma = tarugos(&mut p, ia, IdPieza(999));
+        assert_eq!(
+            Comando::CrearUniones(vec![con_fantasma]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaInexistente(IdPieza(999)))
         );
     }
 }

@@ -1,8 +1,10 @@
-//! Paneles acoplables de la derecha: Propiedades, Árbol de piezas y Materiales.
+//! Paneles acoplables de la derecha: Propiedades, Árbol de piezas, Materiales y Herrajes y
+//! ensambles.
 
 pub mod arbol;
 pub mod materiales;
 pub mod propiedades;
+pub mod uniones;
 
 use egui::RichText;
 use nucleo::IdMaterial;
@@ -18,6 +20,7 @@ pub struct EstadoPaneles {
     pub propiedades: propiedades::Estado,
     pub arbol: arbol::Estado,
     pub materiales: materiales::Estado,
+    pub uniones: uniones::Estado,
 }
 
 /// Contenido de un panel con su margen.

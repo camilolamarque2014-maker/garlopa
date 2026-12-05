@@ -6,7 +6,9 @@ use std::time::Instant;
 use egui::{Button, Key, KeyboardShortcut, Modifiers, RichText};
 use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
 use glam::DVec3;
-use nucleo::{Catalogo, Comando, IdMaterial, Material, Pieza};
+use nucleo::herrajes::{DatosHerrajes, PiezasDeLaUnion, TipoMaterial};
+use nucleo::union::TipoUnion;
+use nucleo::{Catalogo, Comando, IdMaterial, Material, Pieza, Union};
 use render::{Proyeccion, Vista};
 
 use crate::archivo::{Archivo, Pedido};
@@ -49,6 +51,7 @@ pub enum Pestana {
     Propiedades,
     Arbol,
     Materiales,
+    Uniones,
 }
 
 pub struct AppGarlopa {
@@ -132,6 +135,10 @@ impl AppGarlopa {
         if let Some(error) = error_catalogo {
             doc.avisar_error(error);
         }
+        match DatosHerrajes::incluidos() {
+            Ok(d) => doc.herrajes = d,
+            Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_DATOS_HERRAJES)),
+        }
         if std::env::var_os("GARLOPA_DEMO").is_some() {
             cargar_demo(&mut doc);
         }
@@ -154,6 +161,9 @@ impl AppGarlopa {
             rendimiento: Rendimiento::default(),
             captura: Captura::desde_entorno(),
         };
+        if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
+            app.visor.alternar_rayos_x();
+        }
         if !app.doc.proyecto.piezas.is_empty() {
             app.visor.aplicar(AccionCamara::ZoomATodo, &app.doc);
         }
@@ -555,6 +565,14 @@ impl AppGarlopa {
         if ui.checkbox(&mut perspectiva, t::VER_PERSPECTIVA).clicked() {
             self.camara(AccionCamara::AlternarProyeccion);
         }
+        let mut rayos_x = self.visor.rayos_x();
+        if ui
+            .checkbox(&mut rayos_x, t::VER_RAYOS_X)
+            .on_hover_text(t::AYUDA_RAYOS_X)
+            .clicked()
+        {
+            self.visor.alternar_rayos_x();
+        }
         if ui
             .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(t::ATAJO_ZOOM_TODO))
             .clicked()
@@ -661,6 +679,13 @@ impl AppGarlopa {
             {
                 self.camara(AccionCamara::ZoomATodo);
             }
+            if ui
+                .add(Button::selectable(self.visor.rayos_x(), t::VER_RAYOS_X))
+                .on_hover_text(t::AYUDA_RAYOS_X)
+                .clicked()
+            {
+                self.visor.alternar_rayos_x();
+            }
         });
     }
 
@@ -711,6 +736,7 @@ impl AppGarlopa {
                                 fila(t::REND_CUADRO, format!("{:.2} ms", r.ms_cuadro));
                                 fila(t::REND_RENDER_3D, format!("{:.2} ms", info.ms_render));
                                 fila(t::REND_ESCENA, format!("{:.2} ms", info.ms_escena));
+                                fila(t::REND_CSG, format!("{:.1} ms", info.ms_csg));
                                 fila(
                                     t::REND_PIEZAS,
                                     format!("{} ({} △)", info.piezas, info.triangulos),
@@ -1010,13 +1036,20 @@ impl eframe::App for AppGarlopa {
     }
 }
 
-/// Solo para desarrollo y para medir (`GARLOPA_DEMO=1` o `GARLOPA_DEMO=500`): carga una
-/// mesa simple o una grilla de N piezas.
+/// Solo para desarrollo y para medir (`GARLOPA_DEMO=1`, `GARLOPA_DEMO=500` o
+/// `GARLOPA_DEMO=modulo` o `modulo100`): carga una mesa simple, una grilla de N piezas o
+/// módulos con uniones. `GARLOPA_RAYOS_X` arranca con los rayos X prendidos.
 fn cargar_demo(doc: &mut Documento) {
-    let cantidad: usize = std::env::var("GARLOPA_DEMO")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(1);
+    let valor = std::env::var("GARLOPA_DEMO").unwrap_or_default();
+    if let Some(resto) = valor.strip_prefix("modulo") {
+        // `modulo` o `modulo100` (cien módulos en fila, para medir).
+        let modulos: u32 = resto.parse().unwrap_or(1);
+        for k in 0..modulos.max(1) {
+            cargar_demo_modulo(doc, f64::from(k % 10) * 700.0, f64::from(k / 10) * 600.0);
+        }
+        return;
+    }
+    let cantidad: usize = valor.parse().unwrap_or(1);
     let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
     let mut piezas = Vec::new();
     let mut agregar = |doc: &mut Documento, origen: DVec3, tam: [f64; 3], material: &str| {
@@ -1047,13 +1080,77 @@ fn cargar_demo(doc: &mut Documento) {
     doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
 }
 
+/// Módulo de 600 × 400 × 718: dos laterales, piso y estante con tarugos y techo con
+/// tornillos (confirmat), con las medidas que proponen los datos.
+fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
+    let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
+    let cajas: [(&str, [f64; 3], [f64; 3]); 5] = [
+        ("Lateral izquierdo", [0.0, 0.0, 0.0], [18.0, 400.0, 700.0]),
+        ("Lateral derecho", [582.0, 0.0, 0.0], [18.0, 400.0, 700.0]),
+        ("Piso", [18.0, 0.0, 0.0], [564.0, 400.0, 18.0]),
+        ("Estante", [18.0, 0.0, 340.0], [564.0, 400.0, 18.0]),
+        ("Techo", [0.0, 0.0, 700.0], [600.0, 400.0, 18.0]),
+    ];
+    let mut piezas = Vec::new();
+    let mut ids = Vec::new();
+    for (nombre, origen, tam) in cajas {
+        let id = doc.proyecto.reservar_id();
+        let material = IdMaterial::from("melamina");
+        let origen = DVec3::from(origen) + DVec3::new(x, y, 0.0);
+        if let Some(mut p) = Pieza::desde_caja(id, origen, ejes, tam, material) {
+            p.nombre = nombre.to_owned();
+            piezas.push(p);
+        }
+        ids.push(id);
+    }
+    doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
+    // Medidas de los datos con fuentes, para placas de melamina de 18.
+    let melamina = PiezasDeLaUnion {
+        espesor_base: 18.0,
+        espesor_entrante: 18.0,
+        material_base: TipoMaterial::Tablero,
+        material_entrante: TipoMaterial::Tablero,
+    };
+    let (Some(tarugos), Some(tornillos)) = (
+        doc.herrajes.propuesta(TipoUnion::Tarugos, &melamina),
+        doc.herrajes.propuesta(TipoUnion::Tornillos, &melamina),
+    ) else {
+        return;
+    };
+    let pares: [(usize, usize, &nucleo::union::Parametros); 6] = [
+        (2, 0, &tarugos),
+        (2, 1, &tarugos),
+        (3, 0, &tarugos),
+        (3, 1, &tarugos),
+        (4, 0, &tornillos),
+        (4, 1, &tornillos),
+    ];
+    let mut uniones = Vec::new();
+    for (a, b, parametros) in pares {
+        let (Some(&a), Some(&b)) = (ids.get(a), ids.get(b)) else {
+            continue;
+        };
+        uniones.push(Union {
+            id: doc.proyecto.reservar_id_union(),
+            piezas: [a, b],
+            parametros: parametros.clone(),
+        });
+    }
+    doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);
+}
+
 /// Visor 3D al centro y, a la derecha, Propiedades, Árbol y Materiales como pestañas.
 fn disposicion_inicial() -> DockState<Pestana> {
     let mut dock = DockState::new(vec![Pestana::Visor]);
     dock.main_surface_mut().split_right(
         NodeIndex::root(),
         0.76,
-        vec![Pestana::Propiedades, Pestana::Arbol, Pestana::Materiales],
+        vec![
+            Pestana::Propiedades,
+            Pestana::Uniones,
+            Pestana::Arbol,
+            Pestana::Materiales,
+        ],
     );
     dock
 }
@@ -1105,6 +1202,7 @@ impl TabViewer for VisorDePestanas<'_> {
             Pestana::Propiedades => t::PESTANA_PROPIEDADES,
             Pestana::Arbol => t::PESTANA_ARBOL,
             Pestana::Materiales => t::PESTANA_MATERIALES,
+            Pestana::Uniones => t::PESTANA_UNIONES,
         }
         .into()
     }
@@ -1123,6 +1221,9 @@ impl TabViewer for VisorDePestanas<'_> {
             }
             Pestana::Materiales => {
                 paneles::materiales::ui(ui, self.doc, self.paleta, &mut self.paneles.materiales)
+            }
+            Pestana::Uniones => {
+                paneles::uniones::ui(ui, self.doc, self.paleta, &mut self.paneles.uniones);
             }
         }
     }
@@ -1155,7 +1256,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn la_disposicion_inicial_tiene_las_cuatro_pestanas() {
+    fn la_disposicion_inicial_tiene_todas_las_pestanas() {
         let dock = disposicion_inicial();
         let pestanas: Vec<Pestana> = dock.iter_all_tabs().map(|(_, tab)| *tab).collect();
         for p in [
@@ -1163,6 +1264,7 @@ mod tests {
             Pestana::Propiedades,
             Pestana::Arbol,
             Pestana::Materiales,
+            Pestana::Uniones,
         ] {
             assert!(pestanas.contains(&p), "falta la pestaña {p:?}");
         }

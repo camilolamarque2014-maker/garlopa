@@ -3,10 +3,14 @@
 //!
 //! El motor de CSG es Manifold (crate `manifold3d`); ver docs/DECISIONES.md.
 
+pub mod aristas;
+pub mod cache;
+pub mod contacto;
 pub mod csg;
 pub mod malla;
 pub mod picking;
 pub mod pieza;
 pub mod snaps;
+pub mod uniones;
 
 pub use malla::Malla;

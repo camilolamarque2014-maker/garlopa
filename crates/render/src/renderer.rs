@@ -65,6 +65,8 @@ struct Objetivos {
 pub struct RendererVisor {
     muestras: u32,
     pipeline_caras: wgpu::RenderPipeline,
+    /// Caras de las piezas en rayos X: con transparencia y sin escribir profundidad.
+    pipeline_caras_transparentes: wgpu::RenderPipeline,
     pipeline_aristas: wgpu::RenderPipeline,
     pipeline_ejes: wgpu::RenderPipeline,
     pipeline_grilla: wgpu::RenderPipeline,
@@ -72,6 +74,8 @@ pub struct RendererVisor {
     grupo: wgpu::BindGroup,
     caras: Option<Malla>,
     aristas: Option<Malla>,
+    herrajes: Option<Malla>,
+    rayos_x: bool,
     /// Lo que se está dibujando y todavía no es parte del modelo (vista previa).
     temporal_caras: Option<Malla>,
     temporal_aristas: Option<Malla>,
@@ -147,7 +151,7 @@ impl RendererVisor {
             etiqueta: "garlopa_caras",
             vs: "vs_cara",
             fs: "fs_cara",
-            capa: capa_cara,
+            capa: capa_cara.clone(),
             topologia: wgpu::PrimitiveTopology::TriangleList,
             descartar_traseras: true,
             escribe_profundidad: true,
@@ -159,6 +163,23 @@ impl RendererVisor {
                 clamp: 0.0,
             },
             mezcla: None,
+        });
+        // Rayos X: las piezas al final, transparentes, sin tapar herrajes ni aristas de atrás.
+        let pipeline_caras_transparentes = fabrica.crear(&ConfigPipeline {
+            etiqueta: "garlopa_caras_transparentes",
+            vs: "vs_cara",
+            fs: "fs_cara",
+            capa: capa_cara,
+            topologia: wgpu::PrimitiveTopology::TriangleList,
+            descartar_traseras: true,
+            escribe_profundidad: false,
+            comparacion: wgpu::CompareFunction::Less,
+            sesgo: wgpu::DepthBiasState {
+                constant: 2,
+                slope_scale: 1.5,
+                clamp: 0.0,
+            },
+            mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
         });
         let pipeline_aristas = fabrica.crear(&ConfigPipeline {
             etiqueta: "garlopa_aristas",
@@ -202,6 +223,7 @@ impl RendererVisor {
         let mut renderer = Self {
             muestras,
             pipeline_caras,
+            pipeline_caras_transparentes,
             pipeline_aristas,
             pipeline_ejes,
             pipeline_grilla,
@@ -209,6 +231,8 @@ impl RendererVisor {
             grupo,
             caras: None,
             aristas: None,
+            herrajes: None,
+            rayos_x: false,
             temporal_caras: None,
             temporal_aristas: None,
             grilla: None,
@@ -228,6 +252,8 @@ impl RendererVisor {
     pub fn poner_escena(&mut self, device: &wgpu::Device, escena: &Escena) {
         self.caras = Malla::nueva(device, "garlopa_caras", &escena.caras);
         self.aristas = Malla::nueva(device, "garlopa_aristas", &escena.aristas);
+        self.herrajes = Malla::nueva(device, "garlopa_herrajes", &escena.herrajes);
+        self.rayos_x = escena.rayos_x;
     }
 
     /// Geometría provisoria (por ejemplo, la pieza que se está dibujando). Se reemplaza
@@ -318,14 +344,23 @@ impl RendererVisor {
                 multiview_mask: None,
             });
             pass.set_bind_group(0, &self.grupo, &[]);
+            // Orden normal: caras y herrajes, ejes, aristas (con LessEqual les ganan a los
+            // ejes donde coinciden, como en SketchUp) y la grilla al final, sin escribir
+            // profundidad. En rayos X las caras de las piezas pasan al final, transparentes:
+            // los herrajes y las aristas de atrás se ven a través.
+            let (caras_opacas, caras_transparentes) = if self.rayos_x {
+                (&None, &self.caras)
+            } else {
+                (&self.caras, &None)
+            };
             for (pipeline, malla) in [
-                // Orden: caras, ejes, aristas (con LessEqual les ganan a los ejes donde
-                // coinciden, como en SketchUp) y la grilla al final, sin escribir profundidad.
-                (&self.pipeline_caras, &self.caras),
+                (&self.pipeline_caras, caras_opacas),
+                (&self.pipeline_caras, &self.herrajes),
                 (&self.pipeline_caras, &self.temporal_caras),
                 (&self.pipeline_ejes, &self.ejes),
                 (&self.pipeline_aristas, &self.aristas),
                 (&self.pipeline_aristas, &self.temporal_aristas),
+                (&self.pipeline_caras_transparentes, caras_transparentes),
                 (&self.pipeline_grilla, &self.grilla),
             ] {
                 if let Some(malla) = malla {

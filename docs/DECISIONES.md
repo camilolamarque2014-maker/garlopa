@@ -283,3 +283,31 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 **Qué:** después de mover, rotar o copiar, escribir otra distancia o ángulo, `x4` o `/4` **deshace la operación y la vuelve a hacer** cambiada, en un solo paso del historial. Antes se comprueba que la revisión del historial no cambió (que no hubo otro cambio en el medio); si cambió, se avisa que ya no se puede corregir.
 - La vista previa de Mover y Rotar no toca el modelo: la herramienta le pasa a la escena las piezas que no tiene que dibujar y las movidas (`AjustesEscena`).
 - La escena se rearma cuando cambia el documento o la herramienta: 0,8 ms con 500 piezas.
+
+## 2026-12-05 · Uniones: el modelo guarda el pedido y los cortes se calculan
+**Qué:** `nucleo::union::Union` guarda solo qué piezas une, el tipo y sus medidas (`Parametros`). Dónde va cada agujero no se guarda: `geometria::uniones::calcular` lo saca del contacto actual entre las dos piezas (`geometria::contacto`) y devuelve `Operacion`es (en coordenadas de cada pieza) y `Herraje`s (en el modelo). Si una pieza cambia de medida o se corre a lo largo del contacto, los agujeros se reacomodan solos. Si las piezas se separan, la unión queda «suelta», no corta nada y el panel lo avisa.
+- **Desvío del plan:** el plan ponía `operaciones()` en `nucleo`, pero necesita la geometría del contacto. Los tipos quedan en `nucleo` y el cálculo pasa a `geometria`.
+- **Comandos:** `CrearUniones`, `BorrarUniones` y `ReemplazarUniones`. `BorrarPiezas` rechaza una pieza con uniones; la app borra antes sus uniones en el mismo `Lote`. Copiar las dos piezas de una unión copia la unión. Una unión entre piezas del mismo componente se repite en todas sus copias (y se edita y se borra en todas).
+- **Contacto:** solo cajas con las caras enfrentadas y los bordes paralelos, con 0,5 mm de tolerancia. Tipos: cara contra cara, a tope en T, a tope en L y canto contra canto. Tarugos y tornillos admiten solo a tope.
+**Por qué:** guardar posiciones absolutas obligaría a recalcularlas en cada edición, y se desfasarían. Derivarlas mantiene una sola fuente de verdad.
+
+## 2026-12-05 · Corte CSG por pieza, en otro hilo, y aristas de verdad
+**Qué:** `geometria::cache::CacheMallas` corta cada pieza (caja menos operaciones) **en sus coordenadas** con Manifold. La clave es medidas + operaciones, así que mover o rotar una pieza no recalcula nada. Un hilo `garlopa-csg` con canales de `std` atiende los pedidos y, si se juntan varios de la misma pieza, calcula solo el último. Mientras tanto el visor muestra la malla anterior (si tiene las mismas medidas) o la caja lisa. Mientras el hilo entrega piezas, la escena se rearma como mucho cada 250 ms.
+- Lados de los cilindros: 16 hasta Ø10, 24 hasta Ø20 y 32 en adelante.
+- Aristas a dibujar: donde las caras forman más de 25° y los bordes sueltos. Se calculan una vez por malla, en el mismo hilo. Así no se ven las diagonales ni las facetas de los agujeros, solo su borde.
+**Medido** (release, PC de desarrollo, 100 módulos = 500 piezas, 600 uniones): corte de 1,5 a 6 ms por pieza, 373 200 triángulos, 180 FPS con la escena quieta. Armar la escena entera: 31 ms (ver PENDIENTES).
+
+## 2026-12-05 · Rayos X y herrajes en el visor
+**Qué:** los herrajes van en su propio buffer de triángulos: tarugo como cilindro color madera, tornillo como cono de 90° en la cabeza más un cilindro gris. Los rayos X son un pipeline más: las caras de las piezas se dibujan al final, al 25 %, con mezcla y sin escribir profundidad, después de los herrajes y las aristas, que quedan opacos. Una unión en vista previa (panel Herrajes y ensambles) prende los rayos X sola y resalta sus herrajes con el color de selección.
+**Por qué:** es lo más barato que deja ver agujeros y herrajes por dentro sin ordenar triángulos por profundidad.
+
+## 2026-12-05 · Formato de archivo 2
+**Qué:** `VERSION_FORMATO` pasa a 2 porque el proyecto suma `uniones`. La migración del 1 al 2 no cambia nada (`uniones` tiene `serde(default)`). El número sube igual para que una versión vieja de la app rechace el archivo con un aviso, en vez de abrirlo y perder las uniones sin decir nada.
+
+## 2026-12-05 · Medidas propuestas de las uniones, desde los datos con fuentes
+**Qué:** `nucleo::herrajes::DatosHerrajes` lee `data/herrajes.json`, `data/ensambles.json` y `data/herramientas.json` (incluidos en el binario) y propone las medidas de una unión nueva según el espesor y el material de las dos piezas:
+- **Tarugos** (wolfcraft, «ABC für Holzverbindungen», p. 6): el tarugo cuyo rango de espesor de tablero incluye el de la pieza que apoya el canto y, de esos, el más largo (como el ejemplo de la guía: tablero de 18 con tarugo de 40). En la cara entra 2/3 del espesor, redondeado hacia abajo al medio milímetro. La luz para la cola (2 mm) va solo en el agujero del canto. Primero y último a 37 mm, el retiro del sistema 32 (Häfele).
+- **Tornillos:** con un tablero, confirmat 7 × 50 con su mecha escalonada (cuerpo 7, piloto 5, avellanado 10). En madera maciza, el fresado más corto cuya rosca entra 7 diámetros (Wood Handbook, cap. 8), con el agujero de paso igual a la caña. Primero y último a no menos que el espesor de la pieza sujeta (Wood Handbook).
+- **Lo que no tiene dato no se inventa:** el pre-agujero en mm y el avellanado de los fresados quedan en 0 y el panel explica qué medir. La cantidad inicial (2) es un criterio del proyecto, no un dato: ninguna fuente da una separación máxima para muebles de placa.
+- Las semiduras se tratan como duras para elegir el pre-agujero.
+- Un test recorre los tres JSON: todo número tiene fuente, o su nota dice que es un criterio del proyecto (las escalas de resistencia y facilidad de 1 a 5).

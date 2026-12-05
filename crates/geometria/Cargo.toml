@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 glam.workspace = true
 manifold3d.workspace = true
+log.workspace = true
 nucleo.workspace = true
 
 [lints]

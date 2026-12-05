@@ -4,6 +4,7 @@
 //! `nucleo`. La selección no es parte del modelo: no entra al historial.
 
 mod edicion;
+mod uniones;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -11,9 +12,11 @@ use std::time::{Duration, Instant};
 
 use exportar::archivo::Manifiesto;
 
+use nucleo::herrajes::DatosHerrajes;
 use nucleo::material::MATERIAL_POR_DEFECTO;
 use nucleo::{
     Catalogo, Comando, Grupo, Historial, IdGrupo, IdMaterial, IdPieza, Material, Pieza, Proyecto,
+    Union,
 };
 
 use crate::cadenas as t;
@@ -37,6 +40,8 @@ pub struct Documento {
     pub proyecto: Proyecto,
     historial: Historial,
     pub catalogo: Catalogo,
+    /// Herrajes y reglas de ensambles, con fuentes.
+    pub herrajes: DatosHerrajes,
     seleccion: BTreeSet<IdPieza>,
     /// Grupo que se está editando por dentro (doble clic). Las demás piezas se ven
     /// atenuadas y no se pueden señalar.
@@ -51,6 +56,8 @@ pub struct Documento {
     ruta: Option<PathBuf>,
     /// Autor, fechas y versión del archivo; se actualiza al guardar.
     pub manifiesto: Manifiesto,
+    /// Unión que se está armando en el panel y todavía no se aplicó.
+    previa_union: Option<Union>,
 }
 
 impl Documento {
@@ -59,6 +66,7 @@ impl Documento {
             proyecto: Proyecto::nuevo(),
             historial: Historial::default(),
             catalogo,
+            herrajes: DatosHerrajes::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,
             material_actual: IdMaterial::from(MATERIAL_POR_DEFECTO),
@@ -66,6 +74,7 @@ impl Documento {
             mensaje: None,
             ruta: None,
             manifiesto: Manifiesto::nuevo(env!("CARGO_PKG_VERSION")),
+            previa_union: None,
         }
     }
 
@@ -111,6 +120,7 @@ impl Documento {
         }
         self.seleccion.clear();
         self.grupo_abierto = None;
+        self.previa_union = None;
         // El material de las piezas nuevas puede haber sido uno propio del proyecto anterior.
         if self.material(&self.material_actual).is_none() {
             self.material_actual = IdMaterial::from(MATERIAL_POR_DEFECTO);

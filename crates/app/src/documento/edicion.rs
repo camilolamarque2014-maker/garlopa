@@ -11,7 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use glam::DVec3;
 use nucleo::grupo::{a_marco, desde_marco, propagar_a_instancias};
-use nucleo::{Comando, Grupo, IdMaterial, IdPieza, Material, Movimiento, Pieza, Transformacion};
+use nucleo::{
+    Comando, Grupo, IdMaterial, IdPieza, IdUnion, Material, Movimiento, Pieza, Transformacion,
+    Union,
+};
 
 use super::Documento;
 use crate::cadenas as t;
@@ -66,6 +69,18 @@ impl Documento {
         }
         if !reemplazar_grupos.is_empty() {
             comandos.push(Comando::ReemplazarGrupos(reemplazar_grupos));
+        }
+        // Las uniones de las piezas borradas se van con ellas (primero, porque una pieza con
+        // uniones no se puede borrar).
+        let uniones: Vec<IdUnion> = self
+            .proyecto
+            .uniones
+            .values()
+            .filter(|u| u.piezas.iter().any(|id| ids.contains(id)))
+            .map(|u| u.id)
+            .collect();
+        if !uniones.is_empty() {
+            comandos.insert(0, Comando::BorrarUniones(uniones));
         }
         comandos.push(Comando::BorrarPiezas(ids.into_iter().collect()));
         self.ejecutar(lote(comandos), t::ACCION_BORRAR);
@@ -255,6 +270,16 @@ impl Documento {
         let mut abierto = self.grupo_abierto().cloned();
         let mut piezas_nuevas = Vec::new();
         let mut grupos_nuevos = Vec::new();
+        let mut uniones_nuevas = Vec::new();
+        // Las uniones entre piezas copiadas se copian también (un módulo copiado sigue
+        // armado igual).
+        let uniones: Vec<Union> = self
+            .proyecto
+            .uniones
+            .values()
+            .filter(|u| u.piezas.iter().all(|id| ids.contains(id)))
+            .cloned()
+            .collect();
         for mov in movimientos {
             let mut nuevo_id = BTreeMap::new();
             for p in &originales {
@@ -276,6 +301,17 @@ impl Documento {
                     ..g.clone()
                 });
             }
+            for u in &uniones {
+                if let (Some(&a), Some(&b)) =
+                    (nuevo_id.get(&u.piezas[0]), nuevo_id.get(&u.piezas[1]))
+                {
+                    uniones_nuevas.push(Union {
+                        id: self.proyecto.reservar_id_union(),
+                        piezas: [a, b],
+                        parametros: u.parametros.clone(),
+                    });
+                }
+            }
             if let Some(a) = &mut abierto {
                 a.piezas.extend(nuevo_id.values());
             }
@@ -287,6 +323,9 @@ impl Documento {
         }
         if let Some(a) = abierto {
             comandos.push(Comando::ReemplazarGrupos(vec![a]));
+        }
+        if !uniones_nuevas.is_empty() {
+            comandos.push(Comando::CrearUniones(uniones_nuevas));
         }
         self.ejecutar(lote(comandos), descripcion)
             .then_some(ids_nuevos)
@@ -432,7 +471,7 @@ impl Documento {
 }
 
 /// Un solo comando si hay uno; si no, un lote.
-fn lote(mut comandos: Vec<Comando>) -> Comando {
+pub(super) fn lote(mut comandos: Vec<Comando>) -> Comando {
     if comandos.len() == 1
         && let Some(c) = comandos.pop()
     {

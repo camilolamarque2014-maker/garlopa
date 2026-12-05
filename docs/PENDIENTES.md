@@ -40,12 +40,15 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Líneas más gruesas para ejes y selección** (Fase 0 → Fase 6). wgpu solo dibuja líneas de 1 píxel; en pantallas de alta densidad se ven finas. Haría falta dibujarlas como rectángulos.
 
 ## Rendimiento y compatibilidad
+- **Armar la escena sin rehacer la geometría al seleccionar** (Fase 2, antes de cerrar la fase). Con 500 piezas agujereadas, armar la escena tarda 31 ms en la PC de desarrollo (373 200 triángulos) y hoy se rehace entera, y se sube entera a la placa, cada vez que cambia la selección o lo que está bajo el mouse. En la PC de referencia eso se va a sentir. Plan: cada vértice lleva el número de su pieza y el color sale de una tabla chica en la GPU (una textura de 2 colores por pieza). La geometría se rearma solo cuando cambia el modelo, y elegir o resaltar reescribe solo la tabla. Además, guardar en la caché los vértices con sus normales ya calculadas.
 - **Medir con ~500 piezas en una PC de referencia real** (Fase 0 → Fase 6). La PC de desarrollo tiene una RTX 2060, así que sus números no representan una Intel UHD 620.
 - **GL con el driver de NVIDIA** (Fase 0, sin fase asignada). wgpu en modo GL no encuentra una superficie compatible con el EGL de NVIDIA (ver DECISIONES.md). No afecta a las placas Intel/AMD con Mesa. Revisar cuando se actualice wgpu.
 
 ## Geometría
 - **Probar la feature `parallel` de Manifold (TBB)** (Fase 0 → Fase 6). Hoy está apagada para no compilar ni empaquetar TBB. Medir si acelera los ensambles de piezas con muchos agujeros antes de prenderla.
-- **Mínimo de segmentos de los cilindros según el tamaño** (Fase 0 → Fase 2). La prueba usó 48 lados. Un agujero de Ø5 no necesita tantos; menos lados quiere decir menos triángulos con 500 piezas.
+- **Uniones con piezas giradas en ángulos raros** (Fase 2 → Fase 6). La detección de contacto pide caras enfrentadas y bordes paralelos o perpendiculares.
+- **Datos que faltan en herrajes.json** (Fase 2 → cuando aparezca la fuente). Diámetro de raíz y pre-agujero en mm de los tornillos fresados, diámetro de la cabeza para el avellanado, profundidad del agujero de sistema 32, distancia mínima de un tarugo al canto y separación máxima entre tarugos. El detalle está en `docs/FUENTES_HERRAJES.md`.
+- **Los herrajes no acompañan el arrastre** (Fase 2 → Fase 6). Mientras se mueve una pieza con Mover, sus agujeros la siguen pero sus herrajes se ocultan hasta soltarla.
 
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

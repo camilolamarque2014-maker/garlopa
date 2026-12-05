@@ -7,11 +7,13 @@
 pub mod comando;
 pub mod comercial;
 pub mod grupo;
+pub mod herrajes;
 pub mod historial;
 pub mod material;
 pub mod medida;
 pub mod pieza;
 pub mod proyecto;
+pub mod union;
 
 pub use comando::{Comando, ErrorModelo};
 pub use grupo::{Grupo, IdComponente, IdGrupo};
@@ -19,3 +21,4 @@ pub use historial::Historial;
 pub use material::{Catalogo, IdMaterial, Material};
 pub use pieza::{IdPieza, Medidas, Movimiento, Pieza, Transformacion};
 pub use proyecto::Proyecto;
+pub use union::{IdUnion, Union};

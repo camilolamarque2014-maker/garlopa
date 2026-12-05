@@ -1,9 +1,10 @@
 //! Pestaña del visor 3D: maneja el mouse (cámara estilo SketchUp y herramientas), le pide
 //! el cuadro al renderer y lo muestra como una imagen dentro de la interfaz.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use egui::{Color32, CursorIcon, PointerButton, Pos2, Rect, Sense};
+use geometria::cache::CacheMallas;
 use geometria::picking::Rayo;
 use glam::Vec2;
 use render::{Camara, Escena, EstiloVisor, RendererVisor, Vista};
@@ -21,6 +22,9 @@ const SENSIBILIDAD_ORBITA: f32 = 0.006;
 const SENSIBILIDAD_ZOOM: f32 = 0.0025;
 /// Al encuadrar, cuánto se agranda la caja para que no quede pegada a los bordes.
 const MARGEN_ENCUADRE: f32 = 1.15;
+
+/// Cada cuánto se rearma la escena mientras el hilo de CSG sigue entregando piezas.
+const REARMAR_MIENTRAS_CORTA: Duration = Duration::from_millis(250);
 
 /// Acciones de cámara que vienen de menús, botones o atajos.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +46,8 @@ pub struct InfoVisor {
     pub ms_render: f32,
     /// Tiempo de CPU en rearmar la escena la última vez que cambió el modelo.
     pub ms_escena: f32,
+    /// Tiempo del último corte CSG de una pieza (en el hilo aparte).
+    pub ms_csg: f32,
     pub piezas: usize,
     pub triangulos: usize,
 }
@@ -53,7 +59,14 @@ pub struct Visor {
     textura: Option<egui::TextureId>,
     /// Escena del modelo ya armada y de qué versión del documento y de la herramienta salió.
     escena: Escena,
-    version_escena: Option<(u64, (u8, u64))>,
+    version_escena: Option<(u64, (u8, u64), bool)>,
+    /// Mallas cortadas de las piezas con uniones.
+    cache: CacheMallas,
+    /// Llegaron mallas cortadas que todavía no están en la escena.
+    mallas_nuevas: bool,
+    /// Cuándo se armó la escena por última vez.
+    armada: Instant,
+    rayos_x: bool,
     escena_pendiente: bool,
     /// Versión de la vista previa de la herramienta que está en el renderer.
     version_previa: Option<(u8, u64)>,
@@ -78,6 +91,10 @@ impl Visor {
             textura: None,
             escena: Escena::default(),
             version_escena: None,
+            cache: CacheMallas::new(),
+            mallas_nuevas: false,
+            armada: Instant::now(),
+            rayos_x: false,
             escena_pendiente: true,
             version_previa: None,
             previa: Escena::default(),
@@ -101,6 +118,14 @@ impl Visor {
 
     pub fn rect(&self) -> Option<Rect> {
         self.rect
+    }
+
+    pub fn rayos_x(&self) -> bool {
+        self.rayos_x
+    }
+
+    pub fn alternar_rayos_x(&mut self) {
+        self.rayos_x = !self.rayos_x;
     }
 
     /// Se llama al cambiar de tema.
@@ -158,15 +183,34 @@ impl Visor {
         let proyector = Proyector::new(self.camara.matriz_vista_proyeccion(self.aspecto), rect);
         self.manejar_herramienta(ui, &respuesta, rect, proyector, doc, herramienta);
 
-        // ¿Cambió el modelo, la selección, lo resaltado o la vista previa?
-        let clave_escena = (doc.version(), herramienta.clave_escena());
+        // Si el hilo de CSG terminó alguna pieza, hay que rearmar la escena.
+        // Mientras sigan llegando (al abrir un proyecto grande), se rearma cada tanto y no
+        // con cada pieza: rearmar todo cuesta varios milisegundos.
+        if self.cache.recibir() {
+            self.mallas_nuevas = true;
+            self.info.ms_csg = self.cache.ultima_duracion().as_secs_f32() * 1000.0;
+        }
+        if self.mallas_nuevas
+            && (!self.cache.trabajando() || self.armada.elapsed() >= REARMAR_MIENTRAS_CORTA)
+        {
+            self.mallas_nuevas = false;
+            self.version_escena = None;
+        }
+        // ¿Cambió el modelo, la selección, lo resaltado, la vista previa o los rayos X?
+        let clave_escena = (doc.version(), herramienta.clave_escena(), self.rayos_x);
         if self.version_escena != Some(clave_escena) {
             let inicio = Instant::now();
             let ajustes = herramienta.ajustes_escena(doc);
-            self.escena = escena_modelo::escena_del_proyecto(doc, paleta, &ajustes);
+            let opciones = escena_modelo::Opciones {
+                ajustes: &ajustes,
+                rayos_x: self.rayos_x,
+            };
+            self.escena =
+                escena_modelo::escena_del_proyecto(doc, paleta, &opciones, &mut self.cache);
             self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;
+            self.armada = Instant::now();
             self.info.piezas = doc.proyecto.piezas.len();
-            self.info.triangulos = self.escena.caras.len() / 3;
+            self.info.triangulos = (self.escena.caras.len() + self.escena.herrajes.len()) / 3;
             self.version_escena = Some(clave_escena);
             self.escena_pendiente = true;
             self.redibujar = true;
@@ -177,6 +221,11 @@ impl Visor {
             self.version_previa = Some(clave_previa);
             self.previa_pendiente = true;
             self.redibujar = true;
+        }
+
+        // Mientras el hilo corta piezas, mirar de nuevo en el próximo cuadro.
+        if self.cache.trabajando() {
+            ui.ctx().request_repaint_after(Duration::from_millis(16));
         }
 
         let Some(estado) = frame.wgpu_render_state() else {

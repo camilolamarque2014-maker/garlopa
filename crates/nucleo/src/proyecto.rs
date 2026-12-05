@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
+use crate::union::{IdUnion, Union};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Etiqueta {
@@ -35,12 +36,18 @@ pub struct Proyecto {
     /// proyecto.
     #[serde(default)]
     pub materiales_propios: BTreeMap<IdMaterial, Material>,
+    /// Uniones entre piezas (ensambles y herrajes).
+    #[serde(default)]
+    pub uniones: BTreeMap<IdUnion, Union>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,
     /// Próximo id libre para grupos y componentes.
     #[serde(default = "primer_id")]
     siguiente_id_grupo: u64,
+    /// Próximo id libre para uniones.
+    #[serde(default = "primer_id")]
+    siguiente_id_union: u64,
 }
 
 fn primer_id() -> u64 {
@@ -52,6 +59,7 @@ impl Proyecto {
         Self {
             siguiente_id: primer_id(),
             siguiente_id_grupo: primer_id(),
+            siguiente_id_union: primer_id(),
             ..Self::default()
         }
     }
@@ -88,6 +96,20 @@ impl Proyecto {
         let id = self.siguiente_id_grupo;
         self.siguiente_id_grupo += 1;
         id
+    }
+
+    /// Reserva un id nuevo para una unión.
+    pub fn reservar_id_union(&mut self) -> IdUnion {
+        let maximo = self.uniones.keys().next_back().map_or(0, |id| id.0);
+        self.siguiente_id_union = self.siguiente_id_union.max(maximo + 1).max(1);
+        let id = IdUnion(self.siguiente_id_union);
+        self.siguiente_id_union += 1;
+        id
+    }
+
+    /// Las uniones en las que participa una pieza.
+    pub fn uniones_de(&self, pieza: IdPieza) -> impl Iterator<Item = &Union> {
+        self.uniones.values().filter(move |u| u.une(pieza))
     }
 
     /// El grupo al que pertenece una pieza, si pertenece a alguno.

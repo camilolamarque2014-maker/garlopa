@@ -1,11 +1,14 @@
-//! CSG con Manifold: cuerpos simples y conversión a [`Malla`].
-//!
-//! Por ahora es la base mínima que dejó la prueba de la Fase 0. Los ensambles
-//! (cazoletas, ranuras, espigas…) y la caché por pieza llegan en las fases siguientes.
+//! CSG con Manifold: cuerpos simples, la pieza con sus cortes y conversión a [`Malla`].
 
+use glam::DVec3;
 pub use manifold3d::{Manifold, OpType};
+use nucleo::Medidas;
+use nucleo::union::Operacion;
 
 use crate::malla::Malla;
+
+/// Cuánto sobresale una herramienta de corte por la boca, para no dejar caras coplanares.
+const SOBRANTE_MM: f64 = 1.0;
 
 /// Caja alineada con los ejes, con su esquina mínima en `origen` (mm).
 pub fn caja(origen: [f64; 3], tamano: [f64; 3]) -> Manifold {
@@ -18,6 +21,86 @@ pub fn caja(origen: [f64; 3], tamano: [f64; 3]) -> Manifold {
 pub fn cilindro_z(base: [f64; 3], radio: f64, alto: f64, segmentos: u32) -> Manifold {
     let segmentos = i32::try_from(segmentos).unwrap_or(i32::MAX);
     Manifold::cylinder(alto, radio, radio, segmentos, false).translate(base[0], base[1], base[2])
+}
+
+/// Lados de un cilindro según su diámetro: los agujeros chicos no necesitan tantos (con
+/// cientos de piezas, cada triángulo cuenta). Con 16 lados o más, las facetas forman
+/// menos de 25° entre sí y no se dibujan como aristas.
+pub fn segmentos_para(diametro: f64) -> u32 {
+    if diametro <= 10.0 {
+        16
+    } else if diametro <= 20.0 {
+        24
+    } else {
+        32
+    }
+}
+
+/// Cilindro (o cono) cualquiera: arranca en `base`, sigue `eje` (unitario) a lo largo de
+/// `alto`, con radio `radio_base` al principio y `radio_fin` al final.
+pub fn cilindro(
+    base: DVec3,
+    eje: DVec3,
+    radio_base: f64,
+    radio_fin: f64,
+    alto: f64,
+    segmentos: u32,
+) -> Manifold {
+    let segmentos = i32::try_from(segmentos).unwrap_or(i32::MAX);
+    let z = eje.normalize();
+    let (x, _) = z.any_orthonormal_pair();
+    let y = z.cross(x);
+    Manifold::cylinder(alto, radio_base, radio_fin, segmentos, false).transform(&[
+        x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z, base.x, base.y, base.z,
+    ])
+}
+
+/// La herramienta que saca una operación, en coordenadas de la pieza.
+pub fn herramienta(op: &Operacion) -> Manifold {
+    match *op {
+        Operacion::Agujero {
+            boca,
+            eje,
+            diametro,
+            profundidad,
+        } => cilindro(
+            boca - eje * SOBRANTE_MM,
+            eje,
+            diametro / 2.0,
+            diametro / 2.0,
+            profundidad + SOBRANTE_MM,
+            segmentos_para(diametro),
+        ),
+        Operacion::Avellanado {
+            boca,
+            eje,
+            diametro,
+            diametro_fondo,
+        } => {
+            // Cono de 90°: baja medio milímetro por cada medio milímetro de radio. Se
+            // arranca el sobrante más afuera, con el radio que le corresponde.
+            let alto = (diametro - diametro_fondo) / 2.0;
+            cilindro(
+                boca - eje * SOBRANTE_MM,
+                eje,
+                diametro / 2.0 + SOBRANTE_MM,
+                diametro_fondo / 2.0,
+                alto + SOBRANTE_MM,
+                segmentos_para(diametro),
+            )
+        }
+    }
+}
+
+/// La pieza en sus coordenadas (caja de (0, 0, 0) a largo × ancho × espesor) menos todas
+/// sus operaciones.
+pub fn pieza_con_cortes(medidas: &Medidas, operaciones: &[Operacion]) -> Malla {
+    let bloque = caja([0.0; 3], [medidas.largo, medidas.ancho, medidas.espesor]);
+    if operaciones.is_empty() {
+        return a_malla(&bloque);
+    }
+    let herramientas: Vec<Manifold> = operaciones.iter().map(herramienta).collect();
+    a_malla(&bloque.difference(&unir(&herramientas)))
 }
 
 /// Une todas las herramientas en un solo cuerpo, en una única operación (más rápido que
@@ -84,6 +167,77 @@ mod tests {
         assert!(
             error < 1e-9,
             "volumen {} esperado {esperado}",
+            malla.volumen()
+        );
+    }
+
+    #[test]
+    fn pieza_con_agujeros_de_union_volumen_a_mano() {
+        // Placa de 400 × 300 × 18 con un agujero de tarugo de Ø8 × 13 en la cara de arriba
+        // y otro de Ø8 × 24 en un canto. Volumen: 2 160 000 - área(r 4, 16 lados) · 37.
+        let medidas = Medidas {
+            largo: 400.0,
+            ancho: 300.0,
+            espesor: 18.0,
+        };
+        let ops = [
+            Operacion::Agujero {
+                boca: DVec3::new(100.0, 100.0, 18.0),
+                eje: -DVec3::Z,
+                diametro: 8.0,
+                profundidad: 13.0,
+            },
+            Operacion::Agujero {
+                boca: DVec3::new(0.0, 150.0, 9.0),
+                eje: DVec3::X,
+                diametro: 8.0,
+                profundidad: 24.0,
+            },
+        ];
+        let malla = pieza_con_cortes(&medidas, &ops);
+        assert!(malla.esta_cerrada());
+        let esperado = 400.0 * 300.0 * 18.0 - area_poligono_inscripto(4.0, 16) * 37.0;
+        assert!((malla.volumen() - esperado).abs() / esperado < 1e-9);
+    }
+
+    #[test]
+    fn avellanado_saca_un_cono_de_90_grados() {
+        // Placa de 100 × 100 × 18 con un paso de Ø4,5 pasante y avellanado de Ø8. El cono
+        // de Ø8 a Ø4,5 mide (8 - 4,5) / 2 = 1,75 de alto. Volumen del tronco de cono
+        // (polígonos de 16 lados, que escalan con el radio²): h/3 · (A1 + A2 + √(A1·A2)).
+        let medidas = Medidas {
+            largo: 100.0,
+            ancho: 100.0,
+            espesor: 18.0,
+        };
+        let boca = DVec3::new(50.0, 50.0, 18.0);
+        let ops = [
+            Operacion::Agujero {
+                boca,
+                eje: -DVec3::Z,
+                diametro: 4.5,
+                profundidad: 18.0,
+            },
+            Operacion::Avellanado {
+                boca,
+                eje: -DVec3::Z,
+                diametro: 8.0,
+                diametro_fondo: 4.5,
+            },
+        ];
+        let malla = pieza_con_cortes(&medidas, &ops);
+        assert!(malla.esta_cerrada());
+        let (a1, a2) = (
+            area_poligono_inscripto(4.0, 16),
+            area_poligono_inscripto(2.25, 16),
+        );
+        let h = 1.75;
+        let tronco = h / 3.0 * (a1 + a2 + (a1 * a2).sqrt());
+        // Lo que queda: bloque - paso por debajo del cono - tronco de cono.
+        let esperado = 100.0 * 100.0 * 18.0 - a2 * (18.0 - h) - tronco;
+        assert!(
+            (malla.volumen() - esperado).abs() < 1e-6,
+            "{} vs {esperado}",
             malla.volumen()
         );
     }

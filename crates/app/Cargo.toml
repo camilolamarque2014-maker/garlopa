@@ -21,6 +21,8 @@ egui.workspace = true
 egui_dock.workspace = true
 log.workspace = true
 env_logger.workspace = true
+exportar.workspace = true
+rfd.workspace = true
 
 [lints]
 workspace = true

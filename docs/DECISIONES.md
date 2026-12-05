@@ -4,6 +4,40 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Archivo `.garlopa` (Fase 1)
+**Qué:** un ZIP (crate `zip` 9.9.0, solo con `deflate-flate2-zlib-rs`) con `manifiesto.json`, `proyecto.json`, `materiales/NNN_<id>.json` (un archivo por material propio) y `miniatura.png`.
+- **Versiones:** `manifiesto.version_formato` (hoy 1). Las migraciones son funciones sobre el JSON crudo (`serde_json::Value`), una por versión, en `exportar::archivo::MIGRACIONES`. Un archivo sin manifiesto es del formato 0 (piezas, grupos y etiquetas en listas); hay un test que abre uno escrito a mano. Un archivo de un formato más nuevo se rechaza con un mensaje que pide actualizar la app.
+- **Guardado seguro:** se escribe `<nombre>.guardando` al lado y después se renombra; si algo falla, el archivo anterior queda intacto.
+- **Al abrir:** cada parte del ZIP se lee con un tope de 256 MB, por si el archivo está dañado o armado para llenar la memoria.
+- **Miniatura:** captura del visor con `ViewportCommand::Screenshot`, pedida un cuadro después de "Guardar" (para que no salga el diálogo), recortada al visor y achicada a 256 px con promedio de bloques (crate `png` 0.18.1). Si la captura no llega en 2 s, se guarda sin miniatura.
+- **Diálogos nativos:** `rfd` 0.18.0 con sus features por defecto (portal xdg en Linux, que anda en Wayland y X11; diálogo de Windows en Windows). Se llama la versión sincrónica desde la interfaz: el cuadro queda quieto mientras el diálogo está abierto, que es lo esperable.
+- **Cambios sin guardar:** el historial guarda la revisión del último guardado. Abrir o Nuevo reinician el historial (deshacer no cruza de un proyecto a otro).
+
+**Por qué:** un ZIP de JSON se puede abrir y revisar a mano, los materiales propios se pueden sacar o meter de un proyecto sin herramientas, y las migraciones sobre JSON no obligan a mantener los tipos viejos en Rust. Sin zopfli (viene en la feature `deflate`) porque comprime muy lento y no hace falta.
+
+## 2026-12-05 · Guardado automático y recuperación
+**Qué:** cada 5 minutos, si hay cambios nuevos, se guarda una copia en la carpeta de datos de la app (`eframe::storage_dir("garlopa")/recuperacion`, en Linux `~/.local/share/garlopa/recuperacion`).
+- Cada instancia usa `<pid>.lock` (bloqueado con `File::try_lock` mientras corre), `<pid>.garlopa` (la copia) y `<pid>.txt` (ruta original y nombre).
+- Al cerrar bien se borran los tres. Si al arrancar hay un candado que nadie tiene bloqueado, esa instancia se cerró mal: si dejó copia, se ofrece recuperarla.
+- Lo recuperado queda marcado con cambios sin guardar y con la ruta original.
+- `GARLOPA_AUTOGUARDADO=<segundos>` acorta el intervalo para probar.
+
+**Por qué:** con el candado bloqueado, dos ventanas de Garlopa abiertas a la vez no se confunden, y no hace falta averiguar si un pid sigue vivo (que en Windows y Linux se hace distinto). El bloqueo lo libera el sistema operativo aunque la app muera de golpe.
+
+## 2026-12-05 · Aviso de medida no comercial
+**Qué:** `nucleo::comercial` compara la pieza con lo que se consigue.
+- **Tableros:** la pieza entra en alguna placa (derecha o girada), y el espesor coincide con alguno de la lista (margen 0,5 mm).
+- **Madera maciza:** largo contra el largo comercial mayor, ancho contra la tabla más ancha en bruto y espesor contra la tabla más gruesa ya cepillada (`medidas_comerciales` de `maderas.json`).
+
+El motivo va en amarillo en Propiedades, armado en `cadenas.rs`. Los espesores sugeridos de madera maciza son el máximo cepillado de cada tabla, redondeado hacia abajo.
+
+**Por qué:** es lo que pide la especificación (3.1) y sale solo de los datos con fuente; la regla de qué se puede pedir (unir tablas, por ejemplo) queda para el despiece de la Fase 3.
+
+## 2026-12-05 · Materiales propios (versión básica)
+**Qué:** un material propio se crea duplicando uno del catálogo (id `propio_N`) y se le cambian nombre, color, densidad y notas. Vive en `Proyecto::materiales_propios`, así que viaja con el archivo, y se cambia con `Comando::PonerMaterialPropio` (deshacer incluido). No se puede borrar uno que alguna pieza usa. La densidad editada lleva la fuente "Dato del usuario".
+
+**Por qué:** cubre el caso del aula (una melamina de color que no está en el catálogo) sin un editor completo, que queda para más adelante (ver PENDIENTES).
+
 ## 2026-12-05 · Modelo de piezas y comandos (Fase 1)
 **Qué:** el modelo vive en `nucleo`, en `f64` y mm.
 - **`Pieza`:** medidas, material (id del catálogo), veta, tapacantos, nombre, notas, etiqueta, color, y una `Transformacion` (posición `DVec3` + rotación `DQuat`, de `glam` con `serde`).

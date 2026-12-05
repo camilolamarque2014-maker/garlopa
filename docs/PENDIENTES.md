@@ -9,6 +9,13 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 
 - **Íconos para Seleccionar y Pieza nueva** (Fase 1 → Fase 6). Por ahora son botones con texto.
 
+- **Panel de etiquetas (capas)** (Fase 1 → Fase 6). La pieza tiene `etiqueta`, pero no hay panel para crearlas ni para prenderlas y apagarlas; Propiedades todavía no la muestra.
+- **Color de identificación por pieza en Propiedades** (Fase 1 → Fase 6). El modelo ya lo tiene (`Pieza::color`), falta el control.
+- **Editor completo de materiales propios** (Fase 1 → Fase 6). Hoy se cambian nombre, color, densidad y notas. Faltan los datos mecánicos, la veta para el shader, e importar y exportar un material suelto.
+- **Archivos recientes y autor/escuela del manifiesto** (Fase 1 → Fase 6). El manifiesto ya tiene `autor` y `escuela`, pero no hay dónde cargarlos; tampoco hay "Abrir reciente".
+- **Asociar `.garlopa` al instalador** (Fase 1 → Fase 8). La app ya abre el archivo que recibe por la línea de comandos; falta que el instalador registre la extensión.
+- **Intervalo del guardado automático en las preferencias** (Fase 1 → Fase 6). Hoy son 5 minutos fijos (o `GARLOPA_AUTOGUARDADO` para probar).
+
 ## Modelado
 - **Inferencia perpendicular a una arista** (Fase 1 → Fase 6). Ya están las de eje y paralela. La perpendicular en 3D es un plano, no una recta: hace falta decidir sobre qué plano se infiere.
 - **Inferencias desde puntos** (Fase 1 → Fase 6). En SketchUp, al pasar por una esquina queda "recordada" y aparece una línea punteada cuando el mouse se alinea con ella en un eje. Hoy solo se infiere desde el punto de partida.

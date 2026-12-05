@@ -6,6 +6,7 @@ use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
+use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -30,6 +31,10 @@ pub struct Proyecto {
     pub etiquetas: BTreeMap<IdEtiqueta, Etiqueta>,
     #[serde(default)]
     pub grupos: BTreeMap<IdGrupo, Grupo>,
+    /// Materiales creados por el usuario (duplicando uno del catálogo). Viajan con el
+    /// proyecto.
+    #[serde(default)]
+    pub materiales_propios: BTreeMap<IdMaterial, Material>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,

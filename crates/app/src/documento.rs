@@ -6,7 +6,10 @@
 mod edicion;
 
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+
+use exportar::archivo::Manifiesto;
 
 use nucleo::material::MATERIAL_POR_DEFECTO;
 use nucleo::{
@@ -44,6 +47,10 @@ pub struct Documento {
     /// cuándo rearmar la escena.
     version: u64,
     mensaje: Option<Mensaje>,
+    /// Dónde está guardado el proyecto (`None` si todavía no se guardó).
+    ruta: Option<PathBuf>,
+    /// Autor, fechas y versión del archivo; se actualiza al guardar.
+    pub manifiesto: Manifiesto,
 }
 
 impl Documento {
@@ -57,7 +64,58 @@ impl Documento {
             material_actual: IdMaterial::from(MATERIAL_POR_DEFECTO),
             version: 0,
             mensaje: None,
+            ruta: None,
+            manifiesto: Manifiesto::nuevo(env!("CARGO_PKG_VERSION")),
         }
+    }
+
+    // --- Archivo ---
+
+    pub fn ruta(&self) -> Option<&Path> {
+        self.ruta.as_deref()
+    }
+
+    /// El nombre que va en el título: el del archivo sin la extensión, o "Sin título".
+    pub fn nombre_visible(&self) -> String {
+        self.ruta.as_deref().and_then(Path::file_stem).map_or_else(
+            || t::SIN_TITULO.to_owned(),
+            |n| n.to_string_lossy().into_owned(),
+        )
+    }
+
+    pub fn hay_cambios(&self) -> bool {
+        self.historial.hay_cambios_sin_guardar()
+    }
+
+    /// Después de guardar en `ruta`.
+    pub fn marcar_guardado(&mut self, ruta: PathBuf) {
+        self.ruta = Some(ruta);
+        self.historial.marcar_guardado();
+    }
+
+    /// Cambia el proyecto entero (Nuevo, Abrir, Recuperar). El historial empieza de cero.
+    /// `con_cambios` deja el proyecto marcado como no guardado (al recuperar).
+    pub fn reemplazar(
+        &mut self,
+        proyecto: Proyecto,
+        ruta: Option<PathBuf>,
+        manifiesto: Manifiesto,
+        con_cambios: bool,
+    ) {
+        self.proyecto = proyecto;
+        self.ruta = ruta;
+        self.manifiesto = manifiesto;
+        self.historial.reiniciar();
+        if con_cambios {
+            self.historial.olvidar_guardado();
+        }
+        self.seleccion.clear();
+        self.grupo_abierto = None;
+        // El material de las piezas nuevas puede haber sido uno propio del proyecto anterior.
+        if self.material(&self.material_actual).is_none() {
+            self.material_actual = IdMaterial::from(MATERIAL_POR_DEFECTO);
+        }
+        self.version += 1;
     }
 
     pub fn version(&self) -> u64 {
@@ -249,8 +307,24 @@ impl Documento {
 
     // --- Materiales ---
 
+    /// Un material: primero los propios del proyecto, después el catálogo.
     pub fn material(&self, id: &IdMaterial) -> Option<&Material> {
-        self.catalogo.get(id)
+        self.proyecto
+            .materiales_propios
+            .get(id)
+            .or_else(|| self.catalogo.get(id))
+    }
+
+    /// Todos los materiales: los del catálogo ordenados por categoría y nombre, y al final
+    /// los propios del proyecto.
+    pub fn materiales(&self) -> Vec<&Material> {
+        let mut v = self.catalogo.ordenados();
+        v.extend(self.proyecto.materiales_propios.values());
+        v
+    }
+
+    pub fn es_material_propio(&self, id: &IdMaterial) -> bool {
+        self.proyecto.materiales_propios.contains_key(id)
     }
 
     /// Color sRGB de una pieza: el propio si tiene, si no el de su material.

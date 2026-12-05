@@ -236,6 +236,26 @@ impl Pieza {
     /// La pieza queda con largo ≥ ancho ≥ espesor: se eligen como X, Y y Z locales los
     /// ejes del tamaño más grande, el del medio y el más chico, sin cambiar el lugar que
     /// ocupa. Devuelve `None` si algún tamaño es menor que [`MEDIDA_MINIMA`].
+    /// La misma pieza con otras medidas, creciendo desde su esquina de origen en sus mismos
+    /// ejes. Si cambia el orden (por ejemplo, el ancho pasa a ser mayor que el largo), los
+    /// ejes se reacomodan para seguir con largo ≥ ancho ≥ espesor sin mover la pieza.
+    /// Devuelve `None` si alguna medida no es válida.
+    pub fn con_medidas(&self, medidas: Medidas) -> Option<Pieza> {
+        let r = self.transformacion.rotacion;
+        let nueva = Pieza::desde_caja(
+            self.id,
+            self.transformacion.posicion,
+            [r * DVec3::X, r * DVec3::Y, r * DVec3::Z],
+            [medidas.largo, medidas.ancho, medidas.espesor],
+            self.material.clone(),
+        )?;
+        Some(Pieza {
+            medidas: nueva.medidas,
+            transformacion: nueva.transformacion,
+            ..self.clone()
+        })
+    }
+
     pub fn desde_caja(
         id: IdPieza,
         origen: DVec3,
@@ -440,6 +460,34 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn cambiar_medidas_mantiene_el_origen_y_el_orden() {
+        let p = Pieza::desde_caja(
+            IdPieza(1),
+            DVec3::new(10.0, 20.0, 0.0),
+            [DVec3::X, DVec3::Y, DVec3::Z],
+            [600.0, 400.0, 18.0],
+            material(),
+        )
+        .unwrap_or_else(|| panic!("válida"));
+        let mut m = p.medidas;
+        m.largo = 800.0;
+        let q = p.con_medidas(m).unwrap_or_else(|| panic!("válida"));
+        assert_eq!(
+            q.caja_envolvente(),
+            (DVec3::new(10.0, 20.0, 0.0), DVec3::new(810.0, 420.0, 18.0))
+        );
+        // Un "largo" de 300 queda más corto que el ancho: se reordena sin moverse.
+        m.largo = 300.0;
+        let r = p.con_medidas(m).unwrap_or_else(|| panic!("válida"));
+        assert_eq!((r.medidas.largo, r.medidas.ancho), (400.0, 300.0));
+        let (min, max) = r.caja_envolvente();
+        assert!((min - DVec3::new(10.0, 20.0, 0.0)).length() < 1e-9);
+        assert!((max - DVec3::new(310.0, 420.0, 18.0)).length() < 1e-9);
+        m.espesor = 0.0;
+        assert!(p.con_medidas(m).is_none());
     }
 
     #[test]

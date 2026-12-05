@@ -1,5 +1,6 @@
 //! Ventana principal: menús, barra de herramientas, barra de estado y paneles acoplables.
 
+use std::path::PathBuf;
 use std::time::Instant;
 
 use egui::{Button, Key, KeyboardShortcut, Modifiers, RichText};
@@ -8,11 +9,13 @@ use glam::DVec3;
 use nucleo::{Catalogo, Comando, IdMaterial, Material, Pieza};
 use render::{Proyeccion, Vista};
 
+use crate::archivo::{Archivo, Pedido};
 use crate::cadenas as t;
 use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
 use crate::documento::{Documento, TipoMensaje};
 use crate::herramientas::{Herramienta, mm};
+use crate::paneles::{self, EstadoPaneles, lista_materiales};
 use crate::tema::{self, Paleta, Tema};
 use crate::visor::{AccionCamara, Visor};
 
@@ -33,6 +36,11 @@ const ATAJO_AISLAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::ALT, Key
 const ATAJO_DESAGRUPAR: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::G);
 const ATAJO_CREAR_GRUPO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::G);
+const ATAJO_NUEVO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
+const ATAJO_ABRIR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
+const ATAJO_GUARDAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
+const ATAJO_GUARDAR_COMO: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::S);
 
 /// Las pestañas que se pueden acomodar con egui_dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -51,6 +59,8 @@ pub struct AppGarlopa {
     visor: Visor,
     doc: Documento,
     herramienta: Herramienta,
+    paneles: EstadoPaneles,
+    archivo: Archivo,
     caja: CajaMedidas,
     dialogo_pieza: Option<DialogoPieza>,
     mostrar_rendimiento: bool,
@@ -134,6 +144,9 @@ impl AppGarlopa {
             mostrar_acerca_de: false,
             doc,
             herramienta: Herramienta::default(),
+            paneles: EstadoPaneles::default(),
+            // Un archivo pasado al abrir la app (doble clic en el explorador de archivos).
+            archivo: Archivo::new(std::env::args_os().nth(1).map(PathBuf::from)),
             caja: CajaMedidas::default(),
             dialogo_pieza: None,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
@@ -143,6 +156,9 @@ impl AppGarlopa {
         };
         if !app.doc.proyecto.piezas.is_empty() {
             app.visor.aplicar(AccionCamara::ZoomATodo, &app.doc);
+        }
+        if app.captura.is_some() {
+            app.archivo.salir_sin_preguntar();
         }
         app
     }
@@ -177,7 +193,7 @@ impl AppGarlopa {
         // Solo un campo de texto con foco se queda con el teclado. (`egui_wants_keyboard_input`
         // también da verdadero con un botón o el visor enfocados después de un clic, y los
         // atajos dejarían de andar.)
-        if ctx.text_edit_focused() {
+        if ctx.text_edit_focused() || self.archivo.ocupado() {
             return;
         }
         // Primero la caja de medidas: si se está escribiendo un número, se lleva las teclas.
@@ -198,6 +214,24 @@ impl AppGarlopa {
         }
         if self.caja.escribiendo() {
             return;
+        }
+
+        let (guardar_como, guardar, abrir, nuevo) = ctx.input_mut(|i| {
+            (
+                i.consume_shortcut(&ATAJO_GUARDAR_COMO),
+                i.consume_shortcut(&ATAJO_GUARDAR),
+                i.consume_shortcut(&ATAJO_ABRIR),
+                i.consume_shortcut(&ATAJO_NUEVO),
+            )
+        });
+        if guardar_como {
+            self.archivo.pedir(Pedido::GuardarComo);
+        } else if guardar {
+            self.archivo.pedir(Pedido::Guardar);
+        } else if abrir {
+            self.archivo.pedir(Pedido::Abrir);
+        } else if nuevo {
+            self.archivo.pedir(Pedido::Nuevo);
         }
 
         let (deshacer, rehacer, todo) = ctx.input_mut(|i| {
@@ -290,12 +324,23 @@ impl AppGarlopa {
     fn menu(&mut self, ui: &mut egui::Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button(t::MENU_ARCHIVO, |ui| {
-                item_deshabilitado(ui, t::ARCHIVO_NUEVO, t::ATAJO_NUEVO);
-                item_deshabilitado(ui, t::ARCHIVO_ABRIR, t::ATAJO_ABRIR);
-                item_deshabilitado(ui, t::ARCHIVO_GUARDAR, t::ATAJO_GUARDAR);
-                item_deshabilitado(ui, t::ARCHIVO_GUARDAR_COMO, "");
+                for (texto, atajo, pedido) in [
+                    (t::ARCHIVO_NUEVO, t::ATAJO_NUEVO, Pedido::Nuevo),
+                    (t::ARCHIVO_ABRIR, t::ATAJO_ABRIR, Pedido::Abrir),
+                    (t::ARCHIVO_GUARDAR, t::ATAJO_GUARDAR, Pedido::Guardar),
+                    (
+                        t::ARCHIVO_GUARDAR_COMO,
+                        t::ATAJO_GUARDAR_COMO,
+                        Pedido::GuardarComo,
+                    ),
+                ] {
+                    if ui.add(Button::new(texto).shortcut_text(atajo)).clicked() {
+                        self.archivo.pedir(pedido);
+                    }
+                }
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {
+                    // Pasa por la pregunta de cambios sin guardar (ver `archivo.rs`).
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
@@ -631,12 +676,8 @@ impl AppGarlopa {
             .width(190.0)
             .height(420.0)
             .show_ui(ui, |ui| {
-                elegido = lista_materiales(
-                    ui,
-                    &self.doc.catalogo,
-                    &self.doc.material_actual,
-                    &self.paleta,
-                );
+                elegido =
+                    lista_materiales(ui, &self.doc, Some(&self.doc.material_actual), &self.paleta);
             });
         if let Some(id) = elegido {
             self.doc.material_actual = id;
@@ -793,12 +834,9 @@ impl AppGarlopa {
                             .width(190.0)
                             .height(380.0)
                             .show_ui(ui, |ui| {
-                                if let Some(id) = lista_materiales(
-                                    ui,
-                                    &self.doc.catalogo,
-                                    &d.material,
-                                    &self.paleta,
-                                ) {
+                                if let Some(id) =
+                                    lista_materiales(ui, &self.doc, Some(&d.material), &self.paleta)
+                                {
                                     d.material = id;
                                 }
                             });
@@ -910,6 +948,7 @@ impl eframe::App for AppGarlopa {
                     visor: &mut self.visor,
                     doc: &mut self.doc,
                     herramienta: &mut self.herramienta,
+                    paneles: &mut self.paneles,
                     frame,
                 };
                 DockArea::new(&mut self.dock)
@@ -920,6 +959,17 @@ impl eframe::App for AppGarlopa {
                     .show_inside(ui, &mut visor);
             });
 
+        if self
+            .archivo
+            .cuadro(&ctx, frame, &mut self.doc, self.visor.rect())
+        {
+            // Proyecto nuevo, abierto o recuperado.
+            self.herramienta.cancelar();
+            self.caja.limpiar();
+            self.paneles = EstadoPaneles::default();
+            self.camara(AccionCamara::ZoomATodo);
+        }
+
         if self.mostrar_rendimiento {
             self.panel_rendimiento(&ctx);
             // Para medir hay que dibujar sin parar; si no, la app solo redibuja cuando hay
@@ -929,6 +979,12 @@ impl eframe::App for AppGarlopa {
         if self.dialogo_pieza.is_some() {
             self.ventana_pieza(&ctx);
         }
+        paneles::materiales::ventana_comparacion(
+            &ctx,
+            &self.doc,
+            &self.paleta,
+            &mut self.paneles.materiales,
+        );
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
@@ -948,41 +1004,9 @@ impl eframe::App for AppGarlopa {
         }
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
     }
-}
 
-/// Lista de materiales agrupada por categoría. Devuelve el elegido, si se eligió uno.
-fn lista_materiales(
-    ui: &mut egui::Ui,
-    catalogo: &Catalogo,
-    actual: &IdMaterial,
-    paleta: &Paleta,
-) -> Option<IdMaterial> {
-    let mut elegido = None;
-    let mut categoria = None;
-    for m in catalogo.ordenados() {
-        if categoria != Some(m.categoria()) {
-            categoria = Some(m.categoria());
-            ui.label(
-                RichText::new(nombre_categoria(m.categoria()))
-                    .small()
-                    .strong()
-                    .color(paleta.texto_tenue),
-            );
-        }
-        if ui.selectable_label(m.id() == actual, m.nombre()).clicked() {
-            elegido = Some(m.id().clone());
-        }
-    }
-    elegido
-}
-
-fn nombre_categoria(c: nucleo::material::Categoria) -> &'static str {
-    use nucleo::material::Categoria;
-    match c {
-        Categoria::Dura => t::CATEGORIA_DURA,
-        Categoria::Semidura => t::CATEGORIA_SEMIDURA,
-        Categoria::Blanda => t::CATEGORIA_BLANDA,
-        Categoria::Tablero => t::CATEGORIA_TABLERO,
+    fn on_exit(&mut self) {
+        self.archivo.al_salir();
     }
 }
 
@@ -1058,16 +1082,13 @@ fn nombre_corto_vista(vista: Vista) -> &'static str {
     }
 }
 
-fn item_deshabilitado(ui: &mut egui::Ui, texto: &str, atajo: &str) {
-    ui.add_enabled(false, Button::new(texto).shortcut_text(atajo));
-}
-
 /// Dibuja el contenido de cada pestaña.
 struct VisorDePestanas<'a> {
     paleta: &'a Paleta,
     visor: &'a mut Visor,
     doc: &'a mut Documento,
     herramienta: &'a mut Herramienta,
+    paneles: &'a mut EstadoPaneles,
     frame: &'a eframe::Frame,
 }
 
@@ -1094,9 +1115,15 @@ impl TabViewer for VisorDePestanas<'_> {
                 self.visor
                     .ui(ui, self.frame, self.paleta, self.doc, self.herramienta);
             }
-            Pestana::Propiedades => texto_vacio(ui, self.paleta, t::PROPIEDADES_VACIO),
-            Pestana::Arbol => texto_vacio(ui, self.paleta, t::ARBOL_VACIO),
-            Pestana::Materiales => texto_vacio(ui, self.paleta, t::MATERIALES_VACIO),
+            Pestana::Propiedades => {
+                paneles::propiedades::ui(ui, self.doc, self.paleta, &mut self.paneles.propiedades)
+            }
+            Pestana::Arbol => {
+                paneles::arbol::ui(ui, self.doc, self.paleta, &mut self.paneles.arbol);
+            }
+            Pestana::Materiales => {
+                paneles::materiales::ui(ui, self.doc, self.paleta, &mut self.paneles.materiales)
+            }
         }
     }
 
@@ -1121,14 +1148,6 @@ impl TabViewer for VisorDePestanas<'_> {
             [false, true]
         }
     }
-}
-
-fn texto_vacio(ui: &mut egui::Ui, paleta: &Paleta, texto: &str) {
-    egui::Frame::new()
-        .inner_margin(tema::MARGEN_PANEL)
-        .show(ui, |ui| {
-            ui.label(RichText::new(texto).color(paleta.texto_tenue));
-        });
 }
 
 #[cfg(test)]

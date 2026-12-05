@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use glam::DVec3;
 use nucleo::grupo::{a_marco, desde_marco, propagar_a_instancias};
-use nucleo::{Comando, Grupo, IdPieza, Movimiento, Pieza, Transformacion};
+use nucleo::{Comando, Grupo, IdMaterial, IdPieza, Material, Movimiento, Pieza, Transformacion};
 
 use super::Documento;
 use crate::cadenas as t;
@@ -112,6 +112,85 @@ impl Documento {
                 Comando::ReemplazarGrupos(grupos),
             ]),
             descripcion,
+        )
+    }
+
+    /// Cambia propiedades de piezas (medidas, material, veta, nombre…). Una pieza de un
+    /// componente arrastra a sus pares de las otras copias.
+    pub fn editar_piezas(&mut self, piezas: Vec<Pieza>, descripcion: &str) -> bool {
+        let mut todas: BTreeMap<IdPieza, Pieza> = BTreeMap::new();
+        for p in &piezas {
+            for q in propagar_a_instancias(&self.proyecto, p) {
+                todas.insert(q.id, q);
+            }
+        }
+        // Las editadas a mano ganan sobre lo propagado (si se editan dos copias a la vez).
+        for p in piezas {
+            todas.insert(p.id, p);
+        }
+        self.ejecutar(
+            Comando::ReemplazarPiezas(todas.into_values().collect()),
+            descripcion,
+        )
+    }
+
+    /// Cambia el nombre de un grupo o componente.
+    pub fn renombrar_grupo(&mut self, id: nucleo::IdGrupo, nombre: String) -> bool {
+        let Some(g) = self.proyecto.grupos.get(&id) else {
+            return false;
+        };
+        let grupo = Grupo {
+            nombre,
+            ..g.clone()
+        };
+        self.ejecutar(Comando::ReemplazarGrupos(vec![grupo]), t::ACCION_RENOMBRAR)
+    }
+
+    // --- Materiales propios ---
+
+    /// Duplica un material para poder editarlo. Devuelve el id del nuevo.
+    pub fn duplicar_material(&mut self, id: &IdMaterial) -> Option<IdMaterial> {
+        let base = self.material(id)?.clone();
+        let mut n = 1;
+        let nuevo = loop {
+            let candidato = IdMaterial(format!("propio_{n}"));
+            if self.material(&candidato).is_none() {
+                break candidato;
+            }
+            n += 1;
+        };
+        let nombre = format!("{} ({})", base.nombre(), t::MATERIAL_COPIA);
+        let material = base.renombrado(nuevo.clone(), nombre);
+        self.ejecutar(
+            Comando::PonerMaterialPropio {
+                id: nuevo.clone(),
+                material: Some(material),
+            },
+            t::ACCION_DUPLICAR_MATERIAL,
+        )
+        .then_some(nuevo)
+    }
+
+    /// Guarda los cambios de un material propio.
+    pub fn editar_material(&mut self, material: Material) -> bool {
+        let id = material.id().clone();
+        self.ejecutar(
+            Comando::PonerMaterialPropio {
+                id,
+                material: Some(material),
+            },
+            t::ACCION_EDITAR_MATERIAL,
+        )
+    }
+
+    /// Borra un material propio (si ninguna pieza lo usa).
+    pub fn borrar_material(&mut self, id: &IdMaterial) -> bool {
+        self.ejecutar(
+            Comando::PonerMaterialPropio {
+                id: id.clone(),
+                material: None,
+            },
+            t::ACCION_BORRAR_MATERIAL,
         )
     }
 
@@ -223,6 +302,16 @@ impl Documento {
     }
 
     // --- Ocultar y aislar ---
+
+    /// Oculta o muestra piezas (desde el Árbol, por ejemplo).
+    pub fn cambiar_visibilidad(&mut self, ids: Vec<IdPieza>, oculta: bool) -> bool {
+        let descripcion = if oculta {
+            t::ACCION_OCULTAR
+        } else {
+            t::ACCION_MOSTRAR
+        };
+        self.poner_ocultas(ids, oculta, descripcion)
+    }
 
     fn poner_ocultas(&mut self, ids: Vec<IdPieza>, oculta: bool, descripcion: &str) -> bool {
         let piezas: Vec<Pieza> = ids

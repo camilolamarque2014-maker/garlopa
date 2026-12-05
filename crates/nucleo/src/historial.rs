@@ -77,6 +77,22 @@ impl Historial {
     pub fn hay_cambios_sin_guardar(&self) -> bool {
         self.revision != self.revision_guardada
     }
+
+    /// Hace que el proyecto figure con cambios sin guardar aunque no se haya tocado (por
+    /// ejemplo, uno recuperado del guardado automático).
+    pub fn olvidar_guardado(&mut self) {
+        // `revision` cuenta de a uno desde 0: nunca llega a este valor.
+        self.revision_guardada = u64::MAX;
+    }
+
+    /// Vacía el historial al cambiar de proyecto (Nuevo, Abrir). La revisión sigue
+    /// avanzando, para que nada confunda el proyecto nuevo con el anterior.
+    pub fn reiniciar(&mut self) {
+        self.deshacer.clear();
+        self.rehacer.clear();
+        self.revision += 1;
+        self.revision_guardada = self.revision;
+    }
 }
 
 /// Saca el último paso de `desde`, lo aplica y deja su inverso en `hacia`.
@@ -193,6 +209,21 @@ mod tests {
         h.marcar_guardado();
         assert!(!h.hay_cambios_sin_guardar());
         ok(h.deshacer(&mut p));
+        assert!(h.hay_cambios_sin_guardar());
+    }
+
+    #[test]
+    fn reiniciar_vacia_y_queda_guardado() {
+        let mut p = Proyecto::nuevo();
+        let mut h = Historial::default();
+        let c = crear(&mut p);
+        ok(h.ejecutar(&mut p, c, "a"));
+        let antes = h.revision();
+        h.reiniciar();
+        assert_eq!(h.descripcion_deshacer(), None);
+        assert!(!h.hay_cambios_sin_guardar());
+        assert!(h.revision() > antes);
+        h.olvidar_guardado();
         assert!(h.hay_cambios_sin_guardar());
     }
 }

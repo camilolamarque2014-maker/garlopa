@@ -5,6 +5,7 @@
 //! en radianes. Todo cambio al proyecto pasa por un [`Comando`].
 
 pub mod comando;
+pub mod comercial;
 pub mod grupo;
 pub mod historial;
 pub mod material;

@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use crate::grupo::{Grupo, IdGrupo};
+use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdPieza, Pieza};
 use crate::proyecto::Proyecto;
 
@@ -25,6 +26,11 @@ pub enum Comando {
     BorrarGrupos(Vec<IdGrupo>),
     /// Reemplaza grupos existentes (para cambiar sus piezas, su nombre o su marco).
     ReemplazarGrupos(Vec<Grupo>),
+    /// Agrega, cambia (con `Some`) o saca (con `None`) un material propio del proyecto.
+    PonerMaterialPropio {
+        id: IdMaterial,
+        material: Option<Material>,
+    },
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -50,6 +56,10 @@ pub enum ErrorModelo {
     PiezaEnGrupo(IdPieza),
     #[error("el grupo {0:?} no tiene piezas")]
     GrupoVacio(IdGrupo),
+    #[error("el material «{0}» no coincide con su id")]
+    MaterialMalIdentificado(IdMaterial),
+    #[error("el material «{0}» lo usan piezas del proyecto: cambiales el material primero")]
+    MaterialEnUso(IdMaterial),
 }
 
 impl Comando {
@@ -101,6 +111,20 @@ impl Comando {
                     }
                 }
             }
+            Comando::PonerMaterialPropio { id, material } => match material {
+                Some(m) if m.id() != id => {
+                    return Err(ErrorModelo::MaterialMalIdentificado(id.clone()));
+                }
+                Some(_) => {}
+                None => {
+                    if !proyecto.materiales_propios.contains_key(id) {
+                        return Err(ErrorModelo::Vacio);
+                    }
+                    if proyecto.piezas.values().any(|p| &p.material == id) {
+                        return Err(ErrorModelo::MaterialEnUso(id.clone()));
+                    }
+                }
+            },
             Comando::CrearGrupos(grupos) => {
                 if grupos.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -166,6 +190,16 @@ impl Comando {
                     .filter_map(|p| proyecto.piezas.insert(p.id, p))
                     .collect();
                 Comando::ReemplazarPiezas(anteriores)
+            }
+            Comando::PonerMaterialPropio { id, material } => {
+                let anterior = match material {
+                    Some(m) => proyecto.materiales_propios.insert(id.clone(), m),
+                    None => proyecto.materiales_propios.remove(&id),
+                };
+                Comando::PonerMaterialPropio {
+                    id,
+                    material: anterior,
+                }
             }
             Comando::CrearGrupos(grupos) => {
                 let ids = grupos.iter().map(|g| g.id).collect();
@@ -364,6 +398,49 @@ mod tests {
             componente: None,
             transformacion: crate::pieza::Transformacion::default(),
         }
+    }
+
+    #[test]
+    fn material_propio_ida_y_vuelta_y_en_uso() {
+        let catalogo = crate::material::Catalogo::incluido().unwrap_or_else(|e| panic!("{e}"));
+        let base = catalogo
+            .get(&IdMaterial::from("melamina"))
+            .unwrap_or_else(|| panic!("hay melamina"));
+        let id = IdMaterial::from("propio_1");
+        let propio = base.renombrado(id.clone(), "Melamina gris".into());
+        let mut p = Proyecto::nuevo();
+        ida_y_vuelta(
+            &mut p,
+            Comando::PonerMaterialPropio {
+                id: id.clone(),
+                material: Some(propio.clone()),
+            },
+            |p| assert!(p.materiales_propios.contains_key(&id)),
+        );
+        assert!(p.materiales_propios.contains_key(&id));
+        // Con una pieza que lo usa, no se puede sacar.
+        let mut t = tabla(&mut p, 0.0);
+        t.material = id.clone();
+        if let Err(e) = Comando::CrearPiezas(vec![t]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        assert_eq!(
+            Comando::PonerMaterialPropio {
+                id: id.clone(),
+                material: None
+            }
+            .aplicar(&mut p),
+            Err(ErrorModelo::MaterialEnUso(id.clone()))
+        );
+        // Un material con otro id no entra.
+        assert!(
+            Comando::PonerMaterialPropio {
+                id: IdMaterial::from("otro"),
+                material: Some(propio)
+            }
+            .aplicar(&mut p)
+            .is_err()
+        );
     }
 
     #[test]

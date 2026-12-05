@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod archivo;
 mod arrastre;
 mod cadenas;
 mod caja_medidas;
@@ -11,6 +12,7 @@ mod captura;
 mod documento;
 mod escena_modelo;
 mod herramientas;
+mod paneles;
 mod tema;
 mod visor;
 

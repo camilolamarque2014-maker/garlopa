@@ -157,9 +157,40 @@ fn verdadero() -> bool {
     true
 }
 
+/// Espesor comercial de madera maciza: nominal en pulgadas, bruto y cepillado en mm.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EspesorComercial {
+    pub nombre: String,
+    pub bruto_mm: f64,
+    pub cepillado_mm_min: f64,
+    pub cepillado_mm_max: f64,
+}
+
+/// Ancho comercial de tabla (bruto).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AnchoComercial {
+    pub nombre: String,
+    pub bruto_mm: f64,
+}
+
+/// Medidas en que se vende la madera maciza (`medidas_comerciales` de maderas.json).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MedidasComerciales {
+    #[serde(default)]
+    pub fuente: String,
+    #[serde(default)]
+    pub espesores: Vec<EspesorComercial>,
+    #[serde(default)]
+    pub anchos: Vec<AnchoComercial>,
+    #[serde(default)]
+    pub largos_m: Vec<f64>,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 struct ArchivoMaderas {
     version_esquema: u32,
+    #[serde(default)]
+    medidas_comerciales: MedidasComerciales,
     maderas: Vec<Madera>,
 }
 
@@ -173,7 +204,8 @@ struct ArchivoTableros {
 pub const VERSION_ESQUEMA_CATALOGO: u32 = 1;
 
 /// Un material, sea madera maciza o tablero, con lo que necesita el modelo.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "clase", rename_all = "snake_case")]
 pub enum Material {
     Madera(Box<Madera>),
     Tablero(Box<Tablero>),
@@ -214,6 +246,43 @@ impl Material {
         matches!(self, Material::Tablero(t) if t.sin_veta)
     }
 
+    pub fn exterior(&self) -> bool {
+        match self {
+            Material::Madera(m) => m.exterior,
+            Material::Tablero(t) => t.exterior,
+        }
+    }
+
+    pub fn apta_para(&self) -> &[String] {
+        match self {
+            Material::Madera(m) => &m.apta_para,
+            Material::Tablero(t) => &t.apta_para,
+        }
+    }
+
+    pub fn datos_incompletos(&self) -> bool {
+        match self {
+            Material::Madera(m) => m.datos_incompletos,
+            Material::Tablero(t) => t.datos_incompletos,
+        }
+    }
+
+    /// Cambia el id y el nombre (para duplicar un material y editarlo).
+    pub fn renombrado(&self, id: IdMaterial, nombre: String) -> Material {
+        let mut copia = self.clone();
+        match &mut copia {
+            Material::Madera(m) => {
+                m.id = id;
+                m.nombre = nombre;
+            }
+            Material::Tablero(t) => {
+                t.id = id;
+                t.nombre = nombre;
+            }
+        }
+        copia
+    }
+
     pub fn densidad(&self) -> Option<f64> {
         match self {
             Material::Madera(m) => m.densidad_kg_m3.valor_o_centro(),
@@ -251,6 +320,7 @@ pub enum ErrorCatalogo {
 #[derive(Clone, Debug, Default)]
 pub struct Catalogo {
     materiales: BTreeMap<IdMaterial, Material>,
+    comerciales: MedidasComerciales,
 }
 
 /// El catálogo que viene con la app (embebido: funciona sin conexión).
@@ -286,7 +356,10 @@ impl Catalogo {
                 version: t.version_esquema,
             });
         }
-        let mut c = Catalogo::default();
+        let mut c = Catalogo {
+            comerciales: m.medidas_comerciales,
+            ..Catalogo::default()
+        };
         for mat in m
             .maderas
             .into_iter()
@@ -318,6 +391,11 @@ impl Catalogo {
                 .then_with(|| a.nombre().cmp(b.nombre()))
         });
         v
+    }
+
+    /// Las medidas comerciales de la madera maciza.
+    pub fn comerciales(&self) -> &MedidasComerciales {
+        &self.comerciales
     }
 
     pub fn len(&self) -> usize {
@@ -358,6 +436,23 @@ mod tests {
         assert_eq!(contar(Categoria::Blanda), 7);
         assert_eq!(contar(Categoria::Tablero), 8);
         assert!(c.get(&IdMaterial::from(MATERIAL_POR_DEFECTO)).is_some());
+        // Las medidas comerciales de la madera maciza vienen en maderas.json.
+        assert!(!c.comerciales().espesores.is_empty());
+        assert!(!c.comerciales().anchos.is_empty());
+        assert!(!c.comerciales().largos_m.is_empty());
+    }
+
+    #[test]
+    fn un_material_va_y_vuelve_por_json() {
+        let c = catalogo();
+        for id in ["melamina", MATERIAL_POR_DEFECTO] {
+            let m = c
+                .get(&IdMaterial::from(id))
+                .unwrap_or_else(|| panic!("{id} existe"));
+            let texto = serde_json::to_string(m).unwrap_or_else(|e| panic!("{e}"));
+            let vuelta: Material = serde_json::from_str(&texto).unwrap_or_else(|e| panic!("{e}"));
+            assert_eq!(&vuelta, m);
+        }
     }
 
     #[test]

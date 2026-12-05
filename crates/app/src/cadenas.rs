@@ -18,6 +18,27 @@ pub const ARCHIVO_ABRIR: &str = "Abrir…";
 pub const ARCHIVO_GUARDAR: &str = "Guardar";
 pub const ARCHIVO_GUARDAR_COMO: &str = "Guardar como…";
 pub const ARCHIVO_SALIR: &str = "Salir";
+pub const ARCHIVO_FILTRO: &str = "Proyecto de Garlopa";
+pub const ARCHIVO_TITULO_ABRIR: &str = "Abrir proyecto";
+pub const ARCHIVO_TITULO_GUARDAR: &str = "Guardar proyecto";
+pub const SIN_TITULO: &str = "Sin título";
+pub const PREGUNTA_GUARDAR_TITULO: &str = "¿Guardar los cambios?";
+pub const BOTON_GUARDAR: &str = "Guardar";
+pub const BOTON_NO_GUARDAR: &str = "No guardar";
+pub const BOTON_ACEPTAR: &str = "Aceptar";
+pub const BOTON_RECUPERAR: &str = "Recuperar";
+pub const BOTON_DESCARTAR: &str = "Descartar";
+pub const ERROR_TITULO_ARCHIVO: &str = "Problema con el archivo";
+pub const ERROR_ABRIR: &str = "No se pudo abrir";
+pub const ERROR_GUARDAR: &str = "No se pudo guardar";
+pub const ERROR_AUTOGUARDADO: &str = "No se pudo hacer el guardado automático:";
+pub const MENSAJE_GUARDADO: &str = "Guardado en";
+pub const MENSAJE_ABIERTO: &str = "Abierto:";
+pub const MENSAJE_MIGRADO: &str =
+    "El archivo era de una versión anterior de Garlopa; al guardarlo queda actualizado.";
+pub const MENSAJE_GUARDANDO: &str = "Guardando…";
+pub const RECUPERAR_TITULO: &str = "Recuperar trabajo";
+pub const MENSAJE_RECUPERADO: &str = "Proyecto recuperado. Guardalo para no perderlo.";
 
 pub const EDITAR_DESHACER: &str = "Deshacer";
 pub const EDITAR_REHACER: &str = "Rehacer";
@@ -81,6 +102,7 @@ pub const AYUDA_ACERCA_DE: &str = "Acerca de Garlopa";
 pub const ATAJO_NUEVO: &str = "Ctrl+N";
 pub const ATAJO_ABRIR: &str = "Ctrl+O";
 pub const ATAJO_GUARDAR: &str = "Ctrl+S";
+pub const ATAJO_GUARDAR_COMO: &str = "Ctrl+Shift+S";
 pub const ATAJO_DESHACER: &str = "Ctrl+Z";
 pub const ATAJO_REHACER: &str = "Ctrl+Y";
 pub const ATAJO_ZOOM_TODO: &str = "Shift+Z";
@@ -108,7 +130,6 @@ pub const PESTANA_MATERIALES: &str = "Materiales";
 
 pub const PROPIEDADES_VACIO: &str = "Seleccioná una pieza para ver y editar sus propiedades.";
 pub const ARBOL_VACIO: &str = "Todavía no hay piezas en el proyecto.";
-pub const MATERIALES_VACIO: &str = "La ficha y la comparación de materiales llegan en la próxima entrega. Por ahora, el material de las piezas nuevas se elige en la barra de herramientas.";
 
 // --- Barra de herramientas ---
 pub const HERRAMIENTAS_VISTAS: &str = "Vistas:";
@@ -185,6 +206,17 @@ pub const ACCION_MOSTRAR_TODO: &str = "Mostrar todo";
 pub const ACCION_CREAR_GRUPO: &str = "Crear grupo";
 pub const ACCION_CREAR_COMPONENTE: &str = "Crear componente";
 pub const ACCION_DESAGRUPAR: &str = "Desagrupar";
+pub const ACCION_CAMBIAR_MEDIDAS: &str = "Cambiar medidas";
+pub const ACCION_CAMBIAR_MATERIAL: &str = "Cambiar material";
+pub const ACCION_CAMBIAR_VETA: &str = "Cambiar veta";
+pub const ACCION_CAMBIAR_TAPACANTO: &str = "Cambiar tapacanto";
+pub const ACCION_CAMBIAR_TIPO: &str = "Cambiar tipo";
+pub const ACCION_CAMBIAR_NOTAS: &str = "Cambiar notas";
+pub const ACCION_RENOMBRAR: &str = "Renombrar";
+pub const ACCION_MOSTRAR: &str = "Mostrar";
+pub const ACCION_DUPLICAR_MATERIAL: &str = "Duplicar material";
+pub const ACCION_EDITAR_MATERIAL: &str = "Editar material";
+pub const ACCION_BORRAR_MATERIAL: &str = "Borrar material";
 
 // --- Mensajes de la barra de estado ---
 pub const MENSAJE_DESHECHO: &str = "Deshecho:";
@@ -281,3 +313,190 @@ pub const ERROR_ENTRAR_GRUPO: &str = "Seleccioná un grupo (o hacé doble clic e
 pub const ERROR_GIRO_NULO: &str = "El punto de referencia no puede ser el centro de giro.";
 pub const ERROR_YA_NO_SE_PUEDE_CORREGIR: &str =
     "Ya no se puede corregir: hubo otro cambio después.";
+
+// --- Panel Propiedades ---
+pub const PROP_NOMBRE: &str = "Nombre";
+pub const PROP_TIPO: &str = "Tipo";
+pub const PROP_MEDIDAS: &str = "Medidas";
+pub const PROP_ESPESORES_COMERCIALES: &str = "Espesores comerciales:";
+pub const PROP_ESPESOR_TABLA: &str = "cepillada da de";
+pub const PROP_VETA: &str = "Veta";
+pub const PROP_TAPACANTOS: &str = "Tapacantos";
+pub const PROP_NOTAS: &str = "Notas";
+pub const PROP_VOLUMEN: &str = "Volumen";
+pub const PROP_PESO: &str = "Peso aproximado";
+pub const PROP_PESO_AYUDA: &str =
+    "Calculado con la densidad del material. Es orientativo: cada partida de madera es distinta.";
+pub const PROP_VARIAS: &str = "piezas seleccionadas";
+pub const PROP_EN_GRUPO: &str = "En el grupo";
+pub const PROP_EN_COMPONENTE: &str = "En el componente";
+pub const PROP_COMPONENTE_AYUDA: &str = "Los cambios se aplican a todas las copias del componente.";
+pub const PROP_MEDIDA_AYUDA: &str =
+    "Escribí la medida y apretá Enter. Acepta mm, cm, m y pulgadas.";
+pub const PROP_MATERIAL_VARIOS: &str = "(varios)";
+pub const UNIDAD_DM3: &str = " dm³";
+pub const UNIDAD_KG: &str = " kg";
+pub const TIPO_TABLA: &str = "Tabla";
+pub const TIPO_LISTON: &str = "Listón";
+pub const TIPO_PLACA: &str = "Placa";
+pub const TIPO_TARUGO: &str = "Tarugo o espiga";
+pub const TIPO_TORNEADA: &str = "Torneada (cilindro)";
+pub const VETA_LARGO: &str = "A lo largo";
+pub const VETA_ANCHO: &str = "A lo ancho";
+pub const VETA_SIN: &str = "Sin veta";
+pub const CANTO_LARGO_1: &str = "Largo 1";
+pub const CANTO_LARGO_2: &str = "Largo 2";
+pub const CANTO_ANCHO_1: &str = "Ancho 1";
+pub const CANTO_ANCHO_2: &str = "Ancho 2";
+pub const TAPACANTO_NINGUNO: &str = "Ninguno";
+pub const TAPACANTO_PVC045: &str = "PVC 0,45 mm";
+pub const TAPACANTO_PVC2: &str = "PVC 2 mm";
+pub const TAPACANTO_CHAPA: &str = "Chapa de madera";
+
+// --- Aviso de medida no comercial ---
+pub const AVISO_COMERCIAL: &str = "Medida no comercial:";
+pub const AVISO_PLACA_LARGA: &str = "más larga que una placa de";
+pub const AVISO_PLACA_ANCHA: &str = "más ancha que una placa de";
+pub const AVISO_NO_HAY: &str = "no hay";
+pub const AVISO_DE: &str = "de";
+pub const AVISO_HAY: &str = "hay";
+pub const AVISO_TABLA_LARGA: &str = "más larga que la tabla más larga";
+pub const AVISO_TABLA_ANCHA: &str = "más ancha que una tabla de";
+pub const AVISO_TABLA_GRUESA: &str = "más gruesa que una tabla de";
+pub const AVISO_CEPILLADA_HASTA: &str = "cepillada (hasta";
+pub const AVISO_Y: &str = "y";
+pub const AVISO_FUENTE: &str =
+    "Medidas orientativas de docs/MADERAS.md: confirmalas con el aserradero o el corralón.";
+
+// --- Panel Árbol de piezas ---
+pub const ICONO_GRUPO: &str = "📦";
+pub const ICONO_COMPONENTE: &str = "🔗";
+pub const ICONO_VISIBLE: &str = "👁";
+pub const ARBOL_OCULTAR: &str = "Ocultar";
+pub const ARBOL_MOSTRAR: &str = "Mostrar";
+pub const ARBOL_AYUDA: &str = "Clic: seleccionar (Ctrl suma). Doble clic: renombrar.";
+pub const ARBOL_EDITAR_GRUPO: &str = "Editar por dentro";
+pub const ARBOL_PIEZAS: &str = "piezas";
+pub const SIN_NOMBRE: &str = "(sin nombre)";
+
+// --- Panel Materiales ---
+pub const MAT_CATEGORIA: &str = "Categoría";
+pub const MAT_TODAS: &str = "Todas";
+pub const MAT_USO: &str = "Uso";
+pub const MAT_INTERIOR: &str = "Interior";
+pub const MAT_EXTERIOR: &str = "Exterior";
+pub const MAT_APTA: &str = "Apta para";
+pub const MAT_COMPARAR: &str = "Comparar";
+pub const MAT_COMPARAR_AYUDA: &str = "Marcá hasta 3 materiales para compararlos lado a lado.";
+pub const MAT_VER_COMPARACION: &str = "Ver comparación";
+pub const MAT_COMPARACION: &str = "Comparación de materiales";
+pub const MAT_NINGUNO: &str = "Ningún material cumple con los filtros.";
+pub const MAT_ELEGI: &str = "Elegí un material de la lista para ver su ficha.";
+pub const MAT_DATOS_INCOMPLETOS: &str =
+    "Datos incompletos: algunos valores no tienen una fuente confiable y quedan sin dato.";
+pub const MAT_SIN_DATO: &str = "sin dato";
+pub const MAT_DENSIDAD: &str = "Densidad";
+pub const MAT_JANKA: &str = "Dureza Janka";
+pub const MAT_MOE: &str = "Módulo de elasticidad (MOE)";
+pub const MAT_MOR: &str = "Resistencia a la flexión (MOR)";
+pub const MAT_CONTRACCION_T: &str = "Contracción tangencial";
+pub const MAT_CONTRACCION_R: &str = "Contracción radial";
+pub const MAT_EXTERIOR_SI: &str = "Apta para exterior";
+pub const MAT_EXTERIOR_NO: &str = "Solo interior";
+pub const MAT_TRABAJABILIDAD: &str = "Trabajabilidad";
+pub const MAT_ENCOLADO: &str = "Encolado";
+pub const MAT_ORIGEN: &str = "Origen";
+pub const MAT_USOS: &str = "Usos";
+pub const MAT_USALA: &str = "Usala cuando";
+pub const MAT_EVITALA: &str = "Evitala cuando";
+pub const MAT_AL_TRABAJARLA: &str = "Al trabajarla";
+pub const MAT_PLACAS: &str = "Placas";
+pub const MAT_ESPESORES: &str = "Espesores";
+pub const MAT_FUENTE: &str = "Fuente:";
+pub const MAT_PRIMARIA: &str = "primaria";
+pub const MAT_SECUNDARIA: &str = "secundaria";
+pub const MAT_NOTA: &str = "Nota:";
+pub const MAT_RANGO: &str = "Rango:";
+pub const MAT_USAR: &str = "Usar en piezas nuevas";
+pub const MAT_APLICAR: &str = "Aplicar a la selección";
+pub const MAT_DUPLICAR: &str = "Duplicar para editar";
+pub const MAT_BORRAR: &str = "Borrar";
+pub const MAT_GUARDAR: &str = "Guardar cambios";
+pub const MAT_PROPIO: &str = "Material propio: viaja dentro del proyecto.";
+pub const MAT_PROPIOS: &str = "MATERIALES PROPIOS";
+pub const MAT_DATO_USUARIO: &str = "Dato cargado por el usuario";
+pub const MAT_COLOR: &str = "Color";
+pub const MAT_ORIENTATIVO: &str =
+    "Los valores son orientativos: cambian con cada partida de madera y con la humedad.";
+pub const MATERIAL_COPIA: &str = "copia";
+pub const UNIDAD_KG_M3: &str = " kg/m³";
+pub const UNIDAD_N: &str = " N";
+pub const UNIDAD_MPA: &str = " MPa";
+pub const UNIDAD_PCT: &str = " %";
+
+/// Nombre para mostrar de un valor de `apta_para` del catálogo.
+pub fn apta_para(clave: &str) -> &str {
+    match clave {
+        "cajon" => "Cajón",
+        "estante" => "Estante",
+        "estructura" => "Estructura",
+        "exterior" => "Exterior",
+        "fondo" => "Fondo",
+        "mesa" => "Mesa",
+        "pintado" => "Para pintar",
+        "piso" => "Piso",
+        "placard" => "Placard",
+        "silla" => "Silla",
+        "talla" => "Talla",
+        "torneria" => "Tornería",
+        otro => otro,
+    }
+}
+
+/// Nombre para mostrar de los valores de texto del catálogo (trabajabilidad, encolado,
+/// origen, figura).
+pub fn valor_catalogo(clave: &str) -> &str {
+    match clave {
+        "facil" => "Fácil",
+        "media" => "Media",
+        "dificil" => "Difícil",
+        "bueno" => "Bueno",
+        "regular" => "Regular",
+        "importada" => "Importada",
+        "nativa" => "Nativa",
+        "plantacion" => "De plantación",
+        "recta" => "Recta",
+        "entrelazada" => "Entrelazada",
+        "jaspeada" => "Jaspeada",
+        "ondulada" => "Ondulada",
+        otro => otro,
+    }
+}
+
+/// Texto de la pregunta antes de perder cambios.
+pub fn pregunta_guardar(nombre: &str) -> String {
+    format!("«{nombre}» tiene cambios sin guardar. Si no los guardás, se pierden.")
+}
+
+/// Texto del diálogo de recuperación al arrancar.
+pub fn texto_recuperar(nombre: &str, antiguedad: std::time::Duration) -> String {
+    format!(
+        "Garlopa se cerró sin guardar los cambios. Hay una copia automática de «{nombre}» de {}.\n\n\
+         Si la recuperás, revisala y guardala con otro nombre si hace falta.",
+        hace(antiguedad)
+    )
+}
+
+/// "hace 3 minutos", "hace 2 horas", "hace 4 días".
+pub fn hace(d: std::time::Duration) -> String {
+    let minutos = d.as_secs() / 60;
+    match minutos {
+        0 => "hace menos de un minuto".into(),
+        1 => "hace 1 minuto".into(),
+        2..60 => format!("hace {minutos} minutos"),
+        60..120 => "hace 1 hora".into(),
+        120..1440 => format!("hace {} horas", minutos / 60),
+        1440..2880 => "hace 1 día".into(),
+        _ => format!("hace {} días", minutos / 1440),
+    }
+}

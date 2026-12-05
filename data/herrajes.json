@@ -1,0 +1,2044 @@
+{
+  "version_esquema": 1,
+  "fuente": "Ver docs/FUENTES_HERRAJES.md. Medidas genéricas comunes; verificar con el catálogo del herraje que se compre.",
+  "tarugos": [
+    {
+      "id": "tarugo_6x30",
+      "nombre": "Tarugo de madera 6 × 30 mm",
+      "diametro_mm": {
+        "valor": 6,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro del tarugo); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 30,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo del tarugo); no es un dato medido ni de catálogo."
+      },
+      "agujero_diametro_mm": {
+        "valor": 6,
+        "min": null,
+        "max": null,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "La guía dice que con los tarugos de 6, 8 y 10 mm van «los Holzbohrer correspondientes», es decir, mecha del mismo diámetro que el tarugo."
+      },
+      "espesor_tablero_mm": {
+        "valor": null,
+        "min": 12,
+        "max": 14,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Wichtige Maße beim Dübeln» (p. 6): espesor de madera para el que se recomienda este diámetro."
+      },
+      "nota": "Tarugo estriado de haya; wolfcraft lo fabrica según DIN 68150 (la norma no se pudo consultar)."
+    },
+    {
+      "id": "tarugo_8x30",
+      "nombre": "Tarugo de madera 8 × 30 mm",
+      "diametro_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro del tarugo); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 30,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo del tarugo); no es un dato medido ni de catálogo."
+      },
+      "agujero_diametro_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "La guía dice que con los tarugos de 6, 8 y 10 mm van «los Holzbohrer correspondientes», es decir, mecha del mismo diámetro que el tarugo."
+      },
+      "espesor_tablero_mm": {
+        "valor": null,
+        "min": 15,
+        "max": 18,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Wichtige Maße beim Dübeln» (p. 6): espesor de madera para el que se recomienda este diámetro."
+      },
+      "nota": "Tarugo estriado de haya; wolfcraft lo fabrica según DIN 68150 (la norma no se pudo consultar)."
+    },
+    {
+      "id": "tarugo_8x35",
+      "nombre": "Tarugo de madera 8 × 35 mm",
+      "diametro_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro del tarugo); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 35,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo del tarugo); no es un dato medido ni de catálogo."
+      },
+      "agujero_diametro_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "La guía dice que con los tarugos de 6, 8 y 10 mm van «los Holzbohrer correspondientes», es decir, mecha del mismo diámetro que el tarugo."
+      },
+      "espesor_tablero_mm": {
+        "valor": null,
+        "min": 15,
+        "max": 18,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Wichtige Maße beim Dübeln» (p. 6): espesor de madera para el que se recomienda este diámetro."
+      },
+      "nota": "Tarugo estriado de haya; wolfcraft lo fabrica según DIN 68150 (la norma no se pudo consultar)."
+    },
+    {
+      "id": "tarugo_8x40",
+      "nombre": "Tarugo de madera 8 × 40 mm",
+      "diametro_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro del tarugo); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 40,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo del tarugo); no es un dato medido ni de catálogo."
+      },
+      "agujero_diametro_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "La guía dice que con los tarugos de 6, 8 y 10 mm van «los Holzbohrer correspondientes», es decir, mecha del mismo diámetro que el tarugo."
+      },
+      "espesor_tablero_mm": {
+        "valor": null,
+        "min": 15,
+        "max": 18,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Wichtige Maße beim Dübeln» (p. 6): espesor de madera para el que se recomienda este diámetro."
+      },
+      "nota": "Tarugo estriado de haya; wolfcraft lo fabrica según DIN 68150 (la norma no se pudo consultar)."
+    },
+    {
+      "id": "tarugo_10x40",
+      "nombre": "Tarugo de madera 10 × 40 mm",
+      "diametro_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro del tarugo); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 40,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo del tarugo); no es un dato medido ni de catálogo."
+      },
+      "agujero_diametro_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "wolfcraft GmbH, hoja de datos «Dübel-Set Ø 10 mm» art. 2918000 (15/03/2022)",
+        "tipo_fuente": "primaria",
+        "nota": "La hoja del set de Ø 10 trae «1 Holzspiralbohrer Ø 10 mm» para tarugos de Ø 10."
+      },
+      "espesor_tablero_mm": {
+        "valor": null,
+        "min": 19,
+        "max": 30,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Wichtige Maße beim Dübeln» (p. 6): espesor de madera para el que se recomienda este diámetro."
+      },
+      "nota": "Tarugo estriado de haya; wolfcraft lo fabrica según DIN 68150 (la norma no se pudo consultar)."
+    },
+    {
+      "id": "tarugo_10x50",
+      "nombre": "Tarugo de madera 10 × 50 mm",
+      "diametro_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro del tarugo); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 50,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo del tarugo); no es un dato medido ni de catálogo."
+      },
+      "agujero_diametro_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "wolfcraft GmbH, hoja de datos «Dübel-Set Ø 10 mm» art. 2918000 (15/03/2022)",
+        "tipo_fuente": "primaria",
+        "nota": "La hoja del set de Ø 10 trae «1 Holzspiralbohrer Ø 10 mm» para tarugos de Ø 10."
+      },
+      "espesor_tablero_mm": {
+        "valor": null,
+        "min": 19,
+        "max": 30,
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Wichtige Maße beim Dübeln» (p. 6): espesor de madera para el que se recomienda este diámetro."
+      },
+      "nota": "Tarugo estriado de haya; wolfcraft lo fabrica según DIN 68150 (la norma no se pudo consultar)."
+    }
+  ],
+  "tornillos": [
+    {
+      "id": "tornillo_3_5x16",
+      "nombre": "Tornillo autorroscante cabeza fresada 3,5 × 16 mm",
+      "tipo": "fresado",
+      "diametro_mm": {
+        "valor": 3.5,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 16,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente. Hace falta para pasar las fracciones del Wood Handbook a mm."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "tablero": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        }
+      },
+      "pre_agujero_fraccion_diametro_raiz": {
+        "madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: la fórmula de extracción vale con agujeros guía de «about 70% of the root diameter» en maderas blandas."
+        },
+        "madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: «about 90% in hardwoods»."
+        },
+        "tablero": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente con agujeros guía de 50 % a 90 % del diámetro de raíz."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: los catálogos consultados no dan el diámetro de cabeza ni del avellanado."
+      }
+    },
+    {
+      "id": "tornillo_3_5x25",
+      "nombre": "Tornillo autorroscante cabeza fresada 3,5 × 25 mm",
+      "tipo": "fresado",
+      "diametro_mm": {
+        "valor": 3.5,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 25,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente. Hace falta para pasar las fracciones del Wood Handbook a mm."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "tablero": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        }
+      },
+      "pre_agujero_fraccion_diametro_raiz": {
+        "madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: la fórmula de extracción vale con agujeros guía de «about 70% of the root diameter» en maderas blandas."
+        },
+        "madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: «about 90% in hardwoods»."
+        },
+        "tablero": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente con agujeros guía de 50 % a 90 % del diámetro de raíz."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: los catálogos consultados no dan el diámetro de cabeza ni del avellanado."
+      }
+    },
+    {
+      "id": "tornillo_3_5x30",
+      "nombre": "Tornillo autorroscante cabeza fresada 3,5 × 30 mm",
+      "tipo": "fresado",
+      "diametro_mm": {
+        "valor": 3.5,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 30,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente. Hace falta para pasar las fracciones del Wood Handbook a mm."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "tablero": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        }
+      },
+      "pre_agujero_fraccion_diametro_raiz": {
+        "madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: la fórmula de extracción vale con agujeros guía de «about 70% of the root diameter» en maderas blandas."
+        },
+        "madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: «about 90% in hardwoods»."
+        },
+        "tablero": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente con agujeros guía de 50 % a 90 % del diámetro de raíz."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: los catálogos consultados no dan el diámetro de cabeza ni del avellanado."
+      }
+    },
+    {
+      "id": "tornillo_3_5x40",
+      "nombre": "Tornillo autorroscante cabeza fresada 3,5 × 40 mm",
+      "tipo": "fresado",
+      "diametro_mm": {
+        "valor": 3.5,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 40,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente. Hace falta para pasar las fracciones del Wood Handbook a mm."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "tablero": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        }
+      },
+      "pre_agujero_fraccion_diametro_raiz": {
+        "madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: la fórmula de extracción vale con agujeros guía de «about 70% of the root diameter» en maderas blandas."
+        },
+        "madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: «about 90% in hardwoods»."
+        },
+        "tablero": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente con agujeros guía de 50 % a 90 % del diámetro de raíz."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: los catálogos consultados no dan el diámetro de cabeza ni del avellanado."
+      }
+    },
+    {
+      "id": "tornillo_4x40",
+      "nombre": "Tornillo autorroscante cabeza fresada 4 × 40 mm",
+      "tipo": "fresado",
+      "diametro_mm": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 40,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente. Hace falta para pasar las fracciones del Wood Handbook a mm."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "tablero": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        }
+      },
+      "pre_agujero_fraccion_diametro_raiz": {
+        "madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: la fórmula de extracción vale con agujeros guía de «about 70% of the root diameter» en maderas blandas."
+        },
+        "madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: «about 90% in hardwoods»."
+        },
+        "tablero": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente con agujeros guía de 50 % a 90 % del diámetro de raíz."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: los catálogos consultados no dan el diámetro de cabeza ni del avellanado."
+      }
+    },
+    {
+      "id": "tornillo_4x50",
+      "nombre": "Tornillo autorroscante cabeza fresada 4 × 50 mm",
+      "tipo": "fresado",
+      "diametro_mm": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 50,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente. Hace falta para pasar las fracciones del Wood Handbook a mm."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        },
+        "tablero": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Ninguna fuente consultada da el pre-agujero en mm para estos tornillos. El Wood Handbook lo da como fracción del diámetro de raíz de la rosca (ver «pre_agujero_fraccion_diametro_raiz»), pero no se encontró el diámetro de raíz de los tornillos de aglomerado con fuente."
+        }
+      },
+      "pre_agujero_fraccion_diametro_raiz": {
+        "madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: la fórmula de extracción vale con agujeros guía de «about 70% of the root diameter» en maderas blandas."
+        },
+        "madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: «about 90% in hardwoods»."
+        },
+        "tablero": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente con agujeros guía de 50 % a 90 % del diámetro de raíz."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: los catálogos consultados no dan el diámetro de cabeza ni del avellanado."
+      }
+    },
+    {
+      "id": "confirmat_7x50",
+      "nombre": "Tornillo confirmat (fix) 7 × 50 mm",
+      "tipo": "confirmat",
+      "diametro_mm": {
+        "valor": 7,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (diámetro de rosca); no es un dato medido ni de catálogo."
+      },
+      "largo_mm": {
+        "valor": 50,
+        "min": null,
+        "max": null,
+        "fuente": "Designación comercial nominal (ESPECIFICACION.md §4.3)",
+        "tipo_fuente": null,
+        "nota": "Es la medida que da nombre al producto (largo); no es un dato medido ni de catálogo."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "El confirmat es para tableros; ninguna fuente consultada da el agujero en madera maciza."
+        },
+        "madera_dura": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "El confirmat es para tableros; ninguna fuente consultada da el agujero en madera maciza."
+        },
+        "tablero": {
+          "valor": 5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, Confirmat 7 × 50 264.43.111 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+          "tipo_fuente": "secundaria",
+          "nota": "«for borehole diameter: Ø 5 mm». Coincide con la mecha SPAX: «The first part of the drill has a diameter of 5mm»."
+        }
+      },
+      "mecha_escalonada": {
+        "piloto_mm": {
+          "valor": 5,
+          "min": null,
+          "max": null,
+          "fuente": "SPAX, mecha para confirmat 7,0 × 50 FWF004427 (tienda Hranipex, hranipex.com)",
+          "tipo_fuente": "secundaria",
+          "nota": "Primer escalón de la mecha, en la pieza que recibe la rosca (canto)."
+        },
+        "cuerpo_mm": {
+          "valor": 7,
+          "min": null,
+          "max": null,
+          "fuente": "QuickScrews, mecha escalonada para confirmat (tienda HardwareHut, hardwarehut.com/products/260129)",
+          "tipo_fuente": "secundaria",
+          "nota": "La tienda lista «5mm, 7mm and 10mm» sin decir qué escalón es cuál; se asignó el del medio al paso del cuerpo por la pieza de cara."
+        },
+        "avellanado_mm": {
+          "valor": 10,
+          "min": null,
+          "max": null,
+          "fuente": "QuickScrews, mecha escalonada para confirmat (tienda HardwareHut, hardwarehut.com/products/260129)",
+          "tipo_fuente": "secundaria",
+          "nota": "El escalón mayor (10 mm) se asignó al avellanado de la cabeza; ver nota de «cuerpo_mm»."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "QuickScrews, mecha escalonada para confirmat (tienda HardwareHut, hardwarehut.com/products/260129)",
+        "tipo_fuente": "secundaria",
+        "nota": "Escalón mayor de la mecha escalonada; la tienda no lo rotula."
+      },
+      "distancia_min_al_canto_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente."
+      }
+    },
+    {
+      "id": "tornillo_pocket_8x32",
+      "nombre": "Tornillo para tornillo oculto (pocket) #8 × 1 1/4\" (32 mm), rosca gruesa",
+      "tipo": "pocket",
+      "diametro_mm": {
+        "valor": 4.17,
+        "min": null,
+        "max": null,
+        "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+        "tipo_fuente": "primaria",
+        "nota": "Kreg lo designa por calibre (#8). Diámetro de caña del calibre 8 según la tabla 8–9 del Wood Handbook (p. 8–11): 4,17 mm (0.164 in)."
+      },
+      "largo_mm": {
+        "valor": 32,
+        "min": null,
+        "max": null,
+        "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+        "tipo_fuente": "primaria",
+        "nota": "Tabla «Screw Selection»: 1 1/4\" [32 mm] para material de 3/4\" [19 mm]. Se mide desde abajo de la cabeza hasta la punta."
+      },
+      "diametro_raiz_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente."
+      },
+      "pre_agujero_mm": {
+        "madera_blanda": {
+          "valor": 0,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "No lleva pre-agujero en la pieza que recibe: «The self-tapping auger point eliminates the need to drill a pilot hole»."
+        },
+        "madera_dura": {
+          "valor": 0,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "Igual que en blanda; para maderas duras Kreg recomienda el tornillo de rosca fina #7."
+        },
+        "tablero": {
+          "valor": 0,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "Kreg recomienda la rosca gruesa #8 para aglomerado, MDF, melamina y multilaminado."
+        }
+      },
+      "mecha_escalonada": {
+        "cajera_mm": {
+          "valor": 9.5,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, «Easy-Set Pocket-Hole Drill Bit» KPHA300 (kregtool.com)",
+          "tipo_fuente": "primaria",
+          "nota": "«3/8\"-diameter stepped bit» (9,525 mm). El diámetro del piloto no figura en la página."
+        },
+        "piloto_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente primaria legible."
+        }
+      },
+      "avellanado_diametro_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No aplica: la cabeza se apoya en el fondo de la cajera de 3/8\"."
+      },
+      "angulo_grados": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente: el manual del K5 no da el ángulo del agujero."
+      },
+      "alternativa_metrica": {
+        "nota": "wolfcraft (Undercover Jig) usa tornillos de aglomerado comunes: 4 × 25 desde 12 mm, 4 × 30 desde 19 mm, 4 × 40 desde 27 mm y 4 × 60 desde 38 mm de espesor.",
+        "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+        "tipo_fuente": "primaria"
+      }
+    }
+  ],
+  "minifix": {
+    "nombre": "Minifix 15 (excéntrica Ø 15 + perno)",
+    "excentrica_diametro_mm": {
+      "valor": 15,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+      "tipo_fuente": "secundaria",
+      "nota": "«for housing diameter: Ø 15 mm»."
+    },
+    "excentrica_profundidad_por_espesor": [
+      {
+        "espesor_desde_mm": {
+          "valor": 12,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/12."
+        },
+        "profundidad_mm": {
+          "valor": 9.5,
+          "min": 9.5,
+          "max": 9.7,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 9.5+0.2 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 6.0,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 13,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/13."
+        },
+        "profundidad_mm": {
+          "valor": 11.0,
+          "min": 11.0,
+          "max": 11.5,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 11.0+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 6.5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 15,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/15."
+        },
+        "profundidad_mm": {
+          "valor": 12.0,
+          "min": 12.0,
+          "max": 12.5,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 12.0+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 7.5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 16,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/16."
+        },
+        "profundidad_mm": {
+          "valor": 12.5,
+          "min": 12.5,
+          "max": 13.0,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 12.5+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 8.0,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 18,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/18."
+        },
+        "profundidad_mm": {
+          "valor": 13.5,
+          "min": 13.5,
+          "max": 14.0,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 13.5+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 9.0,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 19,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/19."
+        },
+        "profundidad_mm": {
+          "valor": 14.0,
+          "min": 14.0,
+          "max": 14.5,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 14.0+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 9.5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 23,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/23."
+        },
+        "profundidad_mm": {
+          "valor": 16.5,
+          "min": 16.5,
+          "max": 17.0,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 16.5+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 11.5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 26,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/26."
+        },
+        "profundidad_mm": {
+          "valor": 18.0,
+          "min": 18.0,
+          "max": 18.5,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 18.0+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 13.0,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      },
+      {
+        "espesor_desde_mm": {
+          "valor": 29,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Variante Minifix 15/29."
+        },
+        "profundidad_mm": {
+          "valor": 19.5,
+          "min": 19.5,
+          "max": 20.0,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "«drilling depth D 19.5+0.5 mm»."
+        },
+        "cota_a_mm": {
+          "valor": 14.5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+        }
+      }
+    ],
+    "excentrica_centro_al_canto_mm": {
+      "valor": null,
+      "min": 24,
+      "max": 34,
+      "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+      "tipo_fuente": "secundaria",
+      "nota": "Cota B: «distance from Minifix housing center to front edge of plate (24 or 34 mm), depending on the chosen connection pin». No hay un valor único: depende del perno."
+    },
+    "excentrica_centro_al_canto_opciones_mm": [
+      {
+        "valor": 24,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+        "tipo_fuente": "secundaria",
+        "nota": "Cota B corta."
+      },
+      {
+        "valor": 34,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+        "tipo_fuente": "secundaria",
+        "nota": "Cota B larga."
+      }
+    ],
+    "agujero_canto_diametro_mm": {
+      "valor": 8,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "Agujero en el canto de la pieza con la excéntrica, por donde pasa el perno: «Bolt hole: 8 mm». La página de la carcasa dice «pin bore Ø 8 mm» y, más abajo, «Diameter 7 mm»: se contradice; se tomó 8 mm, que coincide con la del perno."
+    },
+    "agujero_canto_profundidad_mm": {
+      "valor": null,
+      "min": null,
+      "max": null,
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente explícita. El agujero llega hasta la excéntrica, así que su largo depende de la cota B (24 o 34 mm)."
+    },
+    "perno_agujero_cara_diametro_mm": {
+      "valor": 5,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "Perno S100 de rosca especial, en la cara de la otra pieza: «for borehole diameter Ø 5 mm»."
+    },
+    "perno_agujero_cara_profundidad_mm": {
+      "valor": null,
+      "min": null,
+      "max": null,
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente. Tiene que alojar el largo de rosca L del perno (8, 11 o 15 mm)."
+    },
+    "perno_largo_rosca_opciones_mm": [
+      {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+        "tipo_fuente": "secundaria",
+        "nota": "Largo de rosca L."
+      },
+      {
+        "valor": 11,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+        "tipo_fuente": "secundaria",
+        "nota": "Largo de rosca L."
+      },
+      {
+        "valor": 15,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+        "tipo_fuente": "secundaria",
+        "nota": "Largo de rosca L."
+      }
+    ],
+    "perno_largo_mm": {
+      "valor": null,
+      "min": 24,
+      "max": 34,
+      "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "Häfele no da el largo total del perno sino la cota B que cubre (24 o 34 mm); cada largo de rosca viene para las dos cotas."
+    },
+    "mecha_mm": {
+      "valor": 15,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele America, catálogo «Consumables and Tools», «Specialty Bits», p. 12.93",
+      "tipo_fuente": "primaria",
+      "nota": "Häfele lista mecha tipo Forstner «*15 (19/32\")» art. 001.24.443."
+    }
+  },
+  "bisagra_cazoleta": {
+    "nombre": "Bisagra de cazoleta 35 mm (tipo CLIP top de Blum)",
+    "cazoleta_diametro_mm": {
+      "valor": 35,
+      "min": null,
+      "max": null,
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+      "tipo_fuente": "primaria",
+      "nota": "Dibujo «Hinge cup centerpoint»: Ø 35."
+    },
+    "mecha_mm": {
+      "valor": 35,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele America, catálogo «Consumables and Tools», «Specialty Bits», p. 12.93",
+      "tipo_fuente": "primaria",
+      "nota": "Häfele lista mecha «35 (1 3/8\")» art. 001.04.157 (Wave Cutter)."
+    },
+    "cazoleta_profundidad_mm": {
+      "valor": 13,
+      "min": null,
+      "max": null,
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+      "tipo_fuente": "primaria",
+      "nota": "Cota 13 del corte de la cazoleta en el dibujo; el texto no la nombra. La especificación pedía 12–13 mm: Blum da 13."
+    },
+    "distancia_c_canto_a_cazoleta_mm": {
+      "valor": null,
+      "min": 3,
+      "max": 7,
+      "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+      "tipo_fuente": "primaria",
+      "nota": "Blum la llama «boring distance» (B): del canto de la puerta al borde de la cazoleta. Las tablas de la CLIP top 110° van de 3 a 7 mm; la Quick reference llega a 8. El centro de la cazoleta queda a B + 17,5 mm del canto (20,5 a 25,5 mm para B 3 a 8)."
+    },
+    "fijacion_cazoleta": {
+      "separacion_agujeros_mm": {
+        "valor": 45,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+        "tipo_fuente": "primaria",
+        "nota": "Los dos agujeros de fijación de la cazoleta están a 45 mm entre sí."
+      },
+      "retiro_respecto_centro_cazoleta_mm": {
+        "valor": 9.5,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+        "tipo_fuente": "primaria",
+        "nota": "Los agujeros quedan corridos 9,5 mm del centro de la cazoleta, hacia adentro de la puerta."
+      },
+      "diametro_agujero_mm": {
+        "valor": 8,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+        "tipo_fuente": "primaria",
+        "nota": "Ø 8 para las versiones a presión (tarugos); las de tornillo van con tornillos para madera."
+      },
+      "profundidad_agujero_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Sin fuente legible."
+      }
+    },
+    "base": {
+      "retiro_desde_frente_mm": {
+        "valor": 37,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), «CLIP mounting plates», p. 57",
+        "tipo_fuente": "primaria",
+        "nota": "Placa de montaje estándar: cota 37 desde el frente del lateral."
+      },
+      "separacion_agujeros_mm": {
+        "valor": 32,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), «CLIP mounting plates», p. 57",
+        "tipo_fuente": "primaria",
+        "nota": "Dos agujeros a 32 mm, en línea vertical."
+      },
+      "diametro_agujero_mm": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), «CLIP mounting plates», p. 57",
+        "tipo_fuente": "primaria",
+        "nota": "Versión con «pre-mounted Ø5 mm system screws»; la versión con tornillo para madera usa #6 × 5/8\"."
+      },
+      "altura_placa_opciones_mm": [
+        {
+          "valor": 0,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), «CLIP mounting plates», p. 57",
+          "tipo_fuente": "primaria",
+          "nota": "Placa 0 (H = 0)."
+        },
+        {
+          "valor": 3,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), «CLIP mounting plates», p. 57",
+          "tipo_fuente": "primaria",
+          "nota": "Placa 3."
+        },
+        {
+          "valor": 9,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), «CLIP mounting plates», p. 57",
+          "tipo_fuente": "primaria",
+          "nota": "Placa 9 (zinc)."
+        }
+      ]
+    },
+    "formula_solape": {
+      "texto": "solape = distancia fija + C − altura de placa",
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+      "tipo_fuente": "primaria",
+      "nota": "«X + B minus H = OL (Fixed distance + boring distance minus plate height = overlay)». Un solape negativo es luz (puerta interior)."
+    },
+    "codos": [
+      {
+        "id": "codo_0",
+        "nombre": "Codo 0 (puerta superpuesta)",
+        "tipo_blum": "straight-arm",
+        "distancia_fija_mm": {
+          "valor": 11,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "«Fixed distance = 11» para la bisagra recta."
+        },
+        "cubre_canto_mm": {
+          "valor": null,
+          "min": 14,
+          "max": 18,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "Con placa 0 y C de 3 a 7 mm la puerta cubre 14 a 18 mm del canto del lateral."
+        },
+        "tabla_placa_0": [
+          {
+            "c_mm": 3,
+            "cubre_mm": {
+              "valor": 14,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 4,
+            "cubre_mm": {
+              "valor": 15,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 5,
+            "cubre_mm": {
+              "valor": 16,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 6,
+            "cubre_mm": {
+              "valor": 17,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 7,
+            "cubre_mm": {
+              "valor": 18,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "codo_9",
+        "nombre": "Codo 9 (semisuperpuesta)",
+        "tipo_blum": "half-cranked",
+        "distancia_fija_mm": {
+          "valor": 1.5,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "«Fixed distance = 1.5» para la bisagra de codo medio."
+        },
+        "cubre_canto_mm": {
+          "valor": null,
+          "min": 4.5,
+          "max": 8.5,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "Con placa 0 y C de 3 a 7 mm cubre 4,5 a 8,5 mm: dos puertas comparten un lateral."
+        },
+        "tabla_placa_0": [
+          {
+            "c_mm": 3,
+            "cubre_mm": {
+              "valor": 4.5,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 4,
+            "cubre_mm": {
+              "valor": 5.5,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 5,
+            "cubre_mm": {
+              "valor": 6.5,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 6,
+            "cubre_mm": {
+              "valor": 7.5,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          },
+          {
+            "c_mm": 7,
+            "cubre_mm": {
+              "valor": 8.5,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "codo_18",
+        "nombre": "Codo 18 (interior)",
+        "tipo_blum": "full-cranked",
+        "distancia_fija_mm": {
+          "valor": -7,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "«Fixed distance: 0 = -7» (placa 0)."
+        },
+        "cubre_canto_mm": {
+          "valor": null,
+          "min": -4,
+          "max": 0,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "No cubre: la puerta va dentro del mueble. Con placa 0 y C de 3 a 6 mm queda una luz de 4 a 1 mm (con C = 7 la tabla no da valor)."
+        },
+        "tabla_placa_0": [
+          {
+            "c_mm": 3,
+            "cubre_mm": {
+              "valor": -4,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": "Negativo = luz entre puerta y lateral."
+            }
+          },
+          {
+            "c_mm": 4,
+            "cubre_mm": {
+              "valor": -3,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": "Negativo = luz entre puerta y lateral."
+            }
+          },
+          {
+            "c_mm": 5,
+            "cubre_mm": {
+              "valor": -2,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": "Negativo = luz entre puerta y lateral."
+            }
+          },
+          {
+            "c_mm": 6,
+            "cubre_mm": {
+              "valor": -1,
+              "min": null,
+              "max": null,
+              "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+              "tipo_fuente": "primaria",
+              "nota": "Negativo = luz entre puerta y lateral."
+            }
+          }
+        ]
+      }
+    ],
+    "aperturas_grados": [
+      {
+        "valor": 95,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), índice de bisagras CLIP top, p. 4",
+        "tipo_fuente": "primaria",
+        "nota": "Ángulo de apertura ofrecido en la línea CLIP top."
+      },
+      {
+        "valor": 107,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), índice de bisagras CLIP top, p. 4",
+        "tipo_fuente": "primaria",
+        "nota": "Ángulo de apertura ofrecido en la línea CLIP top."
+      },
+      {
+        "valor": 110,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), índice de bisagras CLIP top, p. 4",
+        "tipo_fuente": "primaria",
+        "nota": "Ángulo de apertura ofrecido en la línea CLIP top."
+      },
+      {
+        "valor": 120,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), índice de bisagras CLIP top, p. 4",
+        "tipo_fuente": "primaria",
+        "nota": "Ángulo de apertura ofrecido en la línea CLIP top."
+      },
+      {
+        "valor": 155,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), índice de bisagras CLIP top, p. 4",
+        "tipo_fuente": "primaria",
+        "nota": "Ángulo de apertura ofrecido en la línea CLIP top."
+      },
+      {
+        "valor": 170,
+        "min": null,
+        "max": null,
+        "fuente": "Blum Inc., «Concealed hinges» (© 2016), índice de bisagras CLIP top, p. 4",
+        "tipo_fuente": "primaria",
+        "nota": "Ángulo de apertura ofrecido en la línea CLIP top."
+      },
+      {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La especificación nombra 165°; no se encontró en el catálogo de Blum (tiene 155° y 170°). Otras marcas no se pudieron verificar."
+      }
+    ],
+    "cantidad_por_alto": [
+      {
+        "hasta_mm": {
+          "valor": 1016,
+          "min": null,
+          "max": 1016,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "Gráfico «Hinges per door»: hasta 40\" de alto y menos de 15 lb (6,8 kg). Valor leído del gráfico."
+        },
+        "cantidad": 2,
+        "peso_max_kg": {
+          "valor": 6.8,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "15 lb."
+        }
+      },
+      {
+        "hasta_mm": {
+          "valor": 1524,
+          "min": null,
+          "max": 1524,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "Hasta 60\" y 15–30 lb (6,8–13,6 kg). Leído del gráfico."
+        },
+        "cantidad": 3,
+        "peso_max_kg": {
+          "valor": 13.6,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "30 lb."
+        }
+      },
+      {
+        "hasta_mm": {
+          "valor": 2032,
+          "min": null,
+          "max": 2032,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "Hasta 80\" y 30–45 lb (13,6–20,4 kg). Leído del gráfico."
+        },
+        "cantidad": 4,
+        "peso_max_kg": {
+          "valor": 20.4,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "45 lb."
+        }
+      },
+      {
+        "hasta_mm": {
+          "valor": 2540,
+          "min": null,
+          "max": 2540,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "Hasta 100\" y 45–60 lb (20,4–27,2 kg). Leído del gráfico."
+        },
+        "cantidad": 5,
+        "peso_max_kg": {
+          "valor": 27.2,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "60 lb."
+        }
+      }
+    ],
+    "nota": "Blum aclara que el gráfico es orientativo, que el peso de la puerta también decide la cantidad y que la distancia entre la bisagra de arriba y la de abajo tiene que ser mayor que el ancho de la puerta."
+  },
+  "correderas": {
+    "telescopicas": {
+      "nombre": "Corredera telescópica de bolillas, extracción total (tipo Accuride 3832)",
+      "luz_por_lado_mm": {
+        "valor": 12.7,
+        "min": 12.7,
+        "max": 13.5,
+        "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+        "tipo_fuente": "primaria",
+        "nota": "«Side Space 1/2\" + 1/32\" / -0.0 [12.7 mm +.8 / -0.0]». El cajón mide el hueco menos 2 × 12,7 mm."
+      },
+      "largos_mm": [
+        {
+          "valor": 250,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 300,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 350,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 400,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 450,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 500,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 550,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 600,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 650,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        },
+        {
+          "valor": 700,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Largo métrico de la tabla de modelos (3832-E10 a E28)."
+        }
+      ],
+      "nota_largos": "También hay 6\" (148 mm) y 8\" (199 mm). La especificación pedía 250–600 de 50 en 50: Accuride llega a 700.",
+      "carga_kg": {
+        "valor": 45.5,
+        "min": null,
+        "max": null,
+        "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+        "tipo_fuente": "primaria",
+        "nota": "100 lb [45,5 kg] por par, con corredera de 22\" en cajón de 24\" y 50 000 ciclos."
+      },
+      "alto_mm": {
+        "valor": 45.7,
+        "min": null,
+        "max": null,
+        "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+        "tipo_fuente": "primaria",
+        "nota": "1.80\" [45,7 mm]."
+      },
+      "extension": "total",
+      "agujeros": {
+        "paso_mm": {
+          "valor": 32,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "«32 mm spacing on cabinet member holes»."
+        },
+        "retiro_primer_agujero_mm": {
+          "valor": 37,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Montaje sistema 32 con frente superpuesto (fig. 2): 37,0 mm desde el frente del mueble."
+        },
+        "diametro_mm": {
+          "valor": null,
+          "min": 4.4,
+          "max": 6.4,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Agujeros redondos de .172\" [4,4], .180\" [4,6] y .250\" [6,4], más ojales; la posición de cada uno depende del largo."
+        },
+        "tornillo": "Tornillo Euro System de 6 mm cabeza plana o #8 cabeza redonda (Accuride)."
+      },
+      "retroceso_frente_interior_mm": {
+        "valor": 3.2,
+        "min": null,
+        "max": null,
+        "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+        "tipo_fuente": "primaria",
+        "nota": "Con frente interior, la corredera se retrasa el espesor del frente más 1/8\" [3,2 mm]."
+      },
+      "nota": "Las de cierre suave no se relevaron: ninguna hoja de datos legible."
+    },
+    "rueditas": {
+      "nombre": "Corredera de rueditas, epoxi, montaje inferior o lateral (tipo Grass)",
+      "luz_por_lado_mm": {
+        "valor": 12.7,
+        "min": null,
+        "max": null,
+        "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+        "tipo_fuente": "primaria",
+        "nota": "«12.7mm (1/2\") Side Clearance»."
+      },
+      "largo_mm": {
+        "valor": null,
+        "min": 250,
+        "max": 800,
+        "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+        "tipo_fuente": "primaria",
+        "nota": "«Length: 250mm (14\") up to 800mm (32\")». La hoja no lista los largos intermedios."
+      },
+      "cargas_kg": [
+        {
+          "valor": 34.0,
+          "min": null,
+          "max": null,
+          "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+          "tipo_fuente": "primaria",
+          "nota": "75 lb."
+        },
+        {
+          "valor": 45.4,
+          "min": null,
+          "max": null,
+          "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+          "tipo_fuente": "primaria",
+          "nota": "100 lb."
+        },
+        {
+          "valor": 56.7,
+          "min": null,
+          "max": null,
+          "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+          "tipo_fuente": "primaria",
+          "nota": "125 lb."
+        }
+      ],
+      "ancho_cajon_max_mm": {
+        "valor": 914,
+        "min": null,
+        "max": null,
+        "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+        "tipo_fuente": "primaria",
+        "nota": "«Maximum Drawer Width: 36\"» (914 mm)."
+      },
+      "paso_agujeros_mm": {
+        "valor": 32,
+        "min": null,
+        "max": null,
+        "fuente": "Grass America, «Epoxy Roller Slides», hoja RSS-06/18 (2018)",
+        "tipo_fuente": "primaria",
+        "nota": "«Hole Pattern: 32mm»."
+      },
+      "extension": "simple, total o sobreextensión según la serie (6600, 6610, 1700, 1800, 5300)",
+      "posicion_agujeros": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La hoja no da la posición de los agujeros de fijación."
+      }
+    }
+  },
+  "sistema_32": {
+    "diametro_mm": {
+      "valor": 5,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+      "tipo_fuente": "primaria",
+      "nota": "«Can also be used to drill 5 mm system holes in side panels». Blum fija sus placas con tornillos sistema de Ø 5 mm."
+    },
+    "profundidad_mm": {
+      "valor": null,
+      "min": null,
+      "max": null,
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente: ningún catálogo legible da la profundidad del agujero de sistema."
+    },
+    "retiro_desde_frente_mm": {
+      "valor": 37,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+      "tipo_fuente": "primaria",
+      "nota": "«37 mm system holes». Coincide con Blum (placa de bisagra a 37) y Accuride (corredera a 37,0)."
+    },
+    "paso_mm": {
+      "valor": 32,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+      "tipo_fuente": "primaria",
+      "nota": "Plantilla con agujeros a 32 mm. wolfcraft también arma las hileras «im Raster von 32 mm»."
+    }
+  }
+}

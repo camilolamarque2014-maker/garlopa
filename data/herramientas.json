@@ -1,0 +1,686 @@
+{
+  "version_esquema": 1,
+  "grupos": [
+    {
+      "id": "manuales",
+      "nombre": "Manuales",
+      "herramientas": [
+        {
+          "id": "serrucho",
+          "nombre": "Serrucho"
+        },
+        {
+          "id": "serrucho_costilla",
+          "nombre": "Serrucho de costilla"
+        },
+        {
+          "id": "formones",
+          "nombre": "Formones"
+        },
+        {
+          "id": "cepillo",
+          "nombre": "Cepillo"
+        },
+        {
+          "id": "escofina",
+          "nombre": "Escofina"
+        },
+        {
+          "id": "prensas",
+          "nombre": "Prensas"
+        },
+        {
+          "id": "escuadra",
+          "nombre": "Escuadra"
+        },
+        {
+          "id": "gramil",
+          "nombre": "Gramil"
+        },
+        {
+          "id": "taladro_manual",
+          "nombre": "Taladro manual"
+        }
+      ]
+    },
+    {
+      "id": "electricas_portatiles",
+      "nombre": "Eléctricas portátiles",
+      "herramientas": [
+        {
+          "id": "taladro_atornillador",
+          "nombre": "Taladro/atornillador"
+        },
+        {
+          "id": "sierra_circular",
+          "nombre": "Sierra circular"
+        },
+        {
+          "id": "caladora",
+          "nombre": "Caladora"
+        },
+        {
+          "id": "ingletadora",
+          "nombre": "Ingletadora"
+        },
+        {
+          "id": "router",
+          "nombre": "Router/fresadora de mano"
+        },
+        {
+          "id": "galletera",
+          "nombre": "Galletera"
+        },
+        {
+          "id": "lijadora",
+          "nombre": "Lijadora"
+        },
+        {
+          "id": "tupi_mano",
+          "nombre": "Tupí de mano"
+        }
+      ]
+    },
+    {
+      "id": "fijas",
+      "nombre": "Fijas",
+      "herramientas": [
+        {
+          "id": "sierra_mesa",
+          "nombre": "Sierra de mesa"
+        },
+        {
+          "id": "sierra_sin_fin",
+          "nombre": "Sierra sin fin"
+        },
+        {
+          "id": "garlopa",
+          "nombre": "Garlopa/cepilladora"
+        },
+        {
+          "id": "regruesadora",
+          "nombre": "Regruesadora"
+        },
+        {
+          "id": "escopleadora",
+          "nombre": "Escopleadora"
+        },
+        {
+          "id": "torno",
+          "nombre": "Torno"
+        },
+        {
+          "id": "agujereadora_banco",
+          "nombre": "Agujereadora de banco"
+        }
+      ]
+    },
+    {
+      "id": "accesorios",
+      "nombre": "Accesorios",
+      "herramientas": [
+        {
+          "id": "mecha_forstner_15",
+          "nombre": "Mecha Forstner 15 mm"
+        },
+        {
+          "id": "mecha_forstner_35",
+          "nombre": "Mecha Forstner 35 mm"
+        },
+        {
+          "id": "plantilla_tarugos",
+          "nombre": "Plantilla de tarugos"
+        },
+        {
+          "id": "plantilla_pocket",
+          "nombre": "Plantilla de tornillo oculto (tipo pocket)"
+        },
+        {
+          "id": "plantilla_cola_milano",
+          "nombre": "Plantilla de colas de milano"
+        }
+      ]
+    },
+    {
+      "id": "cnc",
+      "nombre": "CNC",
+      "herramientas": [
+        {
+          "id": "router_cnc",
+          "nombre": "Router CNC"
+        },
+        {
+          "id": "laser",
+          "nombre": "Láser"
+        }
+      ]
+    }
+  ],
+  "requisitos": [
+    {
+      "ensamble": "tarugos",
+      "alternativas": [
+        [
+          "taladro_atornillador",
+          "plantilla_tarugos"
+        ],
+        [
+          "agujereadora_banco",
+          "plantilla_tarugos"
+        ],
+        [
+          "taladro_manual",
+          "plantilla_tarugos"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014); Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "wolfcraft: taladro + plantilla (Dübelhilfe). Fairham perfora con berbiquí. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "tornillos",
+      "alternativas": [
+        [
+          "taladro_atornillador"
+        ],
+        [
+          "taladro_manual"
+        ]
+      ],
+      "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+      "nota": "Pre-agujero con mecha; atornillar a mano o con máquina. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "tornillo_oculto",
+      "alternativas": [
+        [
+          "taladro_atornillador",
+          "plantilla_pocket"
+        ]
+      ],
+      "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018); wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+      "nota": "Plantilla con buje inclinado y mecha escalonada. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "minifix",
+      "alternativas": [
+        [
+          "taladro_atornillador",
+          "mecha_forstner_15"
+        ],
+        [
+          "agujereadora_banco",
+          "mecha_forstner_15"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Häfele America, catálogo «Consumables and Tools», «Specialty Bits», p. 12.93",
+      "nota": "Excéntrica de Ø 15 mm. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "bisagra_cazoleta",
+      "alternativas": [
+        [
+          "taladro_atornillador",
+          "mecha_forstner_35"
+        ],
+        [
+          "agujereadora_banco",
+          "mecha_forstner_35"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2; Häfele America, catálogo «Consumables and Tools», «Specialty Bits», p. 12.93",
+      "nota": "Cazoleta de Ø 35 mm. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "corredera_telescopica",
+      "alternativas": [
+        [
+          "taladro_atornillador"
+        ],
+        [
+          "taladro_manual"
+        ]
+      ],
+      "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+      "nota": "Se atornilla. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "sistema_32",
+      "alternativas": [
+        [
+          "taladro_atornillador",
+          "plantilla_tarugos"
+        ],
+        [
+          "agujereadora_banco"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014); Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+      "nota": "La regla de tarugos de wolfcraft (Dübelleiste) trae buje de 5 mm y paso de 32 mm. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "ranura_fondo",
+      "alternativas": [
+        [
+          "router"
+        ],
+        [
+          "tupi_mano"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "rebaje",
+      "alternativas": [
+        [
+          "router"
+        ],
+        [
+          "tupi_mano"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "serrucho_costilla",
+          "formones"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "caja_espiga_ciega",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "escopleadora",
+          "sierra_mesa"
+        ],
+        [
+          "escopleadora",
+          "sierra_sin_fin"
+        ],
+        [
+          "router",
+          "serrucho_costilla"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Fairham la hace con serrucho, formón de escoplear y gramil. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "caja_espiga_pasante",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "escopleadora",
+          "sierra_mesa"
+        ],
+        [
+          "escopleadora",
+          "sierra_sin_fin"
+        ],
+        [
+          "router",
+          "serrucho_costilla"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Igual que la ciega. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "caja_espiga_acunada",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "escopleadora",
+          "serrucho_costilla",
+          "formones"
+        ],
+        [
+          "router",
+          "serrucho_costilla",
+          "formones"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Las cuñas se cortan a serrucho y se ajustan con formón. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "media_madera_esquina",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "media_madera_t",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "media_madera_cruz",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "cola_milano_pasante",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "router",
+          "plantilla_cola_milano"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Ejemplo de la especificación: serrucho de costilla + formones, o router + plantilla. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "cola_milano_ciega",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "router",
+          "plantilla_cola_milano"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "cola_milano_deslizante",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "router"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Con router hace falta fresa de cola de milano (no está en la lista de herramientas). Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "horquilla",
+      "alternativas": [
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "sierra_sin_fin",
+          "formones"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+      "nota": "Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "ranura_lengueta",
+      "alternativas": [
+        [
+          "router"
+        ],
+        [
+          "tupi_mano"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "lengueta_suelta",
+      "alternativas": [
+        [
+          "router"
+        ],
+        [
+          "tupi_mano"
+        ],
+        [
+          "sierra_mesa"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "ranura_estante",
+      "alternativas": [
+        [
+          "router"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "serrucho_costilla",
+          "formones"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "union_dedos",
+      "alternativas": [
+        [
+          "sierra_mesa"
+        ],
+        [
+          "router"
+        ],
+        [
+          "serrucho_costilla",
+          "formones",
+          "gramil"
+        ],
+        [
+          "router_cnc"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "inglete_simple",
+      "alternativas": [
+        [
+          "ingletadora"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "sierra_circular"
+        ],
+        [
+          "serrucho_costilla"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "inglete_lengueta",
+      "alternativas": [
+        [
+          "sierra_mesa"
+        ],
+        [
+          "ingletadora",
+          "router"
+        ],
+        [
+          "ingletadora",
+          "tupi_mano"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "inglete_estaquillas",
+      "alternativas": [
+        [
+          "ingletadora",
+          "serrucho_costilla"
+        ],
+        [
+          "sierra_mesa"
+        ],
+        [
+          "serrucho_costilla"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Criterio del proyecto. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "galletas",
+      "alternativas": [
+        [
+          "galletera"
+        ]
+      ],
+      "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9; wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+      "nota": "wolfcraft la hace con un accesorio para amoladora (Multiholzfräse). Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "a_tope_encolado",
+      "alternativas": [
+        [
+          "prensas"
+        ]
+      ],
+      "fuente": null,
+      "nota": "Cualquier herramienta de corte a escuadra; lo que no puede faltar son las prensas. Las prensas para encolar se dan por supuestas."
+    },
+    {
+      "ensamble": "a_tope_tornillo",
+      "alternativas": [
+        [
+          "taladro_atornillador"
+        ],
+        [
+          "taladro_manual"
+        ]
+      ],
+      "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+      "nota": "Las prensas para encolar se dan por supuestas."
+    }
+  ]
+}

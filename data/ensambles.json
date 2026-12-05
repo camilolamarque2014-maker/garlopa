@@ -1,0 +1,1774 @@
+{
+  "version_esquema": 1,
+  "fuente": "Ver docs/FUENTES_HERRAJES.md. «resistencia» y «facilidad» son criterio del proyecto (1 a 5); las reglas citan su fuente.",
+  "ensambles": [
+    {
+      "id": "tarugos",
+      "nombre": "Tarugos de madera",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. En los ensayos de Wandel los tarugos rompieron en promedio a 135 lb contra 172 lb de la caja y espiga (pino abeto): unos 25 % más débiles."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con taladro y plantilla de tarugos es de las uniones más simples; sin plantilla cuesta alinear los agujeros."
+      },
+      "reglas": {
+        "diametro_fraccion_espesor": {
+          "valor": null,
+          "min": 0.4,
+          "max": 0.6,
+          "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+          "tipo_fuente": "primaria",
+          "nota": "«Der Dübeldurchmesser sollte zwischen 2/5 und 3/5 der Holzstärke betragen» (p. 6)."
+        },
+        "profundidad_max_en_cara_fraccion_espesor": {
+          "valor": 0.667,
+          "min": null,
+          "max": null,
+          "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+          "tipo_fuente": "primaria",
+          "nota": "En uniones en L y en T, el agujero en la cara se perfora como máximo a 2/3 del espesor (p. 6)."
+        },
+        "holgura_cola_mm": {
+          "valor": null,
+          "min": 2,
+          "max": 3,
+          "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+          "tipo_fuente": "primaria",
+          "nota": "El resto del tarugo va en la testa (canto) más 2 a 3 mm de luz para la cola (p. 6). En uniones de testa contra testa: la mitad del tarugo en cada pieza más unos 2 mm."
+        },
+        "ejemplo_18mm_tarugo_40": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+          "tipo_fuente": "primaria",
+          "nota": "Ejemplo de la guía: tablero de 18 mm y tarugo de 40: 12 mm en la cara y 28 + 2 = 30 mm en el canto (p. 6)."
+        },
+        "posicion_en_espesor_fraccion": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+          "tipo_fuente": "primaria",
+          "nota": "La plantilla (Meisterdübler) centra los agujeros «immer genau in der Kantenmitte» (p. 7)."
+        },
+        "distancia_min_al_canto_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número."
+        },
+        "separacion_max_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente para muebles de placa. wolfcraft permite un tarugo cada 32 mm con su regla, sin fijar un máximo (p. 13)."
+        },
+        "separacion_union_de_cantos_mm": {
+          "valor": null,
+          "min": 229,
+          "max": 254,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Para unir tablas canto con canto: «place the dowels 9 ins. to 10 ins. apart, and place two dowels at each end» (p. 96)."
+        }
+      },
+      "descripcion": "Espigas redondas de haya, encoladas, en agujeros enfrentados. Las medidas de cada tarugo están en herrajes.json."
+    },
+    {
+      "id": "tornillos",
+      "nombre": "Tornillos",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "cara_cara"
+      ],
+      "resistencia": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. En los ensayos de Wandel un tornillo en la testa rompió a 85 lb contra 172 lb de la caja y espiga (pino abeto); el autor dice que las uniones atornilladas ceden mucho antes de romper."
+      },
+      "facilidad": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Alcanza con un taladro atornillador."
+      },
+      "reglas": {
+        "pre_agujero_fraccion_raiz_madera_blanda": {
+          "valor": 0.7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: agujero guía de alrededor del 70 % del diámetro de raíz de la rosca."
+        },
+        "pre_agujero_fraccion_raiz_madera_dura": {
+          "valor": 0.9,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: alrededor del 90 % en maderas duras."
+        },
+        "pre_agujero_fraccion_raiz_aglomerado": {
+          "valor": null,
+          "min": 0.5,
+          "max": 0.9,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: en aglomerado la extracción no cambia significativamente entre 50 % y 90 % del diámetro de raíz. El aviso de la especificación (tornillo en canto de MDF o aglomerado sin pre-agujero) no tiene un número propio en esta fuente."
+        },
+        "pre_agujero_cana_fraccion": {
+          "valor": 1.0,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: la parte del agujero que recibe la caña lisa, igual al diámetro de la caña o apenas menor."
+        },
+        "distancia_min_al_extremo_fraccion_espesor_pieza_sujeta": {
+          "valor": 1.0,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: la distancia al extremo no menor que el espesor de la pieza que se sujeta."
+        },
+        "distancia_min_al_canto_fraccion_espesor_pieza_sujeta": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: la distancia al borde no menor que la mitad del espesor de la pieza que se sujeta."
+        },
+        "penetracion_recomendada_diametros": {
+          "valor": 7,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: penetración de la rosca de 7 veces el diámetro de la caña; con 4 veces la carga máxima baja a menos de 3/4."
+        },
+        "espesor_pieza_sujeta_fraccion_penetracion": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: la pieza que se sujeta, de alrededor de la mitad de la penetración en la que recibe la punta."
+        },
+        "extraccion_testa_fraccion_cara": {
+          "valor": 0.75,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10: en la testa la extracción es errática y promedia el 75 % de la del costado, si no se raja."
+        },
+        "aglomerado_k_cara": {
+          "valor": 41.1,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11, ec. 8–12: coeficiente K de extracción desde la cara del aglomerado (unidades métricas)."
+        },
+        "aglomerado_k_canto": {
+          "valor": 31.8,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: K desde el canto: el canto retiene menos que la cara. La especificación pide desaconsejar tornillos y clavos en el canto de melamina; no se encontró una fuente con número para esa regla."
+        },
+        "tirafondo_pre_agujero_fraccion_cana_blandas": {
+          "valor": null,
+          "min": 0.4,
+          "max": 0.7,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: para tirafondos, la parte roscada en maderas blandas livianas (cedros, pinos blancos), 40 % a 70 % del diámetro de la caña."
+        },
+        "tirafondo_pre_agujero_fraccion_cana_pinos": {
+          "valor": null,
+          "min": 0.6,
+          "max": 0.75,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: pino oregón y pino del sur, 60 % a 75 %."
+        },
+        "tirafondo_pre_agujero_fraccion_cana_duras": {
+          "valor": null,
+          "min": 0.65,
+          "max": 0.85,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–11: maderas duras densas como roble, 65 % a 85 %."
+        }
+      },
+      "descripcion": "Tornillo para madera o autorroscante de cabeza fresada que atraviesa una pieza y entra en la otra."
+    },
+    {
+      "id": "tornillo_oculto",
+      "nombre": "Tornillo oculto (pocket hole)",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. En los ensayos de Wandel el tornillo oculto rompió en promedio a 99 lb (111 lb con cola) contra 222 lb de la caja y espiga: la mitad."
+      },
+      "facilidad": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con la plantilla y la mecha escalonada es muy rápido; no lleva tiempo de secado."
+      },
+      "reglas": {
+        "largo_tornillo_por_espesor": [
+          {
+            "espesor_mm": {
+              "valor": 13,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1/2\"."
+            },
+            "largo_mm": {
+              "valor": 25,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1\"; Kreg recomienda cabeza redonda (panhead)."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 16,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "5/8\"."
+            },
+            "largo_mm": {
+              "valor": 25,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 19,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "3/4\"."
+            },
+            "largo_mm": {
+              "valor": 32,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/4\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 22,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "7/8\"."
+            },
+            "largo_mm": {
+              "valor": 38,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/2\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 25,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1\"."
+            },
+            "largo_mm": {
+              "valor": 38,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/2\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 29,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/8\"."
+            },
+            "largo_mm": {
+              "valor": 38,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/2\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 32,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/4\"."
+            },
+            "largo_mm": {
+              "valor": 51,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "2\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 35,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 3/8\"."
+            },
+            "largo_mm": {
+              "valor": 51,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "2\"."
+            }
+          },
+          {
+            "espesor_mm": {
+              "valor": 38,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "1 1/2\"."
+            },
+            "largo_mm": {
+              "valor": 64,
+              "min": null,
+              "max": null,
+              "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+              "tipo_fuente": "primaria",
+              "nota": "2 1/2\"."
+            }
+          }
+        ],
+        "largo_tornillo_por_espesor_metrico": [
+          {
+            "espesor_desde_mm": {
+              "valor": 12,
+              "min": null,
+              "max": null,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Undercover Jig (p. 19)."
+            },
+            "tornillo": "4 × 25 mm"
+          },
+          {
+            "espesor_desde_mm": {
+              "valor": 19,
+              "min": null,
+              "max": null,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Undercover Jig (p. 19)."
+            },
+            "tornillo": "4 × 30 mm"
+          },
+          {
+            "espesor_desde_mm": {
+              "valor": 27,
+              "min": null,
+              "max": null,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Undercover Jig (p. 19)."
+            },
+            "tornillo": "4 × 40 mm"
+          },
+          {
+            "espesor_desde_mm": {
+              "valor": 38,
+              "min": null,
+              "max": null,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Undercover Jig (p. 19)."
+            },
+            "tornillo": "4 × 60 mm"
+          }
+        ],
+        "primer_agujero_desde_canto_mm": {
+          "valor": 51,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "En piezas anchas, el primer agujero a 2\" (51 mm) del borde del tablero."
+        },
+        "separacion_mm": {
+          "valor": null,
+          "min": 152,
+          "max": 203,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "Después, uno cada 6\" a 8\" (152 a 203 mm) entre centros."
+        },
+        "ancho_min_dos_agujeros_mm": {
+          "valor": 60,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "Para piezas de al menos 2 3/8\" (60 mm) de ancho el manual muestra dos agujeros."
+        },
+        "diametro_cajera_mm": {
+          "valor": 9.5,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, «Easy-Set Pocket-Hole Drill Bit» KPHA300 (kregtool.com)",
+          "tipo_fuente": "primaria",
+          "nota": "Mecha escalonada de 3/8\"."
+        },
+        "rosca_gruesa_para": "madera blanda, aglomerado, MDF, melamina y multilaminado (Kreg #8)",
+        "rosca_fina_para": "madera dura (Kreg #7)",
+        "agujero_solo_en_pieza_que_topa": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+          "tipo_fuente": "primaria",
+          "nota": "Se perfora solo la pieza que apoya su testa contra la otra (p. 20)."
+        }
+      },
+      "descripcion": "Tornillo en un agujero inclinado con cajera, hecho con plantilla y mecha escalonada. Queda oculto del lado visto."
+    },
+    {
+      "id": "minifix",
+      "nombre": "Minifix (excéntrica y perno)",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Sin ensayo comparable encontrado. Se ubica con los tarugos por ser unión de placa desmontable."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Requiere mecha Forstner de 15 mm y precisión en tres agujeros que tienen que coincidir."
+      },
+      "reglas": {
+        "excentrica_diametro_mm": {
+          "valor": 15,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "Ver herrajes.json → minifix."
+        },
+        "excentrica_centro_al_canto_mm": {
+          "valor": null,
+          "min": 24,
+          "max": 34,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "24 o 34 mm según el perno."
+        },
+        "espesor_min_mm": {
+          "valor": 12,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
+          "tipo_fuente": "secundaria",
+          "nota": "La variante más chica de la tabla es para madera desde 12 mm."
+        },
+        "suele_combinarse_con_tarugos": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Práctica común de armado; sin fuente con número."
+        }
+      },
+      "descripcion": "Unión desmontable de muebles de placa: una excéntrica en la cara de una pieza tira de un perno roscado en la otra."
+    },
+    {
+      "id": "bisagra_cazoleta",
+      "nombre": "Bisagra de cazoleta",
+      "contactos": [
+        "a_tope_l",
+        "paralelas_con_luz"
+      ],
+      "resistencia": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. No aplica: es un herraje que ubica o mueve piezas, no una unión que se cargue como las demás."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con mecha de 35 mm y taladro se hace; el ajuste fino lo dan los tornillos de la bisagra."
+      },
+      "reglas": {
+        "distancia_entre_bisagras_extremas_min_fraccion_ancho_puerta": {
+          "valor": 1.0,
+          "min": null,
+          "max": null,
+          "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), «Quick reference», p. 2",
+          "tipo_fuente": "primaria",
+          "nota": "«The distance between the top and bottom hinges must be greater than the width of the door»."
+        },
+        "distancia_c_mm": {
+          "valor": null,
+          "min": 3,
+          "max": 7,
+          "fuente": "Blum Inc., «Concealed hinges» (© 2016), CLIP top BLUMOTION 110°, tablas «Overlay and reveal» (construcción de panel)",
+          "tipo_fuente": "primaria",
+          "nota": "Ver herrajes.json → bisagra_cazoleta."
+        },
+        "no_chocar_otra_perforacion": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Aviso de la especificación (§4.4); es una comprobación geométrica, sin número."
+        }
+      },
+      "descripcion": "Herraje: cazoleta de 35 mm en la puerta y base en el lateral. Las medidas están en herrajes.json."
+    },
+    {
+      "id": "corredera_telescopica",
+      "nombre": "Corredera telescópica",
+      "contactos": [
+        "paralelas_con_luz"
+      ],
+      "resistencia": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. No aplica: es un herraje que ubica o mueve piezas, no una unión que se cargue como las demás."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Solo taladro atornillador; hay que respetar la luz por lado."
+      },
+      "reglas": {
+        "luz_por_lado_mm": {
+          "valor": 12.7,
+          "min": 12.7,
+          "max": 13.5,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "+0,8 / −0 mm."
+        },
+        "ancho_cajon_max_fraccion_largo": {
+          "valor": 1.0,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "La 3832 no es para cajones de archivo lateral, «wider than it is deep»: el ancho no debería superar la profundidad."
+        },
+        "retroceso_frente_interior_mm": {
+          "valor": 3.2,
+          "min": null,
+          "max": null,
+          "fuente": "Accuride, hoja técnica 3832E / 3834E (32 mm System Box Drawer Slide)",
+          "tipo_fuente": "primaria",
+          "nota": "Espesor del frente + 3,2 mm."
+        }
+      },
+      "descripcion": "Herraje: dos guías metálicas por cajón. Las medidas están en herrajes.json."
+    },
+    {
+      "id": "sistema_32",
+      "nombre": "Soportes de estante (sistema 32)",
+      "contactos": [
+        "a_tope_t"
+      ],
+      "resistencia": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. No aplica: es un herraje que ubica o mueve piezas, no una unión que se cargue como las demás."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con plantilla es rápido; a mano hay que marcar muchos agujeros alineados."
+      },
+      "reglas": {
+        "diametro_mm": {
+          "valor": 5,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+          "tipo_fuente": "primaria",
+          "nota": "Ver herrajes.json → sistema_32."
+        },
+        "retiro_desde_frente_mm": {
+          "valor": 37,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+          "tipo_fuente": "primaria",
+          "nota": ""
+        },
+        "paso_mm": {
+          "valor": 32,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele America, catálogo «Connectors and Shelf Supports», Rafix Installer Kit, pp. 11.16–11.17",
+          "tipo_fuente": "primaria",
+          "nota": ""
+        }
+      },
+      "descripcion": "Hileras de agujeros de 5 mm cada 32 mm en los laterales para pernos de estante."
+    },
+    {
+      "id": "ranura_fondo",
+      "nombre": "Ranura para fondo",
+      "contactos": [
+        "encastre"
+      ],
+      "resistencia": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Sostiene el fondo; no se ensayó como unión."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con router, tupí o sierra de mesa."
+      },
+      "reglas": {
+        "profundidad_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número para la ranura del fondo."
+        },
+        "retiro_desde_atras_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número."
+        },
+        "ancho_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Igual al espesor del fondo más el juego que el usuario elija; sin fuente con número."
+        }
+      },
+      "descripcion": "Canal a lo largo del lateral, cerca del borde de atrás, donde entra el fondo."
+    },
+    {
+      "id": "rebaje",
+      "nombre": "Rebaje",
+      "contactos": [
+        "a_tope_l",
+        "encastre"
+      ],
+      "resistencia": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Solo, con cola, es poco más que una unión a tope; suele llevar clavos o tornillos."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Un solo corte escalonado con router, tupí o sierra de mesa."
+      },
+      "reglas": {
+        "profundidad_fraccion_espesor": {
+          "valor": 0.333,
+          "min": 0.333,
+          "max": 0.667,
+          "fuente": "Rodriguez, M., «All About Rabbet and Dado Joints», Fine Woodworking (12/09/2005)",
+          "tipo_fuente": "secundaria",
+          "nota": "«The proportion of the rabbet to the thickness of the material is about 1/3». Para 3/4\" (19 mm): al menos 1/4\" y nunca más de 1/2\"."
+        },
+        "ancho_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Igual al espesor de la pieza que entra; sin fuente con número."
+        }
+      },
+      "descripcion": "Escalón en el borde de una pieza donde apoya la otra."
+    },
+    {
+      "id": "caja_espiga_ciega",
+      "nombre": "Caja y espiga ciega",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l"
+      ],
+      "resistencia": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Wandel: la caja y espiga fue la más resistente de sus ensayos. Ojo: en el ensayo de Fine Woodworking (2009) la espiga corta (stub) fue la más débil de 18 uniones; depende del largo de la espiga."
+      },
+      "facilidad": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. A mano lleva serrucho de costilla, formones y gramil; con escopleadora o router es más fácil."
+      },
+      "reglas": {
+        "espiga_espesor_fraccion": {
+          "valor": 0.333,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«the thickness of the tenon should be one-third the thickness of the timber» (p. 82). Lo mismo dicen Frid (Fine Woodworking, 1976) y Rodriguez (2019, «1/3 as thick as the thinnest material»)."
+        },
+        "espiga_espesor_max_fraccion": {
+          "valor": null,
+          "min": null,
+          "max": 0.5,
+          "fuente": "Frid, T., «Mortise and tenon», Fine Woodworking n.º 3 (1976)",
+          "tipo_fuente": "secundaria",
+          "nota": "Frid admite espigas de la mitad o más del espesor del faldón en mesas, donde la pata es mucho más gruesa."
+        },
+        "holgura_fondo_caja_mm": {
+          "valor": null,
+          "min": 1.6,
+          "max": 3.2,
+          "fuente": "Caspar, T., «Haunched Mortise & Tenon», Popular Woodworking (popularwoodworking.com)",
+          "tipo_fuente": "secundaria",
+          "nota": "Luz de 1/16\" a 1/8\" entre la punta de la espiga y el fondo de la caja."
+        },
+        "distancia_min_caja_al_extremo_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número para la distancia de la caja al extremo. Caspar pide que el diente (haunch) empiece al menos 1/2\" (12,7 mm) por debajo de la punta de la pata, y Fairham deja un sobrante («horn») de 1\" a 3\" en el montante mientras se trabaja."
+        },
+        "profundidad_caja_fraccion_ancho_montante": {
+          "valor": 0.875,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "En ebanistería liviana, la caja llega a unos 7/8 del ancho del montante (p. 90–91)."
+        }
+      },
+      "descripcion": "Espiga rectangular que entra en una caja sin atravesar la pieza."
+    },
+    {
+      "id": "caja_espiga_pasante",
+      "nombre": "Caja y espiga pasante",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l"
+      ],
+      "resistencia": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Misma familia que la ciega; la espiga entera trabaja."
+      },
+      "facilidad": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Igual que la ciega, y la cara de salida queda a la vista."
+      },
+      "reglas": {
+        "espiga_espesor_fraccion": {
+          "valor": 0.333,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«the thickness of the tenon should be one-third the thickness of the timber» (p. 82). Lo mismo dicen Frid (Fine Woodworking, 1976) y Rodriguez (2019, «1/3 as thick as the thinnest material»)."
+        },
+        "espiga_espesor_max_fraccion": {
+          "valor": null,
+          "min": null,
+          "max": 0.5,
+          "fuente": "Frid, T., «Mortise and tenon», Fine Woodworking n.º 3 (1976)",
+          "tipo_fuente": "secundaria",
+          "nota": "Frid admite espigas de la mitad o más del espesor del faldón en mesas, donde la pata es mucho más gruesa."
+        },
+        "holgura_fondo_caja_mm": {
+          "valor": null,
+          "min": 1.6,
+          "max": 3.2,
+          "fuente": "Caspar, T., «Haunched Mortise & Tenon», Popular Woodworking (popularwoodworking.com)",
+          "tipo_fuente": "secundaria",
+          "nota": "Luz de 1/16\" a 1/8\" entre la punta de la espiga y el fondo de la caja."
+        },
+        "distancia_min_caja_al_extremo_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número para la distancia de la caja al extremo. Caspar pide que el diente (haunch) empiece al menos 1/2\" (12,7 mm) por debajo de la punta de la pata, y Fairham deja un sobrante («horn») de 1\" a 3\" en el montante mientras se trabaja."
+        }
+      },
+      "descripcion": "La espiga atraviesa la pieza y se ve del otro lado."
+    },
+    {
+      "id": "caja_espiga_acunada",
+      "nombre": "Caja y espiga pasante acuñada",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l"
+      ],
+      "resistencia": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": "Rodriguez, M., «11 Mortise-and-Tenon Variations», Fine Woodworking n.º 274 (2019)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Las cuñas aprietan la espiga en la caja: «Wedging the end of a tenon reinforces the joint» (Rodriguez, 2019)."
+      },
+      "facilidad": {
+        "valor": 1,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Suma el corte y ajuste de las cuñas a una caja y espiga pasante."
+      },
+      "reglas": {
+        "espiga_espesor_fraccion": {
+          "valor": 0.333,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«the thickness of the tenon should be one-third the thickness of the timber» (p. 82). Lo mismo dicen Frid (Fine Woodworking, 1976) y Rodriguez (2019, «1/3 as thick as the thinnest material»)."
+        },
+        "espiga_espesor_max_fraccion": {
+          "valor": null,
+          "min": null,
+          "max": 0.5,
+          "fuente": "Frid, T., «Mortise and tenon», Fine Woodworking n.º 3 (1976)",
+          "tipo_fuente": "secundaria",
+          "nota": "Frid admite espigas de la mitad o más del espesor del faldón en mesas, donde la pata es mucho más gruesa."
+        },
+        "holgura_fondo_caja_mm": {
+          "valor": null,
+          "min": 1.6,
+          "max": 3.2,
+          "fuente": "Caspar, T., «Haunched Mortise & Tenon», Popular Woodworking (popularwoodworking.com)",
+          "tipo_fuente": "secundaria",
+          "nota": "Luz de 1/16\" a 1/8\" entre la punta de la espiga y el fondo de la caja."
+        },
+        "distancia_min_caja_al_extremo_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número para la distancia de la caja al extremo. Caspar pide que el diente (haunch) empiece al menos 1/2\" (12,7 mm) por debajo de la punta de la pata, y Fairham deja un sobrante («horn») de 1\" a 3\" en el montante mientras se trabaja."
+        },
+        "cunas": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«The tenons should be wedged diagonally» (p. 73). En la espiga ciega acuñada (fox-wedged), los cortes van a unos 3/16\" (4,8 mm) de cada lado (p. 76)."
+        },
+        "separacion_max_entre_espigas_mm": {
+          "valor": 76,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Entre espigas: «should in no case exceed 3 ins.» (p. 73)."
+        }
+      },
+      "descripcion": "Espiga pasante abierta con cortes donde se clavan cuñas encoladas."
+    },
+    {
+      "id": "media_madera_esquina",
+      "nombre": "Media madera en esquina",
+      "contactos": [
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": "Moore, D. y McKenna, T., «Joinery Shootout», Fine Woodworking n.º 203 (2009)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. En el ensayo de Fine Woodworking (2009) la media madera fue la más fuerte de 18 uniones de marco. Se dejó en 4 porque depende mucho de la cola."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Dos cortes iguales a media madera."
+      },
+      "reglas": {
+        "rebaje_fraccion_espesor": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«by cutting half the depth of the wood away»; en la esquina cada pieza se rebaja de lados opuestos (p. 13)."
+        }
+      },
+      "descripcion": "Las dos piezas se rebajan a la mitad del espesor en el extremo y se superponen."
+    },
+    {
+      "id": "media_madera_t",
+      "nombre": "Media madera en T",
+      "contactos": [
+        "a_tope_t",
+        "cara_cara"
+      ],
+      "resistencia": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": "Moore, D. y McKenna, T., «Joinery Shootout», Fine Woodworking n.º 203 (2009)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Igual que la media madera en esquina."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Un rebaje en el medio de una pieza y otro en el extremo de la otra."
+      },
+      "reglas": {
+        "rebaje_fraccion_espesor": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«each piece of wood has half its thickness cut away» (p. 28)."
+        }
+      },
+      "descripcion": "Una pieza termina sobre la otra; cada una pierde la mitad del espesor."
+    },
+    {
+      "id": "media_madera_cruz",
+      "nombre": "Media madera en cruz",
+      "contactos": [
+        "cruz"
+      ],
+      "resistencia": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": "Moore, D. y McKenna, T., «Joinery Shootout», Fine Woodworking n.º 203 (2009)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Igual que la media madera en esquina."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Dos rebajes en el medio de las piezas."
+      },
+      "reglas": {
+        "rebaje_fraccion_espesor": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«each piece of wood has half its thickness cut away» (p. 28)."
+        }
+      },
+      "descripcion": "Las piezas se cruzan y quedan al ras."
+    },
+    {
+      "id": "cola_milano_pasante",
+      "nombre": "Cola de milano pasante",
+      "contactos": [
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Unión trabada mecánicamente; Rodriguez dice que la de dedos es «probably as strong as the through dovetail». Sin ensayo con números."
+      },
+      "facilidad": {
+        "valor": 1,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. A mano exige mucha práctica; con router hace falta plantilla."
+      },
+      "reglas": {
+        "pendiente": {
+          "valor": null,
+          "min": 0.125,
+          "max": 0.1667,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«An inclination of one in eight is considered correct» y nunca más empinada que 1 en 6 (p. 134). La regla de 1:6 en blandas y 1:8 en duras que repiten otros autores no se pudo verificar en una fuente primaria."
+        }
+      },
+      "descripcion": "Colas en una pieza y pines en la otra, vistas de los dos lados."
+    },
+    {
+      "id": "cola_milano_ciega",
+      "nombre": "Cola de milano ciega (de cajón)",
+      "contactos": [
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Como la pasante, trabada en una dirección."
+      },
+      "facilidad": {
+        "valor": 1,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Más difícil que la pasante a mano: los pines se cortan en una caja ciega."
+      },
+      "reglas": {
+        "pendiente": {
+          "valor": null,
+          "min": 0.125,
+          "max": 0.1667,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«An inclination of one in eight is considered correct» y nunca más empinada que 1 en 6 (p. 134). La regla de 1:6 en blandas y 1:8 en duras que repiten otros autores no se pudo verificar en una fuente primaria."
+        },
+        "solape_frente_mm": {
+          "valor": 6.35,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Se gramilea para dejar «a 1/4-in. lap on the front» (p. 136)."
+        }
+      },
+      "descripcion": "Las colas no se ven desde el frente (frente de cajón)."
+    },
+    {
+      "id": "cola_milano_deslizante",
+      "nombre": "Cola de milano deslizante",
+      "contactos": [
+        "a_tope_t"
+      ],
+      "resistencia": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Trabada contra el arrancamiento; sin ensayo con números."
+      },
+      "facilidad": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con router y fresa de cola de milano; a mano es una ranura en cola (Fairham, «Dovetail Grooving»)."
+      },
+      "reglas": {
+        "pendiente": {
+          "valor": null,
+          "min": 0.125,
+          "max": 0.1667,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«An inclination of one in eight is considered correct» y nunca más empinada que 1 en 6 (p. 134). La regla de 1:6 en blandas y 1:8 en duras que repiten otros autores no se pudo verificar en una fuente primaria."
+        },
+        "profundidad_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número."
+        }
+      },
+      "descripcion": "Una lengüeta en cola de milano corre dentro de una ranura igual."
+    },
+    {
+      "id": "horquilla",
+      "nombre": "Horquilla (bridle)",
+      "contactos": [
+        "esquina",
+        "a_tope_t"
+      ],
+      "resistencia": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Mucha superficie de cola; sin ensayo con números legibles."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Cortes al hilo y una caja abierta; se hace a mano o con sierra sin fin o de mesa."
+      },
+      "reglas": {
+        "espiga_espesor_fraccion": {
+          "valor": null,
+          "min": 0.333,
+          "max": 0.333,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "«divide the thickness of the timber into three equal parts» (p. 39)."
+        }
+      },
+      "descripcion": "Caja abierta en el extremo de una pieza y espiga en la otra, como una caja y espiga abierta."
+    },
+    {
+      "id": "ranura_lengueta",
+      "nombre": "Ranura y lengüeta",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "encastre"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Más superficie de cola que la unión a tope; sin ensayo con números."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con router, tupí o sierra de mesa."
+      },
+      "reglas": {
+        "lengueta_espesor_fraccion": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente primaria con número. Fairham da cepillos para tablas de 3/8\", 5/8\" y 3/4\" y dice que las más gruesas se unen con tarugos o lengüeta suelta (p. 51)."
+        }
+      },
+      "descripcion": "Una pieza tiene una lengüeta en el canto que entra en la ranura de la otra."
+    },
+    {
+      "id": "lengueta_suelta",
+      "nombre": "Lengüeta suelta (spline)",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Similar a ranura y lengüeta."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Dos ranuras iguales y una tira; con router o sierra de mesa."
+      },
+      "reglas": {
+        "lengueta_espesor_fraccion": {
+          "valor": 0.333,
+          "min": null,
+          "max": null,
+          "fuente": "Rodriguez, M., «All About Spline Joints», Fine Woodworking (12/09/2005)",
+          "tipo_fuente": "secundaria",
+          "nota": "Para material de 3/4\" la lengüeta es de 1/4\" (un tercio)."
+        },
+        "lengueta_ancho_max_fraccion_espesor": {
+          "valor": 1.0,
+          "min": null,
+          "max": null,
+          "fuente": "Rodriguez, M., «All About Spline Joints», Fine Woodworking (12/09/2005)",
+          "tipo_fuente": "secundaria",
+          "nota": "«no more than 3/4 in. wide» para material de 3/4\". El artículo no aclara del todo qué medida es el ancho."
+        },
+        "ancho_lengueta_fairham_mm": {
+          "valor": 22.2,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Lengüetas sueltas «generally 7/8 in.» de ancho (p. 52)."
+        }
+      },
+      "descripcion": "Las dos piezas tienen ranura y una tira aparte (lengüeta) las une."
+    },
+    {
+      "id": "ranura_estante",
+      "nombre": "Ranura para estante (dado)",
+      "contactos": [
+        "a_tope_t",
+        "encastre"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. El estante apoya en la ranura; sin ensayo con números."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con router, sierra de mesa o serrucho y formón."
+      },
+      "reglas": {
+        "profundidad_fraccion_espesor": {
+          "valor": 0.333,
+          "min": null,
+          "max": 0.5,
+          "fuente": "Rodriguez, M., «All About Rabbet and Dado Joints», Fine Woodworking (12/09/2005)",
+          "tipo_fuente": "secundaria",
+          "nota": "«cut to a depth equal to 1/3 the material thickness and never more than half». Lo mismo en «A Lesson in Basic Joinery» (2005)."
+        }
+      },
+      "descripcion": "Canal transversal en el lateral donde entra el estante."
+    },
+    {
+      "id": "union_dedos",
+      "nombre": "Unión de dedos (peine)",
+      "contactos": [
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": "Rodriguez, M., «All About Box Joints», Fine Woodworking (12/09/2005)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Rodriguez: «probably as strong as the through dovetail»; sin ensayo con números."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con sierra de mesa o router y una plantilla de paso fijo."
+      },
+      "reglas": {
+        "dedo_ancho_fraccion_espesor": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "Rodriguez, M., «All About Box Joints», Fine Woodworking (12/09/2005)",
+          "tipo_fuente": "secundaria",
+          "nota": "«the thickness of the fingers is equal to half the thickness of the material» (3/8\" para 3/4\")."
+        }
+      },
+      "descripcion": "Dedos rectos alternados en las dos piezas."
+    },
+    {
+      "id": "inglete_simple",
+      "nombre": "Inglete simple",
+      "contactos": [
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 1,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Encola testa con testa; necesita refuerzo."
+      },
+      "facilidad": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Fácil con ingletadora; a mano cuesta que cierre."
+      },
+      "reglas": {
+        "angulo_grados": {
+          "valor": 45,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Para una esquina en ángulo recto: corte a 45° (p. 167)."
+        }
+      },
+      "descripcion": "Dos cortes a 45° que forman la esquina sin mostrar testas."
+    },
+    {
+      "id": "inglete_lengueta",
+      "nombre": "Inglete con lengüeta",
+      "contactos": [
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. La lengüeta suma superficie de cola de hilo largo."
+      },
+      "facilidad": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Inglete preciso más una ranura en cada corte."
+      },
+      "reglas": {
+        "angulo_grados": {
+          "valor": 45,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Para una esquina en ángulo recto: corte a 45° (p. 167)."
+        },
+        "lengueta_espesor_fraccion": {
+          "valor": 0.333,
+          "min": null,
+          "max": null,
+          "fuente": "Rodriguez, M., «All About Spline Joints», Fine Woodworking (12/09/2005)",
+          "tipo_fuente": "secundaria",
+          "nota": "Lengüeta de 1/4\" para material de 3/4\"."
+        }
+      },
+      "descripcion": "Inglete con una lengüeta suelta a lo largo del corte."
+    },
+    {
+      "id": "inglete_estaquillas",
+      "nombre": "Inglete con estaquillas",
+      "contactos": [
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 3,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Las estaquillas cruzan la junta; sin ensayo con números."
+      },
+      "facilidad": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Inglete encolado, después cortes a través de la esquina y estaquillas pegadas."
+      },
+      "reglas": {
+        "angulo_grados": {
+          "valor": 45,
+          "min": null,
+          "max": null,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Para una esquina en ángulo recto: corte a 45° (p. 167)."
+        },
+        "espesor_estaquilla_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número. Fairham usa estaquillas de chapa en cajas de 1/4\" a 3/8\" (p. 178)."
+        },
+        "espesor_pieza_fairham_mm": {
+          "valor": null,
+          "min": 6.35,
+          "max": 9.5,
+          "fuente": "Fairham, W., «Woodwork Joints», Evans Bros., ed. revisada (Project Gutenberg #21531)",
+          "tipo_fuente": "primaria",
+          "nota": "Las estaquillas de chapa son para cajas de 1/4\" a 3/8\" de espesor (p. 178)."
+        }
+      },
+      "descripcion": "Inglete reforzado con plaquitas de madera en cortes que cruzan la esquina."
+    },
+    {
+      "id": "galletas",
+      "nombre": "Galletas",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "esquina"
+      ],
+      "resistencia": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Sin ensayo legible; alinea bien pero agrega menos resistencia que los tarugos según los ensayos citados de segunda mano."
+      },
+      "facilidad": {
+        "valor": 4,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Con galletera es muy rápido."
+      },
+      "reglas": {
+        "tamanos": [
+          {
+            "id": "0",
+            "medidas_mm": "47 × 15 × 4",
+            "profundidad_ranura_mm": {
+              "valor": 8,
+              "min": null,
+              "max": null,
+              "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+              "tipo_fuente": "primaria",
+              "nota": "Dibujo de instalación."
+            },
+            "espesor_min_a_tope_mm": {
+              "valor": 9,
+              "min": null,
+              "max": null,
+              "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+              "tipo_fuente": "primaria",
+              "nota": "Tabla «Joining methods»: ≥ 9 mm."
+            },
+            "espesor_rango_wolfcraft_mm": {
+              "valor": null,
+              "min": 10,
+              "max": 12,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Typ 0: 10 a 12 mm (p. 15)."
+            }
+          },
+          {
+            "id": "10",
+            "medidas_mm": "53 × 19 × 4",
+            "profundidad_ranura_mm": {
+              "valor": 10,
+              "min": null,
+              "max": null,
+              "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+              "tipo_fuente": "primaria",
+              "nota": "Dibujo de instalación."
+            },
+            "espesor_min_a_tope_mm": {
+              "valor": 11,
+              "min": null,
+              "max": null,
+              "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+              "tipo_fuente": "primaria",
+              "nota": "Tabla «Joining methods»: ≥ 11 mm."
+            },
+            "espesor_rango_wolfcraft_mm": {
+              "valor": null,
+              "min": 13,
+              "max": 15,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Typ 10: 13 a 15 mm (p. 15)."
+            }
+          },
+          {
+            "id": "20",
+            "medidas_mm": "56 × 23 × 4",
+            "profundidad_ranura_mm": {
+              "valor": 12.3,
+              "min": null,
+              "max": null,
+              "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+              "tipo_fuente": "primaria",
+              "nota": "Dibujo de instalación."
+            },
+            "espesor_min_a_tope_mm": {
+              "valor": 13,
+              "min": null,
+              "max": null,
+              "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+              "tipo_fuente": "primaria",
+              "nota": "Tabla «Joining methods»: ≥ 13 mm."
+            },
+            "espesor_rango_wolfcraft_mm": {
+              "valor": 16,
+              "min": 16,
+              "max": null,
+              "fuente": "wolfcraft GmbH, «ABC für Holzverbindungen» (2014)",
+              "tipo_fuente": "primaria",
+              "nota": "Typ 20: desde 16 mm (p. 15)."
+            }
+          }
+        ],
+        "ancho_ranura_mm": {
+          "valor": 4,
+          "min": null,
+          "max": null,
+          "fuente": "Lamello AG, folleto «Lamello System» (EN), «Original wood biscuit», pp. 8–9",
+          "tipo_fuente": "primaria",
+          "nota": "Las galletas 0, 10 y 20 tienen 4 mm de espesor y van en una ranura de 4 mm."
+        },
+        "separacion_mm": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "Sin fuente con número."
+        }
+      },
+      "descripcion": "Plaquitas ovaladas de haya prensada en ranuras hechas con galletera; se hinchan con la cola."
+    },
+    {
+      "id": "a_tope_encolado",
+      "nombre": "A tope encolado",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "cara_cara"
+      ],
+      "resistencia": {
+        "valor": 1,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Wandel: a tope sin tornillos rompió a 35–50 lb contra 149–160 lb con tarugos. Cara contra cara (hilo largo) es otra cosa: encola bien."
+      },
+      "facilidad": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Solo hace falta cortar a escuadra y apretar con prensas."
+      },
+      "reglas": {
+        "testa_no_encola": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": null,
+          "tipo_fuente": null,
+          "nota": "La cola sobre testa casi no agarra; sin fuente con número."
+        }
+      },
+      "descripcion": "Dos piezas encoladas sin ensamble."
+    },
+    {
+      "id": "a_tope_tornillo",
+      "nombre": "A tope con tornillo",
+      "contactos": [
+        "a_tope_t",
+        "a_tope_l",
+        "cara_cara"
+      ],
+      "resistencia": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": "Wandel, M., «Wood joint strength testing» (woodgears.ca/joint_strength)",
+        "tipo_fuente": "secundaria",
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Ver «tornillos»."
+      },
+      "facilidad": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Criterio del proyecto en una escala de 1 a 5, no un dato medido. Taladro atornillador."
+      },
+      "reglas": {
+        "ver": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "Valen las reglas de «tornillos» (Wood Handbook, cap. 8)."
+        },
+        "extraccion_testa_fraccion_cara": {
+          "valor": 0.75,
+          "min": null,
+          "max": null,
+          "fuente": "USDA Forest Products Laboratory, «Wood Handbook» FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer)",
+          "tipo_fuente": "primaria",
+          "nota": "p. 8–10."
+        }
+      },
+      "descripcion": "Unión a tope sujeta con tornillos que atraviesan una pieza."
+    }
+  ]
+}

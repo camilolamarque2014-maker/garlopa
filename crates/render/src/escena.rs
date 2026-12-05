@@ -95,6 +95,43 @@ impl Escena {
         });
     }
 
+    /// Agrega un cuadrilátero plano (dos triángulos). Las esquinas van en sentido
+    /// antihorario visto desde el lado de la normal.
+    pub fn agregar_cuadrilatero(&mut self, esquinas: [Vec3; 4], normal: Vec3, color: Color) {
+        let [a, b, c, d] = esquinas;
+        for v in [a, b, c, a, c, d] {
+            self.caras.push(VerticeCara {
+                posicion: v.to_array(),
+                normal: normal.to_array(),
+                color,
+            });
+        }
+        for v in esquinas {
+            self.ampliar_caja(v, v);
+        }
+    }
+
+    pub fn agregar_linea(&mut self, a: Vec3, b: Vec3, color: Color) {
+        for v in [a, b] {
+            self.aristas.push(VerticeLinea {
+                posicion: v.to_array(),
+                color,
+            });
+        }
+        self.ampliar_caja(a.min(b), a.max(b));
+    }
+
+    fn ampliar_caja(&mut self, minimo: Vec3, maximo: Vec3) {
+        self.caja = Some(match self.caja {
+            Some((min, max)) => (min.min(minimo), max.max(maximo)),
+            None => (minimo, maximo),
+        });
+    }
+
+    pub fn esta_vacia(&self) -> bool {
+        self.caras.is_empty() && self.aristas.is_empty()
+    }
+
     /// Cubo de prueba apoyado en el piso, con una esquina en el origen.
     pub fn cubo_de_prueba(lado: f32, color_cara: Color, color_arista: Color) -> Self {
         let mut e = Escena::default();

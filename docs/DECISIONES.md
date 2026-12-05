@@ -4,6 +4,59 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Modelo de piezas y comandos (Fase 1)
+**Qué:** el modelo vive en `nucleo`, en `f64` y mm.
+- **`Pieza`:** medidas, material (id del catálogo), veta, tapacantos, nombre, notas, etiqueta, color, y una `Transformacion` (posición `DVec3` + rotación `DQuat`, de `glam` con `serde`).
+  - En los ejes propios de la pieza, la caja va de (0, 0, 0) a (largo, ancho, espesor).
+  - `Pieza::desde_caja` deja siempre **largo ≥ ancho ≥ espesor**, eligiendo la rotación sin cambiar el lugar que ocupa. Así una pata dibujada como un cuadrado de 45 × 45 en el piso y levantada 720 queda con largo 720 (la veta corre a lo largo, y el despiece de la Fase 3 sale bien).
+- **Ids:** `IdPieza(u64)`, de un contador del proyecto que nunca retrocede (ni al deshacer). Son estables al guardar y abrir, y no suman dependencias.
+- **Comandos:** `enum Comando` con `CrearPiezas`, `BorrarPiezas`, `ReemplazarPiezas` (sirve para mover, rotar y cambiar cualquier propiedad) y `Lote`.
+  - `aplicar` valida todo antes de tocar el proyecto: si falla, no cambia nada.
+  - `aplicar` devuelve el comando inverso. El `Historial` guarda los inversos, y al deshacer obtiene el comando para rehacer.
+  - La descripción de cada paso ("Pieza nueva", "Borrar") la pone la app desde `cadenas.rs`, porque `nucleo` no tiene textos de interfaz.
+  - Hay tests de que cada comando, hecho y deshecho, deja el proyecto exactamente igual.
+- **Selección:** no es parte del modelo, así que no entra al historial. Vive en `app::documento`.
+
+**Por qué:** es el patrón command que pide CLAUDE.md, con el mínimo de tipos de comando. Reemplazar la pieza entera es más simple que un comando por propiedad, y para 500 piezas el costo es despreciable.
+
+## 2026-12-05 · Catálogo de materiales: esquema y versión provisoria
+**Qué:** `data/maderas.json` y `data/tableros.json` se embeben en el ejecutable (`include_str!`), así la app funciona sin conexión.
+- Esquema `version_esquema: 1`. Cada dato numérico es `{valor, min, max, fuente, tipo_fuente, nota}`.
+- Un test exige que todo número tenga `fuente`, que estén las 31 maderas y los 8 tableros de MADERAS.md, y que los colores estén bien escritos.
+
+**Provisorio (entrega 1):** los JSON se generaron solo con lo que dice docs/MADERAS.md (nombres, categoría, rango de densidad, textos de uso y medidas de placa). Los colores son aproximados, para el modo técnico. Janka, MOE, MOR y contracciones están vacíos, y todo material está marcado con `datos_incompletos`.
+- La investigación con fuentes se hace en una sesión aparte, con este mismo esquema, y se integra en la entrega 3.
+- Para multilaminado, MADERAS.md da "3 a 25 mm" sin la lista de espesores, así que la lista quedó vacía en lugar de inventarla.
+
+## 2026-12-05 · Picking, selección y herramientas
+**Picking en la CPU, en `f64`** (`geometria::picking`): rayo contra cada caja orientada, con el método de las placas en los ejes de la pieza. Con 500 piezas son 500 pruebas baratas por movimiento del mouse; si hiciera falta, se agrega una grilla o un BVH.
+
+**Selección por rectángulo:** se proyectan las esquinas con la cámara del cuadro.
+- **Ventana** (hacia la derecha): las 8 esquinas adentro.
+- **Cruce** (hacia la izquierda): toca alguna arista proyectada, o el rectángulo queda entero adentro de una cara proyectada.
+- Las piezas que tienen alguna esquina detrás de la cámara no se seleccionan por rectángulo.
+
+**Caja de medidas:** se escribe sin hacer clic en ningún lado, como en SketchUp.
+- Para no chocar con los atajos de una letra, solo empieza con un número, un signo, `,` `.` `x` `*` o `/`.
+- Coma decimal (Argentina): varios valores van con `;` o `x` (`600;400`, `600 x 400`).
+- Unidades: mm (por defecto), cm, m y pulgadas.
+- Un valor escrito toma el sentido hacia donde apunta el mouse.
+- Con el mouse, las medidas se redondean a 1 mm.
+
+**Atajos:**
+- Se desactivan solo si hay un campo de texto con foco (`text_edit_focused`). `egui_wants_keyboard_input` también da verdadero con un botón o el visor enfocados después de un clic.
+- `Delete` en egui es la tecla Supr.
+
+**Vista previa:** el renderer tiene una capa "temporal" (`poner_temporal`) para lo que se está dibujando. Se reemplaza solo cuando cambia, así no se rearma la escena del modelo en cada movimiento.
+
+**Medido** (release, RTX 2060, 500 placas de 600 × 400 × 18):
+- rearmar la escena entera: 0,8 ms;
+- render 3D: 0,4 ms de CPU.
+
+Alcanza con rearmar los buffers cuando cambia el modelo. Falta medir en una Intel UHD (ver PENDIENTES).
+
+**Para desarrollo:** `GARLOPA_DEMO=1` carga una mesa de 5 piezas y `GARLOPA_DEMO=500`, una grilla de 500 placas.
+
 ## 2026-12-05 · Motor de CSG: Manifold (crate `manifold3d` 0.4.2)
 **Qué:** los ensambles se calculan con [Manifold](https://github.com/elalish/manifold) (C++, v3.5.5) a través del crate `manifold3d` **0.4.2**, sin la feature `parallel`. Está en `geometria::csg`, junto con `geometria::Malla`, que mide el volumen y revisa si la malla está cerrada.
 
@@ -56,6 +109,7 @@ Usa `--locked` (el `Cargo.lock` está en el repo) y caché de cargo (`Swatinem/r
 - **Windows y X11:** cuando el cursor sale del visor, se lo teletransporta al borde contrario (`ViewportCommand::CursorPosition`). El salto se descarta, no cuenta como movimiento.
 - **Wayland:** el protocolo no deja mover el cursor por programa (winit solo lo permite con el cursor bloqueado). Se bloquea el cursor (`CursorGrab::Locked`) y se usa el movimiento crudo sin aceleración (`Event::MouseMoved`, que viene del protocolo de movimiento relativo). El cursor queda quieto y el giro no tiene límite, como hace Blender en Wayland. Si el compositor no manda el movimiento crudo, se usa el del cursor.
 **Por qué:** lo pidió Camilo, para que la cámara no se trabe al girar.
+**Puntero oculto:** mientras dura el arrastre, el puntero no se ve (`CursorIcon::None`). También lo pidió Camilo: así no distrae, y no se nota cuando da la vuelta al borde.
 
 ## 2026-12-05 · Visor 3D: render en textura propia
 **Qué:** `render::RendererVisor` dibuja en una textura `Rgba8Unorm` propia, con MSAA x4 (o sin MSAA si la placa no lo soporta) y profundidad `Depth24Plus`. Después la registra en egui-wgpu (`register_native_texture`, con filtro `Nearest` porque coincide píxel a píxel) y la interfaz la pinta como una imagen.

@@ -1,0 +1,132 @@
+//! El proyecto: todas las piezas y etiquetas de un mueble.
+
+use std::collections::BTreeMap;
+
+use glam::DVec3;
+use serde::{Deserialize, Serialize};
+
+use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Etiqueta {
+    pub id: IdEtiqueta,
+    pub nombre: String,
+    #[serde(default)]
+    pub visible: bool,
+}
+
+/// El modelo completo. Solo se cambia a través de [`crate::comando::Comando`], para que
+/// deshacer/rehacer funcione siempre. La única excepción es [`Proyecto::reservar_id`],
+/// que avanza un contador y no cambia el contenido.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Proyecto {
+    #[serde(default)]
+    pub nombre: String,
+    /// Ordenadas por id: el orden de creación, estable al guardar y abrir.
+    #[serde(default)]
+    pub piezas: BTreeMap<IdPieza, Pieza>,
+    #[serde(default)]
+    pub etiquetas: BTreeMap<IdEtiqueta, Etiqueta>,
+    /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
+    #[serde(default = "primer_id")]
+    siguiente_id: u64,
+}
+
+fn primer_id() -> u64 {
+    1
+}
+
+impl Proyecto {
+    pub fn nuevo() -> Self {
+        Self {
+            siguiente_id: primer_id(),
+            ..Self::default()
+        }
+    }
+
+    /// Reserva un id nuevo para una pieza que se va a crear con un comando.
+    pub fn reservar_id(&mut self) -> IdPieza {
+        // Por si el archivo vino con piezas de ids más altos que el contador.
+        let maximo = self.piezas.keys().next_back().map_or(0, |id| id.0);
+        self.siguiente_id = self.siguiente_id.max(maximo + 1).max(1);
+        let id = IdPieza(self.siguiente_id);
+        self.siguiente_id += 1;
+        id
+    }
+
+    pub fn pieza(&self, id: IdPieza) -> Option<&Pieza> {
+        self.piezas.get(&id)
+    }
+
+    pub fn piezas_visibles(&self) -> impl Iterator<Item = &Pieza> {
+        self.piezas.values().filter(|p| !p.oculta)
+    }
+
+    /// Caja que envuelve las piezas visibles, o `None` si no hay ninguna.
+    pub fn caja_envolvente(&self) -> Option<(DVec3, DVec3)> {
+        caja_de(self.piezas_visibles())
+    }
+
+    /// Caja que envuelve las piezas dadas que existan.
+    pub fn caja_de_piezas<'a>(
+        &self,
+        ids: impl IntoIterator<Item = &'a IdPieza>,
+    ) -> Option<(DVec3, DVec3)> {
+        caja_de(ids.into_iter().filter_map(|id| self.piezas.get(id)))
+    }
+}
+
+fn caja_de<'a>(piezas: impl Iterator<Item = &'a Pieza>) -> Option<(DVec3, DVec3)> {
+    piezas
+        .map(Pieza::caja_envolvente)
+        .reduce(|(a0, a1), (b0, b1)| (a0.min(b0), a1.max(b1)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::material::IdMaterial;
+
+    fn tabla(p: &mut Proyecto, origen: DVec3) -> Pieza {
+        let id = p.reservar_id();
+        Pieza::desde_caja(
+            id,
+            origen,
+            [DVec3::X, DVec3::Y, DVec3::Z],
+            [100.0, 50.0, 10.0],
+            IdMaterial::from("pino_elliottii"),
+        )
+        .unwrap_or_else(|| panic!("medidas válidas"))
+    }
+
+    #[test]
+    fn los_ids_no_se_repiten_aunque_el_archivo_traiga_ids_altos() {
+        let mut p = Proyecto::nuevo();
+        assert_eq!(p.reservar_id(), IdPieza(1));
+        assert_eq!(p.reservar_id(), IdPieza(2));
+        let mut otra = tabla(&mut p, DVec3::ZERO);
+        otra.id = IdPieza(40);
+        p.piezas.insert(otra.id, otra);
+        assert_eq!(p.reservar_id(), IdPieza(41));
+    }
+
+    #[test]
+    fn caja_envolvente_ignora_las_ocultas() {
+        let mut p = Proyecto::nuevo();
+        assert_eq!(p.caja_envolvente(), None);
+        let a = tabla(&mut p, DVec3::ZERO);
+        let mut b = tabla(&mut p, DVec3::new(1000.0, 0.0, 0.0));
+        p.piezas.insert(a.id, a);
+        let id_b = b.id;
+        b.oculta = true;
+        p.piezas.insert(b.id, b);
+        assert_eq!(
+            p.caja_envolvente(),
+            Some((DVec3::ZERO, DVec3::new(100.0, 50.0, 10.0)))
+        );
+        let (_, max) = p
+            .caja_de_piezas([&IdPieza(1), &id_b])
+            .unwrap_or_else(|| panic!("hay piezas"));
+        assert_eq!(max, DVec3::new(1100.0, 50.0, 10.0));
+    }
+}

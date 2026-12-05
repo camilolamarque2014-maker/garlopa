@@ -1,5 +1,18 @@
-//! Modelo de datos de Garlopa: proyecto, piezas, materiales, uniones, herrajes,
-//! unidades y comandos (deshacer/rehacer).
+//! Modelo de datos de Garlopa: proyecto, piezas, materiales, unidades y comandos
+//! (deshacer/rehacer).
 //!
-//! Lógica pura, sin dependencias gráficas. Unidades internas: milímetros (`f64`).
-//! Se completa en la Fase 1.
+//! Lógica pura, sin dependencias gráficas. Unidades internas: milímetros (`f64`), ángulos
+//! en radianes. Todo cambio al proyecto pasa por un [`Comando`].
+
+pub mod comando;
+pub mod historial;
+pub mod material;
+pub mod medida;
+pub mod pieza;
+pub mod proyecto;
+
+pub use comando::{Comando, ErrorModelo};
+pub use historial::Historial;
+pub use material::{Catalogo, IdMaterial, Material};
+pub use pieza::{IdPieza, Medidas, Pieza, Transformacion};
+pub use proyecto::Proyecto;

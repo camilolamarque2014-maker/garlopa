@@ -6,7 +6,11 @@
 mod app;
 mod arrastre;
 mod cadenas;
+mod caja_medidas;
 mod captura;
+mod documento;
+mod escena_modelo;
+mod herramientas;
 mod tema;
 mod visor;
 

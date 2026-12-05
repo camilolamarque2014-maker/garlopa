@@ -166,6 +166,31 @@ impl Camara {
         self.matriz_proyeccion(aspecto) * self.matriz_vista()
     }
 
+    /// Rayo que sale de la cámara y pasa por un punto de la pantalla (en coordenadas
+    /// normalizadas, -1..1). Devuelve el origen y la dirección (unitaria). En ortográfica
+    /// todos los rayos son paralelos y salen desde atrás del plano cercano.
+    pub fn rayo(&self, ndc: Vec2, aspecto: f32) -> (Vec3, Vec3) {
+        let punto = self.punto_en_plano_del_pivote(ndc, aspecto);
+        match self.proyeccion {
+            Proyeccion::Perspectiva => {
+                let ojo = self.ojo();
+                (ojo, (punto - ojo).normalize_or(self.base().adelante))
+            }
+            Proyeccion::Ortografica => {
+                let adelante = self.base().adelante;
+                let alcance = self.distancia * 50.0 + 50_000.0;
+                (punto - adelante * (self.distancia + alcance), adelante)
+            }
+        }
+    }
+
+    /// Lleva un punto del modelo a la pantalla (coordenadas normalizadas, -1..1). `None`
+    /// si queda detrás de la cámara.
+    pub fn proyectar(&self, punto: Vec3, aspecto: f32) -> Option<Vec2> {
+        let c = self.matriz_vista_proyeccion(aspecto) * punto.extend(1.0);
+        (c.w > 1e-6).then(|| Vec2::new(c.x / c.w, c.y / c.w))
+    }
+
     pub fn poner_vista(&mut self, vista: Vista) {
         let (acimut, elevacion) = vista.angulos_grados();
         self.acimut = acimut.to_radians();
@@ -404,6 +429,39 @@ mod tests {
         c.orbitar(0.4, -0.15, centro);
         let despues = a_pantalla(&c, centro);
         assert!((antes - despues).length() < 1e-3, "{antes:?} → {despues:?}");
+    }
+
+    #[test]
+    fn el_rayo_pasa_por_el_punto_que_se_ve_en_esa_posicion_de_pantalla() {
+        for proyeccion in [Proyeccion::Perspectiva, Proyeccion::Ortografica] {
+            let mut c = Camara {
+                proyeccion,
+                ..Camara::default()
+            };
+            c.pivote = Vec3::new(200.0, -100.0, 50.0);
+            let punto = Vec3::new(350.0, 80.0, 120.0);
+            let ndc = c
+                .proyectar(punto, ASPECTO)
+                .unwrap_or_else(|| panic!("está adelante"));
+            assert!(cerca(
+                Vec3::from((ndc, 0.0)),
+                Vec3::from((a_pantalla(&c, punto), 0.0)),
+                1e-5
+            ));
+            let (origen, dir) = c.rayo(ndc, ASPECTO);
+            // Distancia del punto a la recta del rayo.
+            let v = punto - origen;
+            let dist = (v - dir * v.dot(dir)).length();
+            assert!(dist < 0.05, "{proyeccion:?}: {dist}");
+            assert!(v.dot(dir) > 0.0, "el punto está adelante del origen");
+        }
+    }
+
+    #[test]
+    fn un_punto_detras_de_la_camara_no_se_proyecta() {
+        let c = Camara::default();
+        let detras = c.ojo() - c.base().adelante * 100.0;
+        assert_eq!(c.proyectar(detras, ASPECTO), None);
     }
 
     #[test]

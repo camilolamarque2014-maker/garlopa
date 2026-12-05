@@ -2,17 +2,30 @@
 
 use std::time::Instant;
 
-use egui::{Button, Key, Modifiers, RichText};
+use egui::{Button, Key, KeyboardShortcut, Modifiers, RichText};
 use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
+use glam::DVec3;
+use nucleo::{Catalogo, Comando, IdMaterial, Material, Pieza};
 use render::{Proyeccion, Vista};
 
 use crate::cadenas as t;
+use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
+use crate::documento::{Documento, TipoMensaje};
+use crate::herramientas::{Herramienta, mm};
 use crate::tema::{self, Paleta, Tema};
 use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
 const CLAVE_TEMA: &str = "tema";
+/// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
+const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
+
+const ATAJO_DESHACER: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
+const ATAJO_REHACER: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
+const ATAJO_REHACER_2: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::Z);
+const ATAJO_SELECCIONAR_TODO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
 
 /// Las pestañas que se pueden acomodar con egui_dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -29,10 +42,23 @@ pub struct AppGarlopa {
     dock: DockState<Pestana>,
     mostrar_acerca_de: bool,
     visor: Visor,
+    doc: Documento,
+    herramienta: Herramienta,
+    caja: CajaMedidas,
+    dialogo_pieza: Option<DialogoPieza>,
     mostrar_rendimiento: bool,
     rendimiento: Rendimiento,
     /// Solo para desarrollo: ver `captura.rs`.
     captura: Option<Captura>,
+}
+
+/// Diálogo "Pieza con medidas…".
+#[derive(Clone)]
+struct DialogoPieza {
+    largo: f64,
+    ancho: f64,
+    espesor: f64,
+    material: IdMaterial,
 }
 
 /// Mide el tiempo entre cuadros para el panel de rendimiento (F12).
@@ -77,17 +103,41 @@ impl AppGarlopa {
             .unwrap_or_default();
         let paleta = tema.paleta();
         tema::aplicar(&cc.egui_ctx, &paleta);
-        Self {
+
+        let (catalogo, error_catalogo) = match Catalogo::incluido() {
+            Ok(c) => (c, None),
+            Err(e) => (
+                Catalogo::default(),
+                Some(format!("{} {e}", t::ERROR_CATALOGO)),
+            ),
+        };
+        let mut doc = Documento::new(catalogo);
+        if let Some(error) = error_catalogo {
+            doc.avisar_error(error);
+        }
+        if std::env::var_os("GARLOPA_DEMO").is_some() {
+            cargar_demo(&mut doc);
+        }
+
+        let mut app = Self {
             tema,
             visor: Visor::new(&paleta),
             paleta,
             dock: disposicion_inicial(),
             mostrar_acerca_de: false,
+            doc,
+            herramienta: Herramienta::default(),
+            caja: CajaMedidas::default(),
+            dialogo_pieza: None,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
             mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
             rendimiento: Rendimiento::default(),
             captura: Captura::desde_entorno(),
+        };
+        if !app.doc.proyecto.piezas.is_empty() {
+            app.visor.aplicar(AccionCamara::ZoomATodo, &app.doc);
         }
+        app
     }
 
     fn cambiar_tema(&mut self, ctx: &egui::Context, tema: Tema) {
@@ -97,21 +147,91 @@ impl AppGarlopa {
         self.visor.poner_paleta(&self.paleta);
     }
 
+    fn camara(&mut self, accion: AccionCamara) {
+        self.visor.aplicar(accion, &self.doc);
+    }
+
+    fn elegir_herramienta(&mut self, h: Herramienta) {
+        self.caja.limpiar();
+        self.herramienta = h;
+    }
+
+    fn deshacer(&mut self) {
+        self.herramienta.cancelar();
+        self.doc.deshacer();
+    }
+
+    fn rehacer(&mut self) {
+        self.herramienta.cancelar();
+        self.doc.rehacer();
+    }
+
     fn atajos(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() {
-            return; // se está escribiendo en un campo de texto
+        // Solo un campo de texto con foco se queda con el teclado. (`egui_wants_keyboard_input`
+        // también da verdadero con un botón o el visor enfocados después de un clic, y los
+        // atajos dejarían de andar.)
+        if ctx.text_edit_focused() {
+            return;
         }
-        let (zoom_todo, rendimiento) = ctx.input_mut(|i| {
+        // Primero la caja de medidas: si se está escribiendo un número, se lleva las teclas.
+        match self.caja.leer_teclado(ctx) {
+            EventoCaja::Aplicar(texto) => self.herramienta.aplicar_medida(&texto, &mut self.doc),
+            EventoCaja::Cancelar => {
+                if !self.herramienta.cancelar() {
+                    if self.herramienta.es_seleccionar() {
+                        self.doc.deseleccionar_todo();
+                    } else {
+                        self.elegir_herramienta(Herramienta::seleccionar());
+                    }
+                }
+            }
+            EventoCaja::Nada => {}
+        }
+        if self.caja.escribiendo() {
+            return;
+        }
+
+        let (deshacer, rehacer, todo) = ctx.input_mut(|i| {
+            (
+                i.consume_shortcut(&ATAJO_DESHACER),
+                // El de tres teclas primero: si no, Ctrl+Z se lo come.
+                i.consume_shortcut(&ATAJO_REHACER_2) || i.consume_shortcut(&ATAJO_REHACER),
+                i.consume_shortcut(&ATAJO_SELECCIONAR_TODO),
+            )
+        });
+        if rehacer {
+            self.rehacer();
+        } else if deshacer {
+            self.deshacer();
+        }
+        if todo {
+            self.doc.seleccionar_todo();
+        }
+
+        let (zoom_todo, rendimiento, pieza, seleccionar, borrar) = ctx.input_mut(|i| {
             (
                 i.consume_key(Modifiers::SHIFT, Key::Z),
                 i.consume_key(Modifiers::NONE, Key::F12),
+                i.consume_key(Modifiers::NONE, Key::P),
+                i.consume_key(Modifiers::NONE, Key::Space),
+                i.consume_key(Modifiers::NONE, Key::Delete),
             )
         });
         if zoom_todo {
-            self.visor.aplicar(AccionCamara::ZoomATodo);
+            self.camara(AccionCamara::ZoomATodo);
         }
         if rendimiento {
             self.mostrar_rendimiento = !self.mostrar_rendimiento;
+        }
+        if pieza {
+            self.elegir_herramienta(Herramienta::pieza_nueva());
+        }
+        if seleccionar {
+            self.elegir_herramienta(Herramienta::seleccionar());
+        }
+        if borrar {
+            self.herramienta.cancelar();
+            self.doc.borrar_seleccion();
         }
     }
 
@@ -127,41 +247,9 @@ impl AppGarlopa {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
-            ui.menu_button(t::MENU_EDITAR, |ui| {
-                item_deshabilitado(ui, t::EDITAR_DESHACER, t::ATAJO_DESHACER);
-                item_deshabilitado(ui, t::EDITAR_REHACER, t::ATAJO_REHACER);
-            });
-            ui.menu_button(t::MENU_VER, |ui| {
-                ui.menu_button(t::VER_TEMA, |ui| {
-                    for tema in Tema::TODOS {
-                        if ui.radio(self.tema == tema, tema.nombre()).clicked() {
-                            let ctx = ui.ctx().clone();
-                            self.cambiar_tema(&ctx, tema);
-                        }
-                    }
-                });
-                ui.separator();
-                ui.menu_button(t::VER_VISTAS, |ui| {
-                    for vista in Vista::TODAS {
-                        if ui.button(nombre_vista(vista)).clicked() {
-                            self.visor.aplicar(AccionCamara::Vista(vista));
-                        }
-                    }
-                });
-                let mut perspectiva = self.visor.camara().proyeccion == Proyeccion::Perspectiva;
-                if ui.checkbox(&mut perspectiva, t::VER_PERSPECTIVA).clicked() {
-                    self.visor.aplicar(AccionCamara::AlternarProyeccion);
-                }
-                if ui
-                    .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(t::ATAJO_ZOOM_TODO))
-                    .clicked()
-                {
-                    self.visor.aplicar(AccionCamara::ZoomATodo);
-                }
-                ui.separator();
-                let texto = format!("{}    {}", t::VER_RENDIMIENTO, t::ATAJO_RENDIMIENTO);
-                ui.checkbox(&mut self.mostrar_rendimiento, texto);
-            });
+            ui.menu_button(t::MENU_EDITAR, |ui| self.menu_editar(ui));
+            ui.menu_button(t::MENU_HERRAMIENTAS, |ui| self.menu_herramientas(ui));
+            ui.menu_button(t::MENU_VER, |ui| self.menu_ver(ui));
             ui.menu_button(t::MENU_AYUDA, |ui| {
                 if ui.button(t::AYUDA_ACERCA_DE).clicked() {
                     self.mostrar_acerca_de = true;
@@ -170,9 +258,170 @@ impl AppGarlopa {
         });
     }
 
+    fn menu_editar(&mut self, ui: &mut egui::Ui) {
+        let deshacer = self
+            .doc
+            .descripcion_deshacer()
+            .map(|d| format!("{} «{d}»", t::EDITAR_DESHACER));
+        let rehacer = self
+            .doc
+            .descripcion_rehacer()
+            .map(|d| format!("{} «{d}»", t::EDITAR_REHACER));
+        if ui
+            .add_enabled(
+                deshacer.is_some(),
+                Button::new(deshacer.as_deref().unwrap_or(t::EDITAR_DESHACER))
+                    .shortcut_text(t::ATAJO_DESHACER),
+            )
+            .clicked()
+        {
+            self.deshacer();
+        }
+        if ui
+            .add_enabled(
+                rehacer.is_some(),
+                Button::new(rehacer.as_deref().unwrap_or(t::EDITAR_REHACER))
+                    .shortcut_text(t::ATAJO_REHACER),
+            )
+            .clicked()
+        {
+            self.rehacer();
+        }
+        ui.separator();
+        let hay_seleccion = !self.doc.seleccion().is_empty();
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_BORRAR).shortcut_text(t::ATAJO_BORRAR),
+            )
+            .clicked()
+        {
+            self.doc.borrar_seleccion();
+        }
+        if ui
+            .add(Button::new(t::EDITAR_SELECCIONAR_TODO).shortcut_text(t::ATAJO_SELECCIONAR_TODO))
+            .clicked()
+        {
+            self.doc.seleccionar_todo();
+        }
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_DESELECCIONAR).shortcut_text(t::ATAJO_ESC),
+            )
+            .clicked()
+        {
+            self.doc.deseleccionar_todo();
+        }
+    }
+
+    fn menu_herramientas(&mut self, ui: &mut egui::Ui) {
+        if ui
+            .add(
+                Button::selectable(
+                    self.herramienta.es_seleccionar(),
+                    t::HERRAMIENTA_SELECCIONAR,
+                )
+                .shortcut_text(t::ATAJO_SELECCIONAR),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::seleccionar());
+        }
+        if ui
+            .add(
+                Button::selectable(
+                    self.herramienta.es_pieza_nueva(),
+                    t::HERRAMIENTA_PIEZA_NUEVA,
+                )
+                .shortcut_text(t::ATAJO_PIEZA_NUEVA),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::pieza_nueva());
+        }
+        ui.separator();
+        if ui.button(t::HERRAMIENTA_PIEZA_CON_MEDIDAS).clicked() {
+            self.abrir_dialogo_pieza();
+        }
+    }
+
+    fn menu_ver(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button(t::VER_TEMA, |ui| {
+            for tema in Tema::TODOS {
+                if ui.radio(self.tema == tema, tema.nombre()).clicked() {
+                    let ctx = ui.ctx().clone();
+                    self.cambiar_tema(&ctx, tema);
+                }
+            }
+        });
+        ui.separator();
+        ui.menu_button(t::VER_VISTAS, |ui| {
+            for vista in Vista::TODAS {
+                if ui.button(nombre_vista(vista)).clicked() {
+                    self.camara(AccionCamara::Vista(vista));
+                }
+            }
+        });
+        let mut perspectiva = self.visor.camara().proyeccion == Proyeccion::Perspectiva;
+        if ui.checkbox(&mut perspectiva, t::VER_PERSPECTIVA).clicked() {
+            self.camara(AccionCamara::AlternarProyeccion);
+        }
+        if ui
+            .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(t::ATAJO_ZOOM_TODO))
+            .clicked()
+        {
+            self.camara(AccionCamara::ZoomATodo);
+        }
+        if ui
+            .add_enabled(
+                !self.doc.seleccion().is_empty(),
+                Button::new(t::VER_ZOOM_SELECCION),
+            )
+            .clicked()
+        {
+            self.camara(AccionCamara::ZoomASeleccion);
+        }
+        ui.separator();
+        let texto = format!("{}    {}", t::VER_RENDIMIENTO, t::ATAJO_RENDIMIENTO);
+        ui.checkbox(&mut self.mostrar_rendimiento, texto);
+    }
+
     fn barra_herramientas(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.set_min_height(32.0);
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_seleccionar(),
+                    t::HERRAMIENTA_SELECCIONAR,
+                ))
+                .on_hover_text(format!(
+                    "{} ({})",
+                    t::HERRAMIENTA_SELECCIONAR,
+                    t::ATAJO_SELECCIONAR
+                ))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::seleccionar());
+            }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_pieza_nueva(),
+                    t::HERRAMIENTA_PIEZA_NUEVA,
+                ))
+                .on_hover_text(format!(
+                    "{} ({})",
+                    t::HERRAMIENTA_PIEZA_NUEVA,
+                    t::ATAJO_PIEZA_NUEVA
+                ))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::pieza_nueva());
+            }
+            ui.label(RichText::new(t::HERRAMIENTAS_MATERIAL).color(self.paleta.texto_tenue));
+            self.selector_material(ui);
+            ui.separator();
+
             ui.label(RichText::new(t::HERRAMIENTAS_VISTAS).color(self.paleta.texto_tenue));
             for vista in Vista::TODAS {
                 if ui
@@ -180,7 +429,7 @@ impl AppGarlopa {
                     .on_hover_text(nombre_vista(vista))
                     .clicked()
                 {
-                    self.visor.aplicar(AccionCamara::Vista(vista));
+                    self.camara(AccionCamara::Vista(vista));
                 }
             }
             ui.separator();
@@ -195,16 +444,40 @@ impl AppGarlopa {
                 .on_hover_text(t::AYUDA_PROYECCION)
                 .clicked()
             {
-                self.visor.aplicar(AccionCamara::AlternarProyeccion);
+                self.camara(AccionCamara::AlternarProyeccion);
             }
             if ui
                 .button(t::VER_ZOOM_TODO)
                 .on_hover_text(format!("{} ({})", t::VER_ZOOM_TODO, t::ATAJO_ZOOM_TODO))
                 .clicked()
             {
-                self.visor.aplicar(AccionCamara::ZoomATodo);
+                self.camara(AccionCamara::ZoomATodo);
             }
         });
+    }
+
+    /// Lista desplegable con el material de las piezas nuevas.
+    fn selector_material(&mut self, ui: &mut egui::Ui) {
+        let actual = self.doc.material(&self.doc.material_actual).map_or_else(
+            || self.doc.material_actual.to_string(),
+            |m| m.nombre().to_owned(),
+        );
+        let mut elegido = None;
+        egui::ComboBox::from_id_salt("material_actual")
+            .selected_text(actual)
+            .width(190.0)
+            .height(420.0)
+            .show_ui(ui, |ui| {
+                elegido = lista_materiales(
+                    ui,
+                    &self.doc.catalogo,
+                    &self.doc.material_actual,
+                    &self.paleta,
+                );
+            });
+        if let Some(id) = elegido {
+            self.doc.material_actual = id;
+        }
     }
 
     fn panel_rendimiento(&self, ctx: &egui::Context) {
@@ -233,6 +506,11 @@ impl AppGarlopa {
                                 fila(t::REND_FPS, format!("{:.0}", r.fps()));
                                 fila(t::REND_CUADRO, format!("{:.2} ms", r.ms_cuadro));
                                 fila(t::REND_RENDER_3D, format!("{:.2} ms", info.ms_render));
+                                fila(t::REND_ESCENA, format!("{:.2} ms", info.ms_escena));
+                                fila(
+                                    t::REND_PIEZAS,
+                                    format!("{} ({} △)", info.piezas, info.triangulos),
+                                );
                                 fila(
                                     t::REND_RESOLUCION,
                                     format!("{} × {}", info.tamano_px[0], info.tamano_px[1]),
@@ -247,20 +525,185 @@ impl AppGarlopa {
 
     fn barra_estado(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(t::ESTADO_HERRAMIENTA);
-            ui.strong(t::HERRAMIENTA_NINGUNA);
+            ui.label(RichText::new(t::ESTADO_HERRAMIENTA).color(self.paleta.texto_tenue));
+            ui.strong(self.herramienta.nombre());
             ui.separator();
-            ui.label(t::ESTADO_INSTRUCCION_INICIAL);
+            match self.doc.mensaje() {
+                Some(m) if m.tipo == TipoMensaje::Error => {
+                    ui.label(RichText::new(&m.texto).color(self.paleta.error));
+                }
+                Some(m) => {
+                    ui.label(&m.texto);
+                }
+                None => {
+                    ui.label(self.herramienta.instruccion());
+                }
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Caja de medidas (como el VCB de SketchUp). Se activa en la Fase 1.
-                let mut vacio = String::new();
-                ui.add_enabled(
-                    false,
-                    egui::TextEdit::singleline(&mut vacio).desired_width(140.0),
-                );
-                ui.label(t::ESTADO_MEDIDAS);
+                // Caja de medidas (como el VCB de SketchUp): muestra lo que se escribe o, si
+                // no se escribe nada, las medidas que da el mouse.
+                let (rotulo, valor) = self.herramienta.medidas();
+                let escribiendo = self.caja.escribiendo();
+                let texto = if escribiendo {
+                    self.caja.texto().to_owned()
+                } else {
+                    valor
+                };
+                let color = if escribiendo {
+                    self.paleta.acento
+                } else {
+                    self.paleta.texto
+                };
+                egui::Frame::new()
+                    .fill(self.paleta.fondo_campo)
+                    .stroke(egui::Stroke::new(
+                        1.0,
+                        if escribiendo {
+                            self.paleta.acento
+                        } else {
+                            self.paleta.borde
+                        },
+                    ))
+                    .corner_radius(3.0)
+                    .inner_margin(egui::Margin::symmetric(6, 2))
+                    .show(ui, |ui| {
+                        ui.set_min_width(150.0);
+                        ui.add(
+                            egui::Label::new(RichText::new(texto).monospace().color(color))
+                                .selectable(false),
+                        );
+                    })
+                    .response
+                    .on_hover_text(t::AYUDA_CAJA_MEDIDAS);
+                ui.label(RichText::new(rotulo).color(self.paleta.texto_tenue));
             });
         });
+    }
+
+    fn abrir_dialogo_pieza(&mut self) {
+        self.dialogo_pieza = Some(DialogoPieza {
+            largo: 600.0,
+            ancho: 400.0,
+            espesor: 18.0,
+            material: self.doc.material_actual.clone(),
+        });
+    }
+
+    fn ventana_pieza(&mut self, ctx: &egui::Context) {
+        let Some(d) = &mut self.dialogo_pieza else {
+            return;
+        };
+        let mut abierta = true;
+        let mut crear = false;
+        let mut cancelar = false;
+        egui::Window::new(t::HERRAMIENTA_PIEZA_CON_MEDIDAS)
+            .open(&mut abierta)
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                egui::Grid::new("grilla_pieza")
+                    .num_columns(2)
+                    .spacing([12.0, 6.0])
+                    .show(ui, |ui| {
+                        for (nombre, valor) in [
+                            (t::MEDIDA_LARGO, &mut d.largo),
+                            (t::MEDIDA_ANCHO, &mut d.ancho),
+                            (t::MEDIDA_ESPESOR, &mut d.espesor),
+                        ] {
+                            ui.label(nombre);
+                            ui.add(
+                                egui::DragValue::new(valor)
+                                    .range(nucleo::pieza::MEDIDA_MINIMA..=100_000.0)
+                                    .speed(1.0)
+                                    .max_decimals(1)
+                                    .suffix(t::UNIDAD_MM),
+                            );
+                            ui.end_row();
+                        }
+                        ui.label(t::PROPIEDAD_MATERIAL);
+                        let actual = self
+                            .doc
+                            .material(&d.material)
+                            .map_or_else(|| d.material.to_string(), |m| m.nombre().to_owned());
+                        egui::ComboBox::from_id_salt("material_dialogo")
+                            .selected_text(actual)
+                            .width(190.0)
+                            .height(380.0)
+                            .show_ui(ui, |ui| {
+                                if let Some(id) = lista_materiales(
+                                    ui,
+                                    &self.doc.catalogo,
+                                    &d.material,
+                                    &self.paleta,
+                                ) {
+                                    d.material = id;
+                                }
+                            });
+                        ui.end_row();
+                    });
+                ui.add_space(4.0);
+                ui.label(RichText::new(t::AYUDA_DIALOGO_PIEZA).color(self.paleta.texto_tenue));
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    if ui.button(t::BOTON_CREAR).clicked() {
+                        crear = true;
+                    }
+                    if ui.button(t::BOTON_CANCELAR).clicked() {
+                        cancelar = true;
+                    }
+                });
+            });
+        if crear {
+            let d = d.clone();
+            self.crear_pieza_dialogo(&d);
+        }
+        if crear || cancelar || !abierta {
+            self.dialogo_pieza = None;
+        }
+    }
+
+    /// Crea la pieza del diálogo acostada en el piso, a la derecha de lo que ya hay.
+    fn crear_pieza_dialogo(&mut self, d: &DialogoPieza) {
+        let x = self
+            .doc
+            .proyecto
+            .caja_envolvente()
+            .map_or(0.0, |(_, max)| max.x + SEPARACION_PIEZA_DIALOGO);
+        let id = self.doc.proyecto.reservar_id();
+        let Some(mut pieza) = Pieza::desde_caja(
+            id,
+            DVec3::new(x, 0.0, 0.0),
+            [DVec3::X, DVec3::Y, DVec3::Z],
+            [d.largo, d.ancho, d.espesor],
+            d.material.clone(),
+        ) else {
+            self.doc.avisar_error(t::ERROR_MEDIDAS_INVALIDAS.to_owned());
+            return;
+        };
+        pieza.nombre = format!("{} {}", t::NOMBRE_PIEZA, id.0);
+        if self
+            .doc
+            .material(&pieza.material)
+            .is_some_and(Material::sin_veta)
+        {
+            pieza.veta = nucleo::pieza::Veta::SinVeta;
+        }
+        let texto = format!(
+            "{} {} × {} × {}",
+            t::MENSAJE_PIEZA_CREADA,
+            mm(pieza.medidas.largo),
+            mm(pieza.medidas.ancho),
+            mm(pieza.medidas.espesor)
+        );
+        if self
+            .doc
+            .ejecutar(Comando::CrearPiezas(vec![pieza]), t::ACCION_PIEZA_NUEVA)
+        {
+            self.doc.material_actual = d.material.clone();
+            self.doc.seleccionar([id], false);
+            self.doc.avisar(texto);
+            self.camara(AccionCamara::ZoomATodo);
+        }
     }
 
     fn ventana_acerca_de(&mut self, ctx: &egui::Context) {
@@ -305,6 +748,8 @@ impl eframe::App for AppGarlopa {
                 let mut visor = VisorDePestanas {
                     paleta: &self.paleta,
                     visor: &mut self.visor,
+                    doc: &mut self.doc,
+                    herramienta: &mut self.herramienta,
                     frame,
                 };
                 DockArea::new(&mut self.dock)
@@ -321,8 +766,15 @@ impl eframe::App for AppGarlopa {
             // movimiento y no gasta CPU de más en PCs viejas.
             ctx.request_repaint();
         }
+        if self.dialogo_pieza.is_some() {
+            self.ventana_pieza(&ctx);
+        }
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
+        }
+        if self.doc.mensaje().is_some() {
+            // Para que el mensaje desaparezca a tiempo aunque no se mueva el mouse.
+            ctx.request_repaint_after(std::time::Duration::from_millis(500));
         }
         if let Some(captura) = &mut self.captura {
             captura.cuadro(&ctx);
@@ -336,6 +788,79 @@ impl eframe::App for AppGarlopa {
         }
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
     }
+}
+
+/// Lista de materiales agrupada por categoría. Devuelve el elegido, si se eligió uno.
+fn lista_materiales(
+    ui: &mut egui::Ui,
+    catalogo: &Catalogo,
+    actual: &IdMaterial,
+    paleta: &Paleta,
+) -> Option<IdMaterial> {
+    let mut elegido = None;
+    let mut categoria = None;
+    for m in catalogo.ordenados() {
+        if categoria != Some(m.categoria()) {
+            categoria = Some(m.categoria());
+            ui.label(
+                RichText::new(nombre_categoria(m.categoria()))
+                    .small()
+                    .strong()
+                    .color(paleta.texto_tenue),
+            );
+        }
+        if ui.selectable_label(m.id() == actual, m.nombre()).clicked() {
+            elegido = Some(m.id().clone());
+        }
+    }
+    elegido
+}
+
+fn nombre_categoria(c: nucleo::material::Categoria) -> &'static str {
+    use nucleo::material::Categoria;
+    match c {
+        Categoria::Dura => t::CATEGORIA_DURA,
+        Categoria::Semidura => t::CATEGORIA_SEMIDURA,
+        Categoria::Blanda => t::CATEGORIA_BLANDA,
+        Categoria::Tablero => t::CATEGORIA_TABLERO,
+    }
+}
+
+/// Solo para desarrollo y para medir (`GARLOPA_DEMO=1` o `GARLOPA_DEMO=500`): carga una
+/// mesa simple o una grilla de N piezas.
+fn cargar_demo(doc: &mut Documento) {
+    let cantidad: usize = std::env::var("GARLOPA_DEMO")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1);
+    let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
+    let mut piezas = Vec::new();
+    let mut agregar = |doc: &mut Documento, origen: DVec3, tam: [f64; 3], material: &str| {
+        let id = doc.proyecto.reservar_id();
+        if let Some(mut p) = Pieza::desde_caja(id, origen, ejes, tam, IdMaterial::from(material)) {
+            p.nombre = format!("{} {}", t::NOMBRE_PIEZA, id.0);
+            piezas.push(p);
+        }
+    };
+    if cantidad <= 1 {
+        // Mesa de 1200 × 700 × 750: cuatro patas de 70 × 70 y una tapa de 25 mm.
+        for (x, y) in [(0.0, 0.0), (1130.0, 0.0), (0.0, 630.0), (1130.0, 630.0)] {
+            agregar(doc, DVec3::new(x, y, 0.0), [70.0, 70.0, 725.0], "algarrobo");
+        }
+        agregar(
+            doc,
+            DVec3::new(0.0, 0.0, 725.0),
+            [1200.0, 700.0, 25.0],
+            "algarrobo",
+        );
+    } else {
+        let lado = (cantidad as f64).sqrt().ceil() as usize;
+        for i in 0..cantidad {
+            let (x, y) = ((i % lado) as f64 * 700.0, (i / lado) as f64 * 500.0);
+            agregar(doc, DVec3::new(x, y, 0.0), [600.0, 400.0, 18.0], "melamina");
+        }
+    }
+    doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
 }
 
 /// Visor 3D al centro y, a la derecha, Propiedades, Árbol y Materiales como pestañas.
@@ -381,6 +906,8 @@ fn item_deshabilitado(ui: &mut egui::Ui, texto: &str, atajo: &str) {
 struct VisorDePestanas<'a> {
     paleta: &'a Paleta,
     visor: &'a mut Visor,
+    doc: &'a mut Documento,
+    herramienta: &'a mut Herramienta,
     frame: &'a eframe::Frame,
 }
 
@@ -403,7 +930,10 @@ impl TabViewer for VisorDePestanas<'_> {
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab) {
         match tab {
-            Pestana::Visor => self.visor.ui(ui, self.frame, self.paleta),
+            Pestana::Visor => {
+                self.visor
+                    .ui(ui, self.frame, self.paleta, self.doc, self.herramienta);
+            }
             Pestana::Propiedades => texto_vacio(ui, self.paleta, t::PROPIEDADES_VACIO),
             Pestana::Arbol => texto_vacio(ui, self.paleta, t::ARBOL_VACIO),
             Pestana::Materiales => texto_vacio(ui, self.paleta, t::MATERIALES_VACIO),

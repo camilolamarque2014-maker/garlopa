@@ -82,7 +82,8 @@ pub struct Paleta {
     pub eje_y: Color32,
     pub eje_z: Color32,
     pub aristas: Color32,
-    pub cara_prueba: Color32,
+    /// Aristas (y tinte de caras) de las piezas seleccionadas.
+    pub seleccion_visor: Color32,
 }
 
 impl Paleta {
@@ -117,7 +118,7 @@ impl Paleta {
             eje_y: Color32::from_rgb(120, 200, 96),
             eje_z: Color32::from_rgb(96, 148, 240),
             aristas: Color32::from_rgb(14, 14, 16),
-            cara_prueba: Color32::from_rgb(214, 186, 140),
+            seleccion_visor: Color32::from_rgb(86, 168, 255),
         }
     }
 
@@ -152,7 +153,7 @@ impl Paleta {
             eje_y: Color32::from_rgb(30, 160, 30),
             eje_z: Color32::from_rgb(30, 60, 210),
             aristas: Color32::from_rgb(20, 20, 20),
-            cara_prueba: Color32::from_rgb(222, 196, 150),
+            seleccion_visor: Color32::from_rgb(0, 92, 230),
         }
     }
 

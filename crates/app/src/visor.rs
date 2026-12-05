@@ -1,22 +1,26 @@
-//! Pestaña del visor 3D: maneja el mouse (cámara estilo SketchUp), le pide el cuadro al
-//! renderer y lo muestra como una imagen dentro de la interfaz.
+//! Pestaña del visor 3D: maneja el mouse (cámara estilo SketchUp y herramientas), le pide
+//! el cuadro al renderer y lo muestra como una imagen dentro de la interfaz.
 
 use std::time::Instant;
 
 use egui::{Color32, CursorIcon, PointerButton, Pos2, Rect, Sense};
+use geometria::picking::Rayo;
 use glam::Vec2;
 use render::{Camara, Escena, EstiloVisor, RendererVisor, Vista};
 
 use crate::arrastre::ArrastreContinuo;
 use crate::cadenas as t;
+use crate::documento::Documento;
+use crate::escena_modelo::{self, color};
+use crate::herramientas::{EntradaVisor, Herramienta, Proyector};
 use crate::tema::Paleta;
 
-/// Lado del cubo de prueba de la Fase 0, en mm.
-const LADO_CUBO_PRUEBA: f32 = 500.0;
 /// Radianes que gira la cámara por cada punto que se mueve el mouse al orbitar.
 const SENSIBILIDAD_ORBITA: f32 = 0.006;
 /// Cuánto acerca la rueda: factor = e^(-desplazamiento × esto).
 const SENSIBILIDAD_ZOOM: f32 = 0.0025;
+/// Al encuadrar, cuánto se agranda la caja para que no quede pegada a los bordes.
+const MARGEN_ENCUADRE: f32 = 1.15;
 
 /// Acciones de cámara que vienen de menús, botones o atajos.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +28,7 @@ pub enum AccionCamara {
     Vista(Vista),
     AlternarProyeccion,
     ZoomATodo,
+    ZoomASeleccion,
 }
 
 /// Datos para el panel de rendimiento (F12).
@@ -35,15 +40,25 @@ pub struct InfoVisor {
     pub muestras: u32,
     /// Tiempo de CPU del último render 3D, en milisegundos.
     pub ms_render: f32,
+    /// Tiempo de CPU en rearmar la escena la última vez que cambió el modelo.
+    pub ms_escena: f32,
+    pub piezas: usize,
+    pub triangulos: usize,
 }
 
 pub struct Visor {
     camara: Camara,
-    escena: Escena,
     estilo: EstiloVisor,
     renderer: Option<RendererVisor>,
     textura: Option<egui::TextureId>,
+    /// Escena del modelo ya armada y la versión del documento de la que salió.
+    escena: Escena,
+    version_escena: Option<u64>,
     escena_pendiente: bool,
+    /// Versión de la vista previa de la herramienta que está en el renderer.
+    version_previa: Option<(bool, u64)>,
+    previa: Escena,
+    previa_pendiente: bool,
     estilo_pendiente: bool,
     redibujar: bool,
     aspecto: f32,
@@ -58,11 +73,15 @@ impl Visor {
     pub fn new(paleta: &Paleta) -> Self {
         Self {
             camara: Camara::default(),
-            escena: escena_de_prueba(paleta),
             estilo: estilo_desde(paleta),
             renderer: None,
             textura: None,
+            escena: Escena::default(),
+            version_escena: None,
             escena_pendiente: true,
+            version_previa: None,
+            previa: Escena::default(),
+            previa_pendiente: false,
             estilo_pendiente: true,
             redibujar: true,
             aspecto: 16.0 / 9.0,
@@ -87,27 +106,47 @@ impl Visor {
     /// Se llama al cambiar de tema.
     pub fn poner_paleta(&mut self, paleta: &Paleta) {
         self.estilo = estilo_desde(paleta);
-        self.escena = escena_de_prueba(paleta);
         self.estilo_pendiente = true;
-        self.escena_pendiente = true;
+        self.version_escena = None;
+        self.version_previa = None;
         self.redibujar = true;
     }
 
-    pub fn aplicar(&mut self, accion: AccionCamara) {
+    pub fn aplicar(&mut self, accion: AccionCamara, doc: &Documento) {
         match accion {
             AccionCamara::Vista(vista) => self.camara.poner_vista(vista),
             AccionCamara::AlternarProyeccion => self.camara.alternar_proyeccion(),
             AccionCamara::ZoomATodo => {
-                if let Some((min, max)) = self.escena.caja {
-                    self.camara.encuadrar(min, max, self.aspecto);
+                if let Some(caja) = doc.proyecto.caja_envolvente() {
+                    self.encuadrar(caja);
+                }
+            }
+            AccionCamara::ZoomASeleccion => {
+                if let Some(caja) = doc.proyecto.caja_de_piezas(doc.seleccion()) {
+                    self.encuadrar(caja);
                 }
             }
         }
         self.redibujar = true;
     }
 
+    fn encuadrar(&mut self, (min, max): (glam::DVec3, glam::DVec3)) {
+        let (min, max) = (min.as_vec3(), max.as_vec3());
+        let centro = (min + max) * 0.5;
+        let medio = (max - min) * 0.5 * MARGEN_ENCUADRE;
+        self.camara
+            .encuadrar(centro - medio, centro + medio, self.aspecto);
+    }
+
     /// Dibuja el visor ocupando todo el espacio disponible.
-    pub fn ui(&mut self, ui: &mut egui::Ui, frame: &eframe::Frame, paleta: &Paleta) {
+    pub fn ui(
+        &mut self,
+        ui: &mut egui::Ui,
+        frame: &eframe::Frame,
+        paleta: &Paleta,
+        doc: &mut Documento,
+        herramienta: &mut Herramienta,
+    ) {
         let rect = ui.available_rect_before_wrap();
         let respuesta = ui.allocate_rect(rect, Sense::click_and_drag());
         self.rect = Some(rect);
@@ -115,7 +154,31 @@ impl Visor {
             return;
         }
         self.aspecto = rect.width() / rect.height();
-        self.manejar_mouse(ui, &respuesta, rect);
+        self.manejar_camara(ui, &respuesta, rect);
+        let proyector = Proyector::new(self.camara.matriz_vista_proyeccion(self.aspecto), rect);
+        self.manejar_herramienta(ui, &respuesta, rect, proyector, doc, herramienta);
+
+        // ¿Cambió el modelo, la selección o la vista previa?
+        if self.version_escena != Some(doc.version()) {
+            let inicio = Instant::now();
+            self.escena = escena_modelo::escena_del_proyecto(doc, paleta);
+            self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;
+            self.info.piezas = doc.proyecto.piezas.len();
+            self.info.triangulos = self.escena.caras.len() / 3;
+            self.version_escena = Some(doc.version());
+            self.escena_pendiente = true;
+            self.redibujar = true;
+        }
+        let clave_previa = (
+            herramienta.es_pieza_nueva(),
+            herramienta.version_vista_previa(),
+        );
+        if self.version_previa != Some(clave_previa) {
+            self.previa = herramienta.vista_previa(doc, paleta);
+            self.version_previa = Some(clave_previa);
+            self.previa_pendiente = true;
+            self.redibujar = true;
+        }
 
         let Some(estado) = frame.wgpu_render_state() else {
             mensaje_centrado(ui, rect, paleta, t::ERROR_VISOR_SIN_GPU);
@@ -136,6 +199,10 @@ impl Visor {
         if self.escena_pendiente {
             renderer.poner_escena(&estado.device, &self.escena);
             self.escena_pendiente = false;
+        }
+        if self.previa_pendiente {
+            renderer.poner_temporal(&estado.device, &self.previa);
+            self.previa_pendiente = false;
         }
 
         let ppp = ui.ctx().pixels_per_point();
@@ -177,21 +244,79 @@ impl Visor {
             let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
             ui.painter().image(id, rect, uv, Color32::WHITE);
         }
+        let painter = ui.painter_at(rect);
+        herramienta.dibujar_encima(&painter, paleta, &proyector);
     }
 
-    fn manejar_mouse(&mut self, ui: &egui::Ui, respuesta: &egui::Response, rect: Rect) {
+    /// Rayo del modelo que pasa por un punto de la pantalla.
+    fn rayo(&self, p: Pos2, rect: Rect) -> Rayo {
+        let ndc = Vec2::new(
+            (p.x - rect.left()) / rect.width() * 2.0 - 1.0,
+            1.0 - (p.y - rect.top()) / rect.height() * 2.0,
+        );
+        let (origen, direccion) = self.camara.rayo(ndc, self.aspecto);
+        Rayo::nuevo(origen.as_dvec3(), direccion.as_dvec3())
+    }
+
+    fn manejar_herramienta(
+        &mut self,
+        ui: &egui::Ui,
+        respuesta: &egui::Response,
+        rect: Rect,
+        proyector: Proyector,
+        doc: &mut Documento,
+        herramienta: &mut Herramienta,
+    ) {
+        let (ctrl, shift, origen_presion) = ui.input(|i| {
+            (
+                i.modifiers.command,
+                i.modifiers.shift,
+                i.pointer.press_origin(),
+            )
+        });
+        let puntero = respuesta.hover_pos().or_else(|| {
+            // Durante un arrastre el puntero puede salir del visor: se sigue usando.
+            respuesta
+                .dragged_by(PointerButton::Primary)
+                .then(|| ui.input(|i| i.pointer.latest_pos()))
+                .flatten()
+        });
+        let inicio_arrastre = respuesta
+            .drag_started_by(PointerButton::Primary)
+            .then_some(origen_presion)
+            .flatten();
+        let entrada = EntradaVisor {
+            rayo: puntero.map(|p| self.rayo(p, rect)),
+            puntero,
+            clic: respuesta.clicked_by(PointerButton::Primary),
+            inicio_arrastre,
+            rayo_inicio_arrastre: inicio_arrastre.map(|p| self.rayo(p, rect)),
+            arrastrando: respuesta.dragged_by(PointerButton::Primary),
+            fin_arrastre: respuesta.drag_stopped_by(PointerButton::Primary),
+            ctrl,
+            shift,
+            proyector,
+        };
+        herramienta.manejar(&entrada, doc);
+        if respuesta.hovered() && !self.arrastre.activo() {
+            ui.ctx().set_cursor_icon(herramienta.cursor());
+        }
+    }
+
+    fn manejar_camara(&mut self, ui: &egui::Ui, respuesta: &egui::Response, rect: Rect) {
         let shift = ui.input(|i| i.modifiers.shift);
 
         // Botón del medio: orbitar. Shift + botón del medio: desplazar (como SketchUp).
         // El arrastre es continuo: el mouse no se traba al llegar al borde.
         if respuesta.dragged_by(PointerButton::Middle) {
             let delta = self.arrastre.actualizar(ui.ctx(), rect);
+            // El puntero no se ve mientras se orbita o se desplaza: no distrae y no se nota
+            // cuando da la vuelta al borde.
+            ui.ctx().set_cursor_icon(CursorIcon::None);
             if shift {
-                ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
                 self.camara
                     .desplazar(Vec2::new(delta.x, delta.y), rect.height());
             } else {
-                ui.ctx().set_cursor_icon(CursorIcon::AllScroll);
                 let pivote = self.camara.pivote;
                 self.camara.orbitar(
                     -delta.x * SENSIBILIDAD_ORBITA,
@@ -237,10 +362,6 @@ fn mensaje_centrado(ui: &egui::Ui, rect: Rect, paleta: &Paleta, texto: &str) {
     );
 }
 
-fn color(c: Color32) -> [f32; 4] {
-    c.to_normalized_gamma_f32()
-}
-
 fn estilo_desde(p: &Paleta) -> EstiloVisor {
     EstiloVisor {
         fondo: color(p.fondo_visor),
@@ -250,8 +371,4 @@ fn estilo_desde(p: &Paleta) -> EstiloVisor {
         eje_y: color(p.eje_y),
         eje_z: color(p.eje_z),
     }
-}
-
-fn escena_de_prueba(p: &Paleta) -> Escena {
-    Escena::cubo_de_prueba(LADO_CUBO_PRUEBA, color(p.cara_prueba), color(p.aristas))
 }

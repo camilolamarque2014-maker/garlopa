@@ -72,6 +72,9 @@ pub struct RendererVisor {
     grupo: wgpu::BindGroup,
     caras: Option<Malla>,
     aristas: Option<Malla>,
+    /// Lo que se está dibujando y todavía no es parte del modelo (vista previa).
+    temporal_caras: Option<Malla>,
+    temporal_aristas: Option<Malla>,
     grilla: Option<Malla>,
     ejes: Option<Malla>,
     estilo: EstiloVisor,
@@ -206,6 +209,8 @@ impl RendererVisor {
             grupo,
             caras: None,
             aristas: None,
+            temporal_caras: None,
+            temporal_aristas: None,
             grilla: None,
             ejes: None,
             estilo,
@@ -223,6 +228,13 @@ impl RendererVisor {
     pub fn poner_escena(&mut self, device: &wgpu::Device, escena: &Escena) {
         self.caras = Malla::nueva(device, "garlopa_caras", &escena.caras);
         self.aristas = Malla::nueva(device, "garlopa_aristas", &escena.aristas);
+    }
+
+    /// Geometría provisoria (por ejemplo, la pieza que se está dibujando). Se reemplaza
+    /// entera en cada llamada; con una escena vacía desaparece.
+    pub fn poner_temporal(&mut self, device: &wgpu::Device, escena: &Escena) {
+        self.temporal_caras = Malla::nueva(device, "garlopa_temporal_caras", &escena.caras);
+        self.temporal_aristas = Malla::nueva(device, "garlopa_temporal_aristas", &escena.aristas);
     }
 
     pub fn poner_estilo(&mut self, device: &wgpu::Device, estilo: EstiloVisor) {
@@ -310,8 +322,10 @@ impl RendererVisor {
                 // Orden: caras, ejes, aristas (con LessEqual les ganan a los ejes donde
                 // coinciden, como en SketchUp) y la grilla al final, sin escribir profundidad.
                 (&self.pipeline_caras, &self.caras),
+                (&self.pipeline_caras, &self.temporal_caras),
                 (&self.pipeline_ejes, &self.ejes),
                 (&self.pipeline_aristas, &self.aristas),
+                (&self.pipeline_aristas, &self.temporal_aristas),
                 (&self.pipeline_grilla, &self.grilla),
             ] {
                 if let Some(malla) = malla {

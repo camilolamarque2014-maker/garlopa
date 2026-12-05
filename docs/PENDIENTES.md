@@ -7,9 +7,18 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Reabrir pestañas y guardar la disposición** (Fase 0 → Fase 6). Hoy las pestañas no se pueden cerrar, porque no hay un menú para volver a abrirlas. Agregar Ver → Paneles y guardar la disposición del dock entre sesiones.
 - **Íconos en la barra de herramientas** (Fase 0 → Fase 1). Por ahora las vistas usan rótulos cortos (Iso, Su, Fr…) con tooltip.
 
+- **Íconos para Seleccionar y Pieza nueva** (Fase 1 → Fase 6). Por ahora son botones con texto.
+
+## Modelado
+- **Resaltar la pieza bajo el cursor** (Fase 1 → entrega 2, con los snaps). Antes de hacer clic, mostrar qué pieza se va a seleccionar.
+- **Selección por rectángulo con piezas que cruzan la cámara** (Fase 1, sin fase asignada). Hoy una pieza con alguna esquina detrás de la cámara no se selecciona por rectángulo. Haría falta recortar las aristas contra el plano cercano.
+- **Fracciones de pulgada en la caja de medidas** (Fase 1 → Fase 6). Hoy `3/4"` no se entiende (se confunde con `/4`). Hace falta para escribir espesores de tabla.
+- **Precisión del redondeo del mouse configurable** (Fase 1 → Fase 6). Hoy es 1 mm fijo.
+
 ## Visor y cámara
 - **Orbitar alrededor del punto bajo el cursor** (Fase 0 → Fase 1). Como SketchUp. Necesita picking contra las piezas; `Camara::orbitar` ya admite cualquier centro.
 - **Doble clic con el botón del medio para centrar la vista en ese punto** (Fase 0 → Fase 1). Como SketchUp; también necesita picking.
+- **Luz del modo técnico** (Fase 1 → Fase 6). Las caras de arriba de las piezas quedan algo oscuras con la luz actual; revisar junto con el modo realista.
 - **Líneas más gruesas para ejes y selección** (Fase 0 → Fase 6). wgpu solo dibuja líneas de 1 píxel; en pantallas de alta densidad se ven finas. Haría falta dibujarlas como rectángulos.
 
 ## Rendimiento y compatibilidad

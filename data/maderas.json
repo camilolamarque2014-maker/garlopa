@@ -1,0 +1,1005 @@
+{
+  "version_esquema": 1,
+  "provisorio": true,
+  "maderas": [
+    {
+      "id": "quebracho_colorado",
+      "nombre": "Quebracho colorado",
+      "nombres_cientificos": [
+        "Schinopsis balansae",
+        "S. lorentzii"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 1200,
+        "max": 1300,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#8A3B24",
+      "usos": [
+        "postes, durmientes, vigas, pisos de alto tránsito, exterior."
+      ],
+      "apta_para": [],
+      "usala_cuando": "necesitás durabilidad extrema, contacto con el suelo o con la intemperie.",
+      "evitala_cuando": "querés un mueble liviano o con detalles finos; o no tenés herramientas eléctricas buenas.",
+      "al_trabajarla": "muy dura, desafila; tiene mucho tanino y se mancha de negro con hierro y humedad (usá tornillería inoxidable).",
+      "datos_incompletos": true
+    },
+    {
+      "id": "algarrobo",
+      "nombre": "Algarrobo",
+      "nombres_cientificos": [
+        "Prosopis alba",
+        "P. nigra"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 750,
+        "max": 850,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#7A4A2E",
+      "usos": [
+        "mesas, sillas, bancos, puertas, pisos, muebles rústicos y de campo."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás un mueble macizo y estable; es de las maderas que menos se mueven con la humedad.",
+      "evitala_cuando": "necesitás tablas largas y sin defectos (suele venir en piezas cortas y con nudos).",
+      "al_trabajarla": "se trabaja bien; los taninos tiñen con el agua (cuidado al lavar o al apoyar algo mojado sin terminación).",
+      "datos_incompletos": true
+    },
+    {
+      "id": "lapacho",
+      "nombre": "Lapacho",
+      "nombres_cientificos": [
+        "Handroanthus impetiginosus"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 1000,
+        "max": 1100,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#6E5A3A",
+      "usos": [
+        "decks, pisos, aberturas, muebles de jardín, exterior."
+      ],
+      "apta_para": [],
+      "usala_cuando": "el mueble va a la intemperie y tiene que durar décadas.",
+      "evitala_cuando": "necesitás encolar mucho (es aceitosa) o te molesta el polvo.",
+      "al_trabajarla": "el polvo es irritante (barbijo); antes de encolar, limpiá con solvente.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "incienso",
+      "nombre": "Incienso",
+      "nombres_cientificos": [
+        "Myrocarpus frondosus"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 900,
+        "max": 1000,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#9A6B3E",
+      "usos": [
+        "pisos, aberturas, exterior, muebles pesados."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una madera durable, linda y con aroma.",
+      "evitala_cuando": "buscás algo liviano o fácil de trabajar a mano.",
+      "al_trabajarla": "dura; buen pulido.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "anchico_colorado",
+      "nombre": "Anchico colorado",
+      "nombres_cientificos": [
+        "Parapiptadenia rigida"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 900,
+        "max": 1000,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#8E4A32",
+      "usos": [
+        "pisos, estructuras pesadas, durmientes."
+      ],
+      "apta_para": [],
+      "usala_cuando": "hace falta resistencia mecánica alta.",
+      "evitala_cuando": "querés detalles finos o es un mueble de interior liviano.",
+      "al_trabajarla": "veta entrelazada, se repela al cepillar.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "viraro",
+      "nombre": "Viraró",
+      "nombres_cientificos": [
+        "Pterogyne nitens"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 800,
+        "max": 900,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#A06A45",
+      "usos": [
+        "pisos, aberturas, carpintería de obra, muebles."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una dura más fácil de conseguir y trabajar que el quebracho.",
+      "evitala_cuando": "necesitás estabilidad máxima en piezas muy anchas.",
+      "al_trabajarla": "se trabaja bien; buen acabado.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "guatambu_blanco",
+      "nombre": "Guatambú blanco",
+      "nombres_cientificos": [
+        "Balfourodendron riedelianum"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 750,
+        "max": 800,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#E3D3A8",
+      "usos": [
+        "mangos de herramientas, tornería, pisos, cucharas y utensilios, muebles claros."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una madera clara, dura y de grano fino; ideal para torno.",
+      "evitala_cuando": "va a la intemperie.",
+      "al_trabajarla": "excelente para tornear y lijar.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "guayubira",
+      "nombre": "Guayubira",
+      "nombres_cientificos": [
+        "Cordia americana"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 850,
+        "max": 950,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#8C6A48",
+      "usos": [
+        "tornería, mangos, pisos, piezas que necesitan resistir golpes."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás tenacidad (aguanta impactos sin quebrarse).",
+      "evitala_cuando": "necesitás tablas grandes.",
+      "al_trabajarla": "dura; buen torneado.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "urunday",
+      "nombre": "Urunday",
+      "nombres_cientificos": [
+        "Astronium balansae"
+      ],
+      "categoria": "dura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 1100,
+        "max": 1200,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#6B3A2A",
+      "usos": [
+        "postes, exterior, estructuras rurales."
+      ],
+      "apta_para": [],
+      "usala_cuando": "va en contacto con tierra o agua.",
+      "evitala_cuando": "es un mueble de interior (es pesadísima y difícil).",
+      "al_trabajarla": "muy dura.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "roble",
+      "nombre": "Roble",
+      "nombres_cientificos": [
+        "Quercus robur",
+        "Q. alba",
+        "Q. rubra"
+      ],
+      "categoria": "dura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 650,
+        "max": 750,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C49A6C",
+      "usos": [
+        "muebles finos, mesas, sillas, pisos, barricas (el roble blanco)."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés el mueble \"clásico\", con veta marcada y buena resistencia.",
+      "evitala_cuando": "el presupuesto es corto. Si va al exterior, solo roble blanco y con terminación.",
+      "al_trabajarla": "se trabaja bien; tiene taninos (mancha con hierro).",
+      "datos_incompletos": true
+    },
+    {
+      "id": "haya",
+      "nombre": "Haya",
+      "nombres_cientificos": [
+        "Fagus sylvatica"
+      ],
+      "categoria": "dura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 700,
+        "max": 730,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#D9B48F",
+      "usos": [
+        "sillas, juguetes, tornería, curvado al vapor, mangos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés madera clara, uniforme y fácil de curvar.",
+      "evitala_cuando": "va al exterior o a lugares húmedos (se mueve bastante).",
+      "al_trabajarla": "muy buena para tornear y curvar.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "arce_duro",
+      "nombre": "Arce duro",
+      "nombres_cientificos": [
+        "Acer saccharum"
+      ],
+      "categoria": "dura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 700,
+        "max": 740,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#E8D6B5",
+      "usos": [
+        "tablas de cocina, mesadas de banco, pisos deportivos, instrumentos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "necesitás superficie dura, clara y resistente al desgaste.",
+      "evitala_cuando": "querés teñirla parejo (se mancha desparejo).",
+      "al_trabajarla": "dura; quema con la fresa si vas lento.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "cedro_misionero",
+      "nombre": "Cedro misionero",
+      "nombres_cientificos": [
+        "Cedrela fissilis"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 450,
+        "max": 550,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#B8714E",
+      "usos": [
+        "muebles finos, aberturas, enchapados, instrumentos, cajones."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una madera linda, aromática, liviana y muy fácil de trabajar.",
+      "evitala_cuando": "la superficie va a recibir golpes o desgaste (se marca), o necesitás mucha rigidez en estantes largos.",
+      "al_trabajarla": "excelente a mano y a máquina; encola muy bien.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "paraiso",
+      "nombre": "Paraíso",
+      "nombres_cientificos": [
+        "Melia azedarach"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 500,
+        "max": 600,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C08A5A",
+      "usos": [
+        "muebles, aberturas, revestimientos; buen reemplazo del cedro."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una semidura linda y más accesible.",
+      "evitala_cuando": "necesitás resistencia alta a la intemperie.",
+      "al_trabajarla": "fácil; buen acabado.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "petiribi",
+      "nombre": "Petiribí",
+      "nombres_cientificos": [
+        "Cordia trichotoma"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 600,
+        "max": 700,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#A88458",
+      "usos": [
+        "muebles finos, aberturas, enchapados, pisos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás muy buena estabilidad y una veta linda.",
+      "evitala_cuando": "es exterior sin protección.",
+      "al_trabajarla": "muy buena; buen pulido.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "cerejeira",
+      "nombre": "Cerejeira / roble del país",
+      "nombres_cientificos": [
+        "Amburana cearensis"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 550,
+        "max": 650,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C9955E",
+      "usos": [
+        "muebles, aberturas, revestimientos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés un tono cálido y una madera estable.",
+      "evitala_cuando": "necesitás alta resistencia al desgaste.",
+      "al_trabajarla": "fácil; aroma característico.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "eucalipto_grandis",
+      "nombre": "Eucalipto grandis",
+      "nombres_cientificos": [
+        "Eucalyptus grandis"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 450,
+        "max": 600,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C68B6A",
+      "usos": [
+        "muebles, estructuras, tableros alistonados, carpintería general."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una opción económica y de plantación (sustentable).",
+      "evitala_cuando": "necesitás estabilidad perfecta sin secado bien hecho (si está mal secado, se raja y se tuerce).",
+      "al_trabajarla": "pedila bien seca; puede tener tensiones internas.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "rauli",
+      "nombre": "Raulí",
+      "nombres_cientificos": [
+        "Nothofagus alpina"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 500,
+        "max": 580,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C27C62",
+      "usos": [
+        "muebles, aberturas, pisos, revestimientos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés una madera patagónica de tono rosado y fácil de trabajar.",
+      "evitala_cuando": "va a la intemperie sin protección.",
+      "al_trabajarla": "fácil; buen acabado.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "lenga",
+      "nombre": "Lenga",
+      "nombres_cientificos": [
+        "Nothofagus pumilio"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 550,
+        "max": 620,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C99577",
+      "usos": [
+        "muebles, aberturas, pisos, revestimientos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás una semidura patagónica muy usada en mueblería.",
+      "evitala_cuando": "es exterior.",
+      "al_trabajarla": "buena; estable si está bien seca.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "coihue",
+      "nombre": "Coihue",
+      "nombres_cientificos": [
+        "Nothofagus dombeyi"
+      ],
+      "categoria": "semidura",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 600,
+        "max": 700,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#B9785C",
+      "usos": [
+        "estructuras, pisos, muebles robustos."
+      ],
+      "apta_para": [],
+      "usala_cuando": "necesitás más resistencia que la lenga.",
+      "evitala_cuando": "necesitás estabilidad dimensional fina (se mueve).",
+      "al_trabajarla": "media.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "nogal",
+      "nombre": "Nogal",
+      "nombres_cientificos": [
+        "Juglans regia",
+        "J. nigra"
+      ],
+      "categoria": "semidura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 600,
+        "max": 650,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#6B4A32",
+      "usos": [
+        "muebles finos, culatas, tornería, piezas de lujo."
+      ],
+      "apta_para": [],
+      "usala_cuando": "el mueble es \"de lucimiento\".",
+      "evitala_cuando": "el presupuesto es limitado.",
+      "al_trabajarla": "excelente.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "cerezo",
+      "nombre": "Cerezo",
+      "nombres_cientificos": [
+        "Prunus serotina"
+      ],
+      "categoria": "semidura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 550,
+        "max": 600,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#B5704A",
+      "usos": [
+        "muebles finos, gabinetes."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás un tono que oscurece lindo con el tiempo.",
+      "evitala_cuando": "necesitás color parejo desde el primer día.",
+      "al_trabajarla": "fácil; quema con la fresa.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "fresno",
+      "nombre": "Fresno",
+      "nombres_cientificos": [
+        "Fraxinus excelsior",
+        "F. americana"
+      ],
+      "categoria": "semidura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 650,
+        "max": 700,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#DCC7A0",
+      "usos": [
+        "mangos, bates, sillas, curvado al vapor."
+      ],
+      "apta_para": [],
+      "usala_cuando": "necesitás tenacidad y flexibilidad.",
+      "evitala_cuando": "es exterior.",
+      "al_trabajarla": "buena; se curva muy bien.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "teca",
+      "nombre": "Teca",
+      "nombres_cientificos": [
+        "Tectona grandis"
+      ],
+      "categoria": "semidura",
+      "origen": "importada",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 630,
+        "max": 700,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#A97C4E",
+      "usos": [
+        "muebles de exterior, náutica, baños."
+      ],
+      "apta_para": [],
+      "usala_cuando": "va a la intemperie o a la humedad y querés que dure.",
+      "evitala_cuando": "necesitás encolar mucho sin preparar la superficie (es aceitosa).",
+      "al_trabajarla": "desafila (tiene sílice); limpiá con solvente antes de encolar.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "pino_elliottii",
+      "nombre": "Pino elliottii / taeda",
+      "nombres_cientificos": [
+        "Pinus elliottii",
+        "P. taeda"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 450,
+        "max": 550,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#E2C38E",
+      "usos": [
+        "muebles económicos, estructuras, estanterías, bastidores, encofrados, práctica de taller."
+      ],
+      "apta_para": [],
+      "usala_cuando": "el presupuesto es bajo, es para aprender o va a ir pintado.",
+      "evitala_cuando": "la superficie va a recibir golpes (mesa de trabajo, piso), o es exterior sin tratamiento (para exterior: pino impregnado CCA, no apto para contacto con alimentos).",
+      "al_trabajarla": "resina y nudos; los nudos pueden saltar. Usá tarugos o tornillos más largos para compensar la retención.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "pino_parana",
+      "nombre": "Pino Paraná",
+      "nombres_cientificos": [
+        "Araucaria angustifolia"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 500,
+        "max": 550,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#E6CFA2",
+      "usos": [
+        "muebles, aberturas, machimbre, estructuras livianas."
+      ],
+      "apta_para": [],
+      "usala_cuando": "querés un pino de mejor calidad, más parejo y con menos resina.",
+      "evitala_cuando": "es exterior.",
+      "al_trabajarla": "muy fácil y buen acabado.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "cipres_de_la_cordillera",
+      "nombre": "Ciprés de la cordillera",
+      "nombres_cientificos": [
+        "Austrocedrus chilensis"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 450,
+        "max": 500,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#D9B98A",
+      "usos": [
+        "revestimientos, aberturas, muebles rústicos, exterior moderado."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás aroma y una durabilidad natural aceptable.",
+      "evitala_cuando": "necesitás resistencia estructural alta.",
+      "al_trabajarla": "fácil.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "alamo",
+      "nombre": "Álamo",
+      "nombres_cientificos": [
+        "Populus"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 400,
+        "max": 450,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#E9DEC4",
+      "usos": [
+        "cajones (laterales y fondos), cajonería, embalajes, interiores de muebles, terciados."
+      ],
+      "apta_para": [],
+      "usala_cuando": "la pieza no se ve o va pintada y querés que pese poco.",
+      "evitala_cuando": "la pieza es estructural o visible y de calidad.",
+      "al_trabajarla": "fácil, pero tiende a quedar \"peludo\" al cepillar.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "sauce",
+      "nombre": "Sauce",
+      "nombres_cientificos": [
+        "Salix"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 380,
+        "max": 450,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#E3D2B4",
+      "usos": [
+        "cajonería, embalajes, juguetes, piezas livianas."
+      ],
+      "apta_para": [],
+      "usala_cuando": "el peso importa más que la resistencia.",
+      "evitala_cuando": "es estructural o exterior.",
+      "al_trabajarla": "fácil.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "timbo",
+      "nombre": "Timbó",
+      "nombres_cientificos": [
+        "Enterolobium contortisiliquum"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 350,
+        "max": 450,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#C9A27A",
+      "usos": [
+        "canoas, cajonería, tallas, interiores de muebles."
+      ],
+      "apta_para": [],
+      "usala_cuando": "buscás una madera liviana para tallar.",
+      "evitala_cuando": "es estructural. Además, el polvo es irritante.",
+      "al_trabajarla": "fácil; usá barbijo.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "kiri",
+      "nombre": "Kiri / paulownia",
+      "nombres_cientificos": [
+        "Paulownia"
+      ],
+      "categoria": "blanda",
+      "origen": "nativa",
+      "densidad_kg_m3": {
+        "valor": null,
+        "min": 250,
+        "max": 300,
+        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "tipo_fuente": "secundaria",
+        "nota": "seca al aire, ~12 % de humedad"
+      },
+      "janka_n": {},
+      "moe_mpa": {},
+      "mor_mpa": {},
+      "contraccion_tangencial_pct": {},
+      "contraccion_radial_pct": {},
+      "exterior": false,
+      "color_base": "#EADBC0",
+      "usos": [
+        "muebles livianos, cajones, tablas de surf, instrumentos, maquetas."
+      ],
+      "apta_para": [],
+      "usala_cuando": "el peso es lo más importante.",
+      "evitala_cuando": "la pieza lleva carga, recibe golpes o tiene que sostener tornillos firmes.",
+      "al_trabajarla": "muy fácil; usá tarugos o insertos en lugar de tornillos directos.",
+      "datos_incompletos": true
+    }
+  ]
+}

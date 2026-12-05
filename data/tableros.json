@@ -1,0 +1,233 @@
+{
+  "version_esquema": 1,
+  "provisorio": true,
+  "tableros": [
+    {
+      "id": "melamina",
+      "nombre": "Melamina (aglomerado o MDF con laminado melamínico)",
+      "tipo": "melamina",
+      "medidas_placa_mm": [
+        [
+          2600,
+          1830
+        ],
+        [
+          2750,
+          1830
+        ]
+      ],
+      "espesores_mm": [
+        15,
+        18,
+        25
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": true,
+      "exterior": false,
+      "color_base": "#EDEBE6",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "buscás terminación lista, económica y fácil de limpiar.",
+      "evitala_cuando": "hay humedad constante (en la base de bajo mesada, usá melamina sobre MDF hidrófugo) o necesitás estantes largos con mucha carga.",
+      "al_trabajarla": "siempre con tapacanto; uniones con minifix, tarugos y tornillo fix/confirmat. Nada de clavos. Sierra con incisor para que no se astille.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "mdf",
+      "nombre": "MDF crudo (fibra de densidad media)",
+      "tipo": "mdf",
+      "medidas_placa_mm": [
+        [
+          2600,
+          1830
+        ],
+        [
+          2750,
+          1830
+        ]
+      ],
+      "espesores_mm": [
+        3,
+        5.5,
+        9,
+        12,
+        15,
+        18,
+        25,
+        30
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": true,
+      "exterior": false,
+      "color_base": "#B99B74",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "va pintado o laqueado, o necesitás ruteados limpios.",
+      "evitala_cuando": "hay humedad (salvo MDF hidrófugo) o necesitás atornillar en el canto sin pre-agujerear.",
+      "al_trabajarla": "el polvo es muy fino (barbijo y aspiración); los cantos absorben pintura (sellar antes).",
+      "datos_incompletos": true
+    },
+    {
+      "id": "aglomerado",
+      "nombre": "Aglomerado crudo",
+      "tipo": "aglomerado",
+      "medidas_placa_mm": [
+        [
+          2600,
+          1830
+        ]
+      ],
+      "espesores_mm": [
+        15,
+        18
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": true,
+      "exterior": false,
+      "color_base": "#C8AE85",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "el costo manda y no se ve.",
+      "evitala_cuando": "hay humedad o la pieza va expuesta.",
+      "al_trabajarla": "retiene mal los tornillos; usá tarugos o fix.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "fenolico",
+      "nombre": "Fenólico (multilaminado con cola fenólica)",
+      "tipo": "fenolico",
+      "medidas_placa_mm": [
+        [
+          2440,
+          1220
+        ]
+      ],
+      "espesores_mm": [
+        9,
+        12,
+        15,
+        18,
+        25
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": false,
+      "exterior": true,
+      "color_base": "#5B3A26",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "necesitás un tablero resistente a la humedad y fuerte.",
+      "evitala_cuando": "querés una superficie fina sin tratar.",
+      "al_trabajarla": "buen agarre de tornillos; el canto queda lindo lijado y barnizado.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "multilaminado",
+      "nombre": "Multilaminado / terciado",
+      "tipo": "multilaminado",
+      "medidas_placa_mm": [
+        [
+          2440,
+          1220
+        ],
+        [
+          2200,
+          1600
+        ]
+      ],
+      "espesores_mm": [],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores); espesores de 3 a 25 mm",
+      "sin_veta": false,
+      "exterior": false,
+      "color_base": "#D8B98C",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "querés estabilidad y resistencia sin el peso de la madera maciza.",
+      "evitala_cuando": "es exterior y la cola no es fenólica.",
+      "al_trabajarla": "se puede astillar la cara al cortar (cinta de papel o hoja fina).",
+      "datos_incompletos": true
+    },
+    {
+      "id": "osb",
+      "nombre": "OSB (tablero de virutas orientadas)",
+      "tipo": "osb",
+      "medidas_placa_mm": [
+        [
+          2440,
+          1220
+        ]
+      ],
+      "espesores_mm": [
+        9.5,
+        11.1,
+        15,
+        18
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": true,
+      "exterior": false,
+      "color_base": "#C9A66B",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "buscás un tablero barato y resistente.",
+      "evitala_cuando": "necesitás una superficie lisa o cantos prolijos.",
+      "al_trabajarla": "los cantos se desgranan.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "hardboard",
+      "nombre": "Hardboard / chapadur",
+      "tipo": "hardboard",
+      "medidas_placa_mm": [
+        [
+          2440,
+          1220
+        ],
+        [
+          2600,
+          1830
+        ]
+      ],
+      "espesores_mm": [
+        3
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": true,
+      "exterior": false,
+      "color_base": "#6E4F35",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "el fondo no lleva carga (para fondos de cajón con carga, mejor MDF o terciado de 5,5–9 mm).",
+      "evitala_cuando": "el fondo es estructural o hay humedad.",
+      "al_trabajarla": "se fija con clavos o grampas en un rebaje o en una ranura.",
+      "datos_incompletos": true
+    },
+    {
+      "id": "enchapado",
+      "nombre": "Enchapados (MDF o aglomerado con chapa de madera natural)",
+      "tipo": "enchapado",
+      "medidas_placa_mm": [
+        [
+          2600,
+          1830
+        ],
+        [
+          2750,
+          1830
+        ]
+      ],
+      "espesores_mm": [
+        18
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "sin_veta": false,
+      "exterior": false,
+      "color_base": "#B98A5C",
+      "usos": [],
+      "apta_para": [],
+      "usala_cuando": "querés la apariencia de una especie noble en superficies grandes.",
+      "evitala_cuando": "la pieza se va a lijar mucho (la chapa es finita: 0,5 mm aprox.).",
+      "al_trabajarla": "tapacanto de chapa de la misma especie.",
+      "datos_incompletos": true
+    }
+  ]
+}

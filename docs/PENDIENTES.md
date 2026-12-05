@@ -16,5 +16,10 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Medir con ~500 piezas en una PC de referencia real** (Fase 0 → Fase 6). La PC de desarrollo tiene una RTX 2060, así que sus números no representan una Intel UHD 620.
 - **GL con el driver de NVIDIA** (Fase 0, sin fase asignada). wgpu en modo GL no encuentra una superficie compatible con el EGL de NVIDIA (ver DECISIONES.md). No afecta a las placas Intel/AMD con Mesa. Revisar cuando se actualice wgpu.
 
+## Geometría
+- **Probar la feature `parallel` de Manifold (TBB)** (Fase 0 → Fase 6). Hoy está apagada para no compilar ni empaquetar TBB. Medir si acelera los ensambles de piezas con muchos agujeros antes de prenderla.
+- **Mínimo de segmentos de los cilindros según el tamaño** (Fase 0 → Fase 2). La prueba usó 48 lados. Un agujero de Ø5 no necesita tantos; menos lados quiere decir menos triángulos con 500 piezas.
+
 ## Distribución
+- **Compilar sin internet** (Fase 0 → Fase 8). El primer build de Manifold clona su código de GitHub. Para el empaquetado, o para un aula sin conexión, se puede compilar la biblioteca una vez y usar `MANIFOLD_CSG_LIB_DIR`.
 - **Licencia open source** (Fase 8). El campo `license` de los `Cargo.toml` queda sin poner hasta elegirla.

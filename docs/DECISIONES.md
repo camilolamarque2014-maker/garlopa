@@ -4,6 +4,53 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Motor de CSG: Manifold (crate `manifold3d` 0.4.2)
+**Qué:** los ensambles se calculan con [Manifold](https://github.com/elalish/manifold) (C++, v3.5.5) a través del crate `manifold3d` **0.4.2**, sin la feature `parallel`. Está en `geometria::csg`, junto con `geometria::Malla`, que mide el volumen y revisa si la malla está cerrada.
+
+**Cómo se comparó:** se escribió el mismo programa para los dos motores. El material es una placa de 600 × 400 × 18 mm y los cilindros tienen 48 lados. Para cada caso se midió:
+- el volumen, contra el calculado a mano;
+- si la malla queda cerrada (cada arista usada por dos triángulos, uno en cada sentido);
+- los triángulos que resultan;
+- el tiempo (el mejor de 5, en release, en la PC de desarrollo, Core i7-9700; el CSG corre en la CPU).
+
+| Caso | csgrs 0.20.1 | Manifold 0.4.2 |
+|---|---|---|
+| A: cazoleta Ø35×13 + ranura 6×8, herramientas que sobresalen | 4,6 ms · 222 tri · **abierta** | 0,75 ms · 220 tri · cerrada |
+| B: lo mismo con caras coplanares (al ras) | 5,2 ms · **abierta** | 0,67 ms · cerrada |
+| C: lateral de placard: 64 agujeros sistema 32 + 4 cazoletas + ranura (69 restas de a una) | 348 ms · 16 302 tri · **abierta** (13 956 aristas mal) | 60 ms · 13 086 tri · cerrada |
+| D: lo mismo, uniendo las 69 herramientas y restando una vez | 727 ms · **abierta** | 60 ms · cerrada |
+| Volumen | exacto | exacto |
+| Crates que suma / compilación desde cero | 151 / 18,6 s | 15 / 29,3 s (incluye clonar y compilar el C++) |
+
+**Por qué Manifold:**
+- **La malla sale cerrada siempre**, incluso con caras coplanares. Es lo que necesitan la exportación a STL, el cálculo de volumen y masa, y los próximos cortes. csgrs (árboles BSP) deja vértices en T, y la malla no queda cerrada en ningún caso.
+- **Es 6 a 12 veces más rápido.** Con 500 piezas importa, aunque haya caché por pieza.
+- **Está mantenido** (el C++ tiene releases frecuentes). La última versión de csgrs es de julio de 2025 y **hoy no se puede instalar**: depende de `core2 0.4`, retirada de crates.io, y hay que parchearla desde git. Además, con `f64`, csgrs arrastra rapier3d 0.24 / parry3d 0.19, versiones viejas que se pelean con nuestro rapier3d 0.36.
+- **Licencia** Apache-2.0 (el C++) y MIT o Apache-2.0 (el crate), compatibles con las licencias open source habituales (MIT, Apache, GPLv3; no con GPLv2 sola).
+
+**Costos que se aceptan:**
+- Compilarlo necesita git, cmake y un compilador de C++. Están en Ubuntu (`cmake`, `clang`) y en los runners de GitHub (en Windows, MSVC).
+- El primer build clona `github.com/elalish/manifold` (unos 30 s). Para compilar sin internet se puede apuntar `MANIFOLD_CSG_LIB_DIR` a una biblioteca ya compilada.
+- El ejecutable queda enlazado a la biblioteca estándar de C++ (en Linux, `libstdc++`, que viene en Ubuntu).
+
+**Detalles:**
+- Manifold es *perezoso*: las operaciones se calculan cuando se pide la malla, así que los tiempos tienen que medir hasta `a_malla`.
+- Unir las herramientas con `batch_boolean` y restar una vez da el mismo resultado que restar de a una.
+- `parallel` (TBB) queda apagado por ahora: suma otra biblioteca de C++ para compilar y empaquetar, y lo pesado de la app es tener muchas piezas chicas, no una sola enorme. Queda en PENDIENTES.md.
+
+**Cómo se controla:** tests de volumen y malla cerrada en `geometria` (resueltos a mano, también con caras coplanares). El ejemplo `cargo run --release -p geometria --example prueba_csg` repite la medición del caso C/D, y el CI lo corre en Ubuntu y Windows.
+
+## 2026-12-05 · Integración continua en GitHub Actions
+**Qué:** `.github/workflows/ci.yml` corre en `ubuntu-latest` y `windows-latest`, en cada push a `main` y en cada pull request:
+- `cargo fmt --check`;
+- `cargo clippy --workspace --all-targets -- -D warnings`;
+- `cargo test --workspace`;
+- el build release de la app;
+- la medición de CSG.
+
+Usa `--locked` (el `Cargo.lock` está en el repo) y caché de cargo (`Swatinem/rust-cache`). El compilador lo fija `rust-toolchain.toml`.
+**Por qué:** el desarrollo se hace en Ubuntu, y Windows se prueba solo acá (lo dice CLAUDE.md). Es también la prueba de que Manifold compila con MSVC.
+
 ## 2026-12-05 · Arrastre continuo al orbitar y desplazar
 **Qué:** mientras se orbita o se desplaza con el botón del medio, el mouse no se traba en el borde (`app/src/arrastre.rs`).
 - **Windows y X11:** cuando el cursor sale del visor, se lo teletransporta al borde contrario (`ViewportCommand::CursorPosition`). El salto se descarta, no cuenta como movimiento.

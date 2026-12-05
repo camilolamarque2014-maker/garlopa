@@ -106,6 +106,92 @@ impl Transformacion {
     }
 }
 
+/// Un movimiento rígido: rotar alrededor de `centro` y después trasladar. Es lo que hacen
+/// las herramientas Mover y Rotar.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Movimiento {
+    pub rotacion: DQuat,
+    pub centro: DVec3,
+    pub traslacion: DVec3,
+}
+
+impl Default for Movimiento {
+    fn default() -> Self {
+        Self {
+            rotacion: DQuat::IDENTITY,
+            centro: DVec3::ZERO,
+            traslacion: DVec3::ZERO,
+        }
+    }
+}
+
+impl Movimiento {
+    pub fn traslacion(d: DVec3) -> Self {
+        Self {
+            traslacion: d,
+            ..Self::default()
+        }
+    }
+
+    /// Giro de `angulo` radianes alrededor del eje que pasa por `centro` con dirección `eje`
+    /// (regla de la mano derecha).
+    pub fn rotacion(centro: DVec3, eje: DVec3, angulo: f64) -> Self {
+        Self {
+            rotacion: DQuat::from_axis_angle(eje.normalize_or(DVec3::Z), angulo),
+            centro,
+            traslacion: DVec3::ZERO,
+        }
+    }
+
+    pub fn aplicar_punto(&self, p: DVec3) -> DVec3 {
+        self.centro + self.rotacion * (p - self.centro) + self.traslacion
+    }
+
+    pub fn aplicar_transformacion(&self, t: &Transformacion) -> Transformacion {
+        Transformacion {
+            posicion: self.aplicar_punto(t.posicion),
+            rotacion: (self.rotacion * t.rotacion).normalize(),
+        }
+    }
+
+    /// La misma pieza movida (mismo id).
+    pub fn aplicar(&self, pieza: &Pieza) -> Pieza {
+        let mut p = pieza.clone();
+        p.transformacion = self.aplicar_transformacion(&pieza.transformacion);
+        p
+    }
+
+    /// El movimiento repetido `n` veces (para los arreglos de copias). Con `n = 0`, ninguno.
+    pub fn repetido(&self, n: u32) -> Self {
+        let mut m = Movimiento {
+            centro: self.centro,
+            ..Self::default()
+        };
+        for _ in 0..n {
+            m = Movimiento {
+                rotacion: (self.rotacion * m.rotacion).normalize(),
+                centro: self.centro,
+                traslacion: self.rotacion * m.traslacion + self.traslacion,
+            };
+        }
+        m
+    }
+
+    /// Una fracción del movimiento: la traslación y el ángulo multiplicados por `f`.
+    pub fn fraccion(&self, f: f64) -> Self {
+        let (eje, angulo) = self.rotacion.to_axis_angle();
+        Self {
+            rotacion: DQuat::from_axis_angle(eje, angulo * f),
+            centro: self.centro,
+            traslacion: self.traslacion * f,
+        }
+    }
+
+    pub fn es_nulo(&self) -> bool {
+        self.traslacion.length() < 1e-9 && self.rotacion.angle_between(DQuat::IDENTITY) < 1e-12
+    }
+}
+
 /// Cantos de una pieza, para el tapacanto: los dos del largo y los dos del ancho.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tapacantos {
@@ -354,6 +440,52 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn mover_y_rotar_una_pieza() {
+        // Tabla de 600 × 400 × 18 en el origen. Girada 90° alrededor del eje Z por el
+        // origen, ocupa x de -400 a 0 e y de 0 a 600; después se traslada 1000 en X.
+        let p = Pieza::desde_caja(
+            IdPieza(1),
+            DVec3::ZERO,
+            EJES,
+            [600.0, 400.0, 18.0],
+            material(),
+        )
+        .unwrap_or_else(|| panic!("medidas válidas"));
+        let giro = Movimiento::rotacion(DVec3::ZERO, DVec3::Z, std::f64::consts::FRAC_PI_2);
+        let m = Movimiento {
+            traslacion: DVec3::new(1000.0, 0.0, 0.0),
+            ..giro
+        };
+        let (min, max) = m.aplicar(&p).caja_envolvente();
+        assert!(cerca(min, DVec3::new(600.0, 0.0, 0.0)), "{min:?}");
+        assert!(cerca(max, DVec3::new(1000.0, 600.0, 18.0)), "{max:?}");
+        assert_eq!(m.aplicar(&p).medidas, p.medidas);
+    }
+
+    #[test]
+    fn repetir_y_dividir_un_movimiento() {
+        let d = Movimiento::traslacion(DVec3::new(100.0, 0.0, 0.0));
+        assert!(cerca(d.repetido(4).traslacion, DVec3::new(400.0, 0.0, 0.0)));
+        assert!(cerca(
+            d.fraccion(0.25).traslacion,
+            DVec3::new(25.0, 0.0, 0.0)
+        ));
+        assert!(d.repetido(0).es_nulo());
+        // Cuatro giros de 90° son una vuelta entera: el punto vuelve a su lugar.
+        let g = Movimiento::rotacion(
+            DVec3::new(10.0, 0.0, 0.0),
+            DVec3::Z,
+            std::f64::consts::FRAC_PI_2,
+        );
+        let p = DVec3::new(50.0, 20.0, 3.0);
+        assert!(cerca(g.repetido(4).aplicar_punto(p), p));
+        assert!(cerca(
+            g.fraccion(0.5).repetido(2).aplicar_punto(p),
+            g.aplicar_punto(p)
+        ));
     }
 
     #[test]

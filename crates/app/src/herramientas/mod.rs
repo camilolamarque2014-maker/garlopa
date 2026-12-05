@@ -1,21 +1,49 @@
 //! Herramientas del visor (Seleccionar, Pieza nueva…). Cada una recibe lo que hizo el
 //! mouse en el visor, muestra una vista previa y, al terminar, manda un comando.
 
+mod apuntar;
+mod encastre;
+mod mover;
 mod pieza_nueva;
+mod rotar;
 mod seleccion;
+
+use std::collections::BTreeSet;
 
 use egui::{Painter, Pos2, Rect};
 use geometria::picking::Rayo;
 use glam::{DVec2, DVec3, Mat4, Vec2};
 use nucleo::medida::{self, Entrada};
+use nucleo::{IdPieza, Pieza};
 use render::Escena;
 
 use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::tema::Paleta;
 
+pub use mover::Mover;
 pub use pieza_nueva::PiezaNueva;
+pub use rotar::Rotar;
 pub use seleccion::Seleccion;
+
+/// Flechas del teclado durante Mover o Rotar: bloquean a un eje, como en SketchUp
+/// (→ rojo, ← verde, ↑ azul; ↓ lo libera).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TeclaEje {
+    Eje(usize),
+    Libre,
+}
+
+/// Cómo tiene que cambiar el dibujo del modelo mientras trabaja una herramienta.
+#[derive(Default)]
+pub struct AjustesEscena {
+    /// Piezas bajo el mouse (se resaltan sus aristas).
+    pub resaltadas: BTreeSet<IdPieza>,
+    /// Piezas que no se dibujan en su lugar (porque se están moviendo).
+    pub reemplazadas: BTreeSet<IdPieza>,
+    /// Piezas provisorias (movidas o copias), dibujadas como seleccionadas.
+    pub extra: Vec<Pieza>,
+}
 
 /// Lo que pasó con el mouse en el visor en este cuadro.
 pub struct EntradaVisor {
@@ -35,6 +63,10 @@ pub struct EntradaVisor {
     pub fin_arrastre: bool,
     pub ctrl: bool,
     pub shift: bool,
+    /// Doble clic con el botón izquierdo (llega junto con el segundo `clic`).
+    pub doble_clic: bool,
+    /// Flecha apretada en este cuadro.
+    pub tecla_eje: Option<TeclaEje>,
     pub proyector: Proyector,
 }
 
@@ -70,11 +102,28 @@ impl Proyector {
         self.a_pantalla(p)
             .map(|q| DVec2::new(f64::from(q.x), f64::from(q.y)))
     }
+
+    /// Cuántos milímetros del modelo entran en un punto de la pantalla cerca de `p`, para
+    /// pasar tolerancias de pantalla a milímetros.
+    pub fn mm_por_punto(&self, p: DVec3) -> f64 {
+        const LARGO: f64 = 100.0;
+        let Some(q) = self.a_pantalla_d(p) else {
+            return 1.0;
+        };
+        let maximo = DVec3::AXES
+            .iter()
+            .filter_map(|e| self.a_pantalla_d(p + *e * LARGO))
+            .map(|r| r.distance(q))
+            .fold(0.0, f64::max);
+        if maximo > 1e-6 { LARGO / maximo } else { 1.0 }
+    }
 }
 
 pub enum Herramienta {
     Seleccionar(Seleccion),
     PiezaNueva(PiezaNueva),
+    Mover(Mover),
+    Rotar(Rotar),
 }
 
 impl Default for Herramienta {
@@ -92,6 +141,22 @@ impl Herramienta {
         Herramienta::PiezaNueva(PiezaNueva::default())
     }
 
+    pub fn mover() -> Self {
+        Herramienta::Mover(Mover::default())
+    }
+
+    pub fn rotar() -> Self {
+        Herramienta::Rotar(Rotar::default())
+    }
+
+    pub fn es_mover(&self) -> bool {
+        matches!(self, Herramienta::Mover(_))
+    }
+
+    pub fn es_rotar(&self) -> bool {
+        matches!(self, Herramienta::Rotar(_))
+    }
+
     pub fn es_seleccionar(&self) -> bool {
         matches!(self, Herramienta::Seleccionar(_))
     }
@@ -104,6 +169,8 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(_) => t::HERRAMIENTA_SELECCIONAR,
             Herramienta::PiezaNueva(_) => t::HERRAMIENTA_PIEZA_NUEVA,
+            Herramienta::Mover(_) => t::HERRAMIENTA_MOVER,
+            Herramienta::Rotar(_) => t::HERRAMIENTA_ROTAR,
         }
     }
 
@@ -111,6 +178,8 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(h) => h.instruccion(),
             Herramienta::PiezaNueva(h) => h.instruccion(),
+            Herramienta::Mover(h) => h.instruccion(),
+            Herramienta::Rotar(h) => h.instruccion(),
         }
     }
 
@@ -119,6 +188,8 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(_) => (t::ESTADO_MEDIDAS, String::new()),
             Herramienta::PiezaNueva(h) => h.medidas(),
+            Herramienta::Mover(h) => h.medidas(),
+            Herramienta::Rotar(h) => h.medidas(),
         }
     }
 
@@ -126,6 +197,8 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(h) => h.manejar(entrada, doc),
             Herramienta::PiezaNueva(h) => h.manejar(entrada, doc),
+            Herramienta::Mover(h) => h.manejar(entrada, doc),
+            Herramienta::Rotar(h) => h.manejar(entrada, doc),
         }
     }
 
@@ -141,6 +214,8 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(_) => doc.avisar(t::MENSAJE_MEDIDA_SIN_HERRAMIENTA.to_owned()),
             Herramienta::PiezaNueva(h) => h.aplicar_medida(&entrada, doc),
+            Herramienta::Mover(h) => h.aplicar_medida(&entrada, doc),
+            Herramienta::Rotar(h) => h.aplicar_medida(&entrada, doc),
         }
     }
 
@@ -149,22 +224,44 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(h) => h.cancelar(),
             Herramienta::PiezaNueva(h) => h.cancelar(),
+            Herramienta::Mover(h) => h.cancelar(),
+            Herramienta::Rotar(h) => h.cancelar(),
         }
     }
 
     /// Geometría provisoria para el visor 3D.
     pub fn vista_previa(&self, doc: &Documento, paleta: &Paleta) -> Escena {
         match self {
-            Herramienta::Seleccionar(_) => Escena::default(),
             Herramienta::PiezaNueva(h) => h.vista_previa(doc, paleta),
+            _ => Escena::default(),
         }
     }
 
     /// Cambia cada vez que cambia la vista previa (para no rearmarla en cada cuadro).
-    pub fn version_vista_previa(&self) -> u64 {
+    pub fn clave_vista_previa(&self) -> (u8, u64) {
         match self {
-            Herramienta::Seleccionar(_) => 0,
-            Herramienta::PiezaNueva(h) => h.version(),
+            Herramienta::PiezaNueva(h) => (1, h.version()),
+            _ => (0, 0),
+        }
+    }
+
+    /// Cómo cambia el dibujo del modelo (piezas resaltadas, movidas o copiadas).
+    pub fn ajustes_escena(&self, doc: &Documento) -> AjustesEscena {
+        match self {
+            Herramienta::Seleccionar(h) => h.ajustes_escena(),
+            Herramienta::PiezaNueva(_) => AjustesEscena::default(),
+            Herramienta::Mover(h) => h.ajustes_escena(doc),
+            Herramienta::Rotar(h) => h.ajustes_escena(doc),
+        }
+    }
+
+    /// Cambia cada vez que cambian los ajustes de la escena.
+    pub fn clave_escena(&self) -> (u8, u64) {
+        match self {
+            Herramienta::Seleccionar(h) => (0, h.version()),
+            Herramienta::PiezaNueva(_) => (1, 0),
+            Herramienta::Mover(h) => (2, h.version()),
+            Herramienta::Rotar(h) => (3, h.version()),
         }
     }
 
@@ -173,6 +270,8 @@ impl Herramienta {
         match self {
             Herramienta::Seleccionar(h) => h.dibujar_encima(painter, paleta),
             Herramienta::PiezaNueva(h) => h.dibujar_encima(painter, paleta, proyector),
+            Herramienta::Mover(h) => h.dibujar_encima(painter, paleta, proyector),
+            Herramienta::Rotar(h) => h.dibujar_encima(painter, paleta, proyector),
         }
     }
 
@@ -180,7 +279,8 @@ impl Herramienta {
     pub fn cursor(&self) -> egui::CursorIcon {
         match self {
             Herramienta::Seleccionar(_) => egui::CursorIcon::Default,
-            Herramienta::PiezaNueva(_) => egui::CursorIcon::Crosshair,
+            Herramienta::PiezaNueva(_) | Herramienta::Rotar(_) => egui::CursorIcon::Crosshair,
+            Herramienta::Mover(_) => egui::CursorIcon::Move,
         }
     }
 }

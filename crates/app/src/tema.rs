@@ -84,6 +84,16 @@ pub struct Paleta {
     pub aristas: Color32,
     /// Aristas (y tinte de caras) de las piezas seleccionadas.
     pub seleccion_visor: Color32,
+    /// Marcas de snap, con los colores de SketchUp: punto final verde, punto medio cian,
+    /// en arista rojo, en cara azul. Paralelo, magenta.
+    pub snap_punto_final: Color32,
+    pub snap_punto_medio: Color32,
+    pub snap_arista: Color32,
+    pub snap_cara: Color32,
+    pub snap_paralelo: Color32,
+    /// Fondo del rótulo del snap junto al mouse.
+    pub rotulo_fondo: Color32,
+    pub rotulo_texto: Color32,
 }
 
 impl Paleta {
@@ -119,6 +129,13 @@ impl Paleta {
             eje_z: Color32::from_rgb(96, 148, 240),
             aristas: Color32::from_rgb(14, 14, 16),
             seleccion_visor: Color32::from_rgb(86, 168, 255),
+            snap_punto_final: Color32::from_rgb(70, 200, 90),
+            snap_punto_medio: Color32::from_rgb(60, 200, 220),
+            snap_arista: Color32::from_rgb(235, 70, 60),
+            snap_cara: Color32::from_rgb(90, 130, 255),
+            snap_paralelo: Color32::from_rgb(220, 80, 220),
+            rotulo_fondo: Color32::from_rgb(250, 248, 225),
+            rotulo_texto: Color32::from_rgb(30, 30, 30),
         }
     }
 
@@ -154,6 +171,13 @@ impl Paleta {
             eje_z: Color32::from_rgb(30, 60, 210),
             aristas: Color32::from_rgb(20, 20, 20),
             seleccion_visor: Color32::from_rgb(0, 92, 230),
+            snap_punto_final: Color32::from_rgb(0, 160, 40),
+            snap_punto_medio: Color32::from_rgb(0, 160, 190),
+            snap_arista: Color32::from_rgb(210, 30, 20),
+            snap_cara: Color32::from_rgb(30, 70, 230),
+            snap_paralelo: Color32::from_rgb(200, 0, 200),
+            rotulo_fondo: Color32::from_rgb(255, 253, 225),
+            rotulo_texto: Color32::from_rgb(30, 30, 30),
         }
     }
 

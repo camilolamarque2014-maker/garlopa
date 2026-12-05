@@ -7,23 +7,54 @@ use render::Escena;
 use render::escena::Color;
 
 use crate::documento::Documento;
+use crate::herramientas::AjustesEscena;
 use crate::tema::Paleta;
 
 /// Cuánto se tiñen las caras de una pieza seleccionada con el color de selección.
 const TINTE_SELECCION: f32 = 0.35;
+/// Lo mismo para la pieza bajo el mouse: caras apenas teñidas y aristas a mitad de camino.
+const TINTE_RESALTADO: f32 = 0.12;
+const ARISTAS_RESALTADO: f32 = 0.6;
+/// Cuánto se acercan al fondo las piezas de afuera del grupo que se está editando.
+const ATENUADO: f32 = 0.65;
 
-/// Todas las piezas visibles, con su color de material y la selección resaltada.
-pub fn escena_del_proyecto(doc: &Documento, paleta: &Paleta) -> Escena {
+/// Todas las piezas visibles, con su color de material, la selección y lo que está bajo el
+/// mouse resaltados, y los cambios provisorios de la herramienta (piezas que se mueven).
+pub fn escena_del_proyecto(doc: &Documento, paleta: &Paleta, ajustes: &AjustesEscena) -> Escena {
     let mut e = Escena::default();
     let seleccion = color(paleta.seleccion_visor);
+    let aristas = color(paleta.aristas);
+    let fondo = color(paleta.fondo_visor);
     for p in doc.proyecto.piezas_visibles() {
+        if ajustes.reemplazadas.contains(&p.id) {
+            continue;
+        }
         let base = srgb(doc.color_de_pieza(p));
         let (cara, arista) = if doc.esta_seleccionada(p.id) {
             (mezclar(base, seleccion, TINTE_SELECCION), seleccion)
+        } else if ajustes.resaltadas.contains(&p.id) {
+            (
+                mezclar(base, seleccion, TINTE_RESALTADO),
+                mezclar(aristas, seleccion, ARISTAS_RESALTADO),
+            )
+        } else if doc.esta_atenuada(p.id) {
+            (
+                mezclar(base, fondo, ATENUADO),
+                mezclar(aristas, fondo, ATENUADO),
+            )
         } else {
-            (base, color(paleta.aristas))
+            (base, aristas)
         };
         agregar_pieza(&mut e, p, cara, arista);
+    }
+    for p in &ajustes.extra {
+        let base = srgb(doc.color_de_pieza(p));
+        agregar_pieza(
+            &mut e,
+            p,
+            mezclar(base, seleccion, TINTE_SELECCION),
+            seleccion,
+        );
     }
     e
 }

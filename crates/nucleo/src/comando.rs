@@ -4,6 +4,9 @@
 //! estaba. El [`crate::historial::Historial`] guarda esos inversos para deshacer, y al
 //! deshacer obtiene a su vez el comando para rehacer.
 
+use std::collections::BTreeSet;
+
+use crate::grupo::{Grupo, IdGrupo};
 use crate::pieza::{IdPieza, Pieza};
 use crate::proyecto::Proyecto;
 
@@ -16,6 +19,12 @@ pub enum Comando {
     /// Reemplaza piezas existentes por una versión nueva: sirve para mover, rotar y
     /// cambiar cualquier propiedad. El id de cada pieza dice cuál reemplaza.
     ReemplazarPiezas(Vec<Pieza>),
+    /// Agrega grupos (o instancias de componentes).
+    CrearGrupos(Vec<Grupo>),
+    /// Saca grupos; sus piezas quedan sueltas.
+    BorrarGrupos(Vec<IdGrupo>),
+    /// Reemplaza grupos existentes (para cambiar sus piezas, su nombre o su marco).
+    ReemplazarGrupos(Vec<Grupo>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -31,6 +40,16 @@ pub enum ErrorModelo {
     MedidasInvalidas(IdPieza),
     #[error("el comando no cambia nada")]
     Vacio,
+    #[error("el grupo {0:?} no existe")]
+    GrupoInexistente(IdGrupo),
+    #[error("ya hay un grupo con el id {0:?}")]
+    GrupoRepetido(IdGrupo),
+    #[error("la pieza {0:?} quedaría en dos grupos a la vez")]
+    PiezaEnDosGrupos(IdPieza),
+    #[error("la pieza {0:?} está en un grupo: primero hay que sacarla del grupo")]
+    PiezaEnGrupo(IdPieza),
+    #[error("el grupo {0:?} no tiene piezas")]
+    GrupoVacio(IdGrupo),
 }
 
 impl Comando {
@@ -64,6 +83,10 @@ impl Comando {
                 if let Some(id) = ids.iter().find(|id| !proyecto.piezas.contains_key(id)) {
                     return Err(ErrorModelo::PiezaInexistente(*id));
                 }
+                // Un grupo no puede quedar apuntando a una pieza que ya no existe.
+                if let Some(id) = ids.iter().find(|id| proyecto.grupo_de(**id).is_some()) {
+                    return Err(ErrorModelo::PiezaEnGrupo(*id));
+                }
             }
             Comando::ReemplazarPiezas(piezas) => {
                 if piezas.is_empty() {
@@ -77,6 +100,35 @@ impl Comando {
                         return Err(ErrorModelo::MedidasInvalidas(p.id));
                     }
                 }
+            }
+            Comando::CrearGrupos(grupos) => {
+                if grupos.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for g in grupos {
+                    if proyecto.grupos.contains_key(&g.id) || !vistos.insert(g.id) {
+                        return Err(ErrorModelo::GrupoRepetido(g.id));
+                    }
+                }
+                validar_piezas_de_grupos(proyecto, grupos)?;
+            }
+            Comando::BorrarGrupos(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.grupos.contains_key(id)) {
+                    return Err(ErrorModelo::GrupoInexistente(*id));
+                }
+            }
+            Comando::ReemplazarGrupos(grupos) => {
+                if grupos.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(g) = grupos.iter().find(|g| !proyecto.grupos.contains_key(&g.id)) {
+                    return Err(ErrorModelo::GrupoInexistente(g.id));
+                }
+                validar_piezas_de_grupos(proyecto, grupos)?;
             }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
@@ -115,6 +167,27 @@ impl Comando {
                     .collect();
                 Comando::ReemplazarPiezas(anteriores)
             }
+            Comando::CrearGrupos(grupos) => {
+                let ids = grupos.iter().map(|g| g.id).collect();
+                for g in grupos {
+                    proyecto.grupos.insert(g.id, g);
+                }
+                Comando::BorrarGrupos(ids)
+            }
+            Comando::BorrarGrupos(ids) => {
+                let borrados = ids
+                    .iter()
+                    .filter_map(|id| proyecto.grupos.remove(id))
+                    .collect();
+                Comando::CrearGrupos(borrados)
+            }
+            Comando::ReemplazarGrupos(grupos) => {
+                let anteriores = grupos
+                    .into_iter()
+                    .filter_map(|g| proyecto.grupos.insert(g.id, g))
+                    .collect();
+                Comando::ReemplazarGrupos(anteriores)
+            }
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
                     .into_iter()
@@ -125,6 +198,33 @@ impl Comando {
             }
         }
     }
+}
+
+/// Las piezas de los grupos tienen que existir, el grupo no puede estar vacío y ninguna
+/// pieza puede quedar en dos grupos (contando los que ya están en el proyecto y no se
+/// reemplazan).
+fn validar_piezas_de_grupos(proyecto: &Proyecto, grupos: &[Grupo]) -> Result<(), ErrorModelo> {
+    let reemplazados: BTreeSet<IdGrupo> = grupos.iter().map(|g| g.id).collect();
+    let mut usadas: BTreeSet<IdPieza> = proyecto
+        .grupos
+        .values()
+        .filter(|g| !reemplazados.contains(&g.id))
+        .flat_map(|g| g.piezas.iter().copied())
+        .collect();
+    for g in grupos {
+        if g.piezas.is_empty() {
+            return Err(ErrorModelo::GrupoVacio(g.id));
+        }
+        for id in &g.piezas {
+            if !proyecto.piezas.contains_key(id) {
+                return Err(ErrorModelo::PiezaInexistente(*id));
+            }
+            if !usadas.insert(*id) {
+                return Err(ErrorModelo::PiezaEnDosGrupos(*id));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -254,6 +354,67 @@ mod tests {
             Comando::BorrarPiezas(vec![]).aplicar(&mut p),
             Err(ErrorModelo::Vacio)
         );
+    }
+
+    fn grupo(p: &mut Proyecto, piezas: Vec<IdPieza>) -> Grupo {
+        Grupo {
+            id: p.reservar_id_grupo(),
+            nombre: "Grupo".into(),
+            piezas,
+            componente: None,
+            transformacion: crate::pieza::Transformacion::default(),
+        }
+    }
+
+    #[test]
+    fn agrupar_desagrupar_y_deshacer() {
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let b = tabla(&mut p, 700.0);
+        let (ia, ib) = (a.id, b.id);
+        if let Err(e) = Comando::CrearPiezas(vec![a, b]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        let g = grupo(&mut p, vec![ia, ib]);
+        let id_g = g.id;
+        ida_y_vuelta(&mut p, Comando::CrearGrupos(vec![g]), |p| {
+            assert_eq!(p.grupo_de(ia).map(|g| g.id), Some(id_g));
+        });
+        assert_eq!(p.grupos.len(), 1);
+        ida_y_vuelta(&mut p, Comando::BorrarGrupos(vec![id_g]), |p| {
+            assert!(p.grupo_de(ia).is_none());
+        });
+    }
+
+    #[test]
+    fn una_pieza_no_puede_estar_en_dos_grupos_ni_borrarse_si_esta_en_uno() {
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let ia = a.id;
+        if let Err(e) = Comando::CrearPiezas(vec![a]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        let g1 = grupo(&mut p, vec![ia]);
+        let g2 = grupo(&mut p, vec![ia]);
+        assert_eq!(
+            Comando::CrearGrupos(vec![g1.clone(), g2]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaEnDosGrupos(ia))
+        );
+        if let Err(e) = Comando::CrearGrupos(vec![g1.clone()]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        assert_eq!(
+            Comando::BorrarPiezas(vec![ia]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaEnGrupo(ia))
+        );
+        // Borrar el grupo y la pieza en un lote sí se puede.
+        let r = Comando::Lote(vec![
+            Comando::BorrarGrupos(vec![g1.id]),
+            Comando::BorrarPiezas(vec![ia]),
+        ])
+        .aplicar(&mut p);
+        assert!(r.is_ok());
+        assert!(p.piezas.is_empty() && p.grupos.is_empty());
     }
 
     #[test]

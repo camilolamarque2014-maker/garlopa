@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
+use crate::grupo::{Grupo, IdComponente, IdGrupo};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -27,9 +28,14 @@ pub struct Proyecto {
     pub piezas: BTreeMap<IdPieza, Pieza>,
     #[serde(default)]
     pub etiquetas: BTreeMap<IdEtiqueta, Etiqueta>,
+    #[serde(default)]
+    pub grupos: BTreeMap<IdGrupo, Grupo>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,
+    /// Próximo id libre para grupos y componentes.
+    #[serde(default = "primer_id")]
+    siguiente_id_grupo: u64,
 }
 
 fn primer_id() -> u64 {
@@ -40,6 +46,7 @@ impl Proyecto {
     pub fn nuevo() -> Self {
         Self {
             siguiente_id: primer_id(),
+            siguiente_id_grupo: primer_id(),
             ..Self::default()
         }
     }
@@ -52,6 +59,42 @@ impl Proyecto {
         let id = IdPieza(self.siguiente_id);
         self.siguiente_id += 1;
         id
+    }
+
+    /// Reserva un id nuevo para un grupo.
+    pub fn reservar_id_grupo(&mut self) -> IdGrupo {
+        let maximo = self.grupos.keys().next_back().map_or(0, |id| id.0);
+        IdGrupo(self.avanzar_contador_grupo(maximo))
+    }
+
+    /// Reserva un id nuevo para la definición de un componente.
+    pub fn reservar_id_componente(&mut self) -> IdComponente {
+        let maximo = self
+            .grupos
+            .values()
+            .filter_map(|g| g.componente.map(|c| c.0))
+            .max()
+            .unwrap_or(0);
+        IdComponente(self.avanzar_contador_grupo(maximo))
+    }
+
+    fn avanzar_contador_grupo(&mut self, maximo: u64) -> u64 {
+        self.siguiente_id_grupo = self.siguiente_id_grupo.max(maximo + 1).max(1);
+        let id = self.siguiente_id_grupo;
+        self.siguiente_id_grupo += 1;
+        id
+    }
+
+    /// El grupo al que pertenece una pieza, si pertenece a alguno.
+    pub fn grupo_de(&self, id: IdPieza) -> Option<&Grupo> {
+        self.grupos.values().find(|g| g.contiene(id))
+    }
+
+    /// Las instancias de un componente.
+    pub fn instancias(&self, componente: IdComponente) -> impl Iterator<Item = &Grupo> {
+        self.grupos
+            .values()
+            .filter(move |g| g.componente == Some(componente))
     }
 
     pub fn pieza(&self, id: IdPieza) -> Option<&Pieza> {

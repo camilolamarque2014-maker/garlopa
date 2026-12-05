@@ -2,19 +2,25 @@
 //! de izquierda a derecha selecciona lo que queda entero adentro; de derecha a izquierda,
 //! todo lo que toca).
 
+use std::collections::BTreeSet;
+
 use egui::{Painter, Pos2, Rect, Stroke};
 use geometria::picking::{self, ModoRectangulo, Rectangulo};
 use glam::DVec2;
+use nucleo::IdPieza;
 
 use crate::cadenas as t;
 use crate::documento::Documento;
-use crate::herramientas::EntradaVisor;
+use crate::herramientas::{AjustesEscena, EntradaVisor};
 use crate::tema::Paleta;
 
 #[derive(Default)]
 pub struct Seleccion {
     /// Rectángulo en curso: desde dónde y hasta dónde.
     rectangulo: Option<(Pos2, Pos2)>,
+    /// La pieza (o el grupo entero) bajo el mouse, para resaltarla.
+    resaltadas: BTreeSet<IdPieza>,
+    version: u64,
 }
 
 impl Seleccion {
@@ -26,16 +32,67 @@ impl Seleccion {
         }
     }
 
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
+    pub fn ajustes_escena(&self) -> AjustesEscena {
+        AjustesEscena {
+            resaltadas: self.resaltadas.clone(),
+            ..AjustesEscena::default()
+        }
+    }
+
     pub fn manejar(&mut self, e: &EntradaVisor, doc: &mut Documento) {
         let agregar = e.ctrl || e.shift;
+        // Resaltar lo que está bajo el mouse (mientras no se arrastra un rectángulo).
+        let resaltadas: BTreeSet<IdPieza> = if self.rectangulo.is_some() {
+            BTreeSet::new()
+        } else {
+            e.rayo
+                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles()))
+                .map(|(id, _)| doc.unidad(id).into_iter().collect())
+                .unwrap_or_default()
+        };
+        if resaltadas != self.resaltadas {
+            self.resaltadas = resaltadas;
+            self.version += 1;
+        }
+
+        if e.doble_clic {
+            // Doble clic en un grupo: entrar a editarlo.
+            if let Some((id, _)) = e
+                .rayo
+                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles()))
+                && doc.grupo_abierto().is_none_or(|g| !g.contiene(id))
+                && doc.abrir_grupo_de(id)
+            {
+                return;
+            }
+        }
         if e.clic {
             let tocada = e
                 .rayo
-                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.proyecto.piezas_visibles()));
+                .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles()));
+            // Con un grupo abierto, un clic afuera de él sale del grupo.
+            if tocada.is_none()
+                && doc.grupo_abierto().is_some()
+                && let Some(afuera) = e
+                    .rayo
+                    .and_then(|r| picking::pieza_bajo_rayo(&r, doc.proyecto.piezas_visibles()))
+            {
+                doc.cerrar_grupo();
+                doc.seleccionar([afuera.0], false);
+                return;
+            }
             match (tocada, agregar) {
                 (Some((id, _)), true) => doc.alternar_seleccion(id),
                 (Some((id, _)), false) => doc.seleccionar([id], false),
-                (None, false) => doc.deseleccionar_todo(),
+                (None, false) => {
+                    // Clic en el vacío: sale del grupo abierto (si hay) y deselecciona.
+                    doc.cerrar_grupo();
+                    doc.deseleccionar_todo();
+                }
                 (None, true) => {}
             }
         }
@@ -57,12 +114,16 @@ impl Seleccion {
             };
             let rect = Rectangulo::desde_puntos(d2(a), d2(b));
             let proyector = e.proyector;
-            let ids = picking::seleccion_por_rectangulo(
-                doc.proyecto.piezas_visibles(),
-                rect,
-                modo,
-                |p| proyector.a_pantalla_d(p),
-            );
+            let mut ids =
+                picking::seleccion_por_rectangulo(doc.piezas_elegibles(), rect, modo, |p| {
+                    proyector.a_pantalla_d(p)
+                });
+            // Con ventana, un grupo entra solo si queda entero adentro; con cruce, alcanza
+            // con tocar una de sus piezas.
+            if modo == ModoRectangulo::Ventana {
+                let adentro: BTreeSet<IdPieza> = ids.iter().copied().collect();
+                ids.retain(|id| doc.unidad(*id).iter().all(|u| adentro.contains(u)));
+            }
             doc.seleccionar(ids, agregar);
         }
     }
@@ -145,6 +206,8 @@ mod tests {
             fin_arrastre: false,
             ctrl: false,
             shift: false,
+            doble_clic: false,
+            tecla_eje: None,
             proyector: proyector(),
         }
     }

@@ -3,11 +3,15 @@
 //! Todo cambio al proyecto pasa por [`Documento::ejecutar`], que usa el patrón command de
 //! `nucleo`. La selección no es parte del modelo: no entra al historial.
 
+mod edicion;
+
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use nucleo::material::MATERIAL_POR_DEFECTO;
-use nucleo::{Catalogo, Comando, Historial, IdMaterial, IdPieza, Material, Proyecto};
+use nucleo::{
+    Catalogo, Comando, Grupo, Historial, IdGrupo, IdMaterial, IdPieza, Material, Pieza, Proyecto,
+};
 
 use crate::cadenas as t;
 
@@ -31,6 +35,9 @@ pub struct Documento {
     historial: Historial,
     pub catalogo: Catalogo,
     seleccion: BTreeSet<IdPieza>,
+    /// Grupo que se está editando por dentro (doble clic). Las demás piezas se ven
+    /// atenuadas y no se pueden señalar.
+    grupo_abierto: Option<IdGrupo>,
     /// Material para las piezas nuevas.
     pub material_actual: IdMaterial,
     /// Cambia con cada cambio del modelo o de la selección: el visor lo usa para saber
@@ -46,6 +53,7 @@ impl Documento {
             historial: Historial::default(),
             catalogo,
             seleccion: BTreeSet::new(),
+            grupo_abierto: None,
             material_actual: IdMaterial::from(MATERIAL_POR_DEFECTO),
             version: 0,
             mensaje: None,
@@ -94,6 +102,12 @@ impl Documento {
         self.version += 1;
     }
 
+    /// Cambia con cada comando, deshacer o rehacer: sirve para saber si lo último que hay en
+    /// el historial sigue siendo lo que hizo una herramienta.
+    pub fn revision(&self) -> u64 {
+        self.historial.revision()
+    }
+
     pub fn descripcion_deshacer(&self) -> Option<&str> {
         self.historial.descripcion_deshacer()
     }
@@ -112,17 +126,25 @@ impl Documento {
         self.seleccion.contains(&id)
     }
 
+    /// Selecciona piezas. Una pieza de un grupo cerrado trae a todo su grupo.
     pub fn seleccionar(&mut self, ids: impl IntoIterator<Item = IdPieza>, agregar: bool) {
         if !agregar {
             self.seleccion.clear();
         }
-        self.seleccion.extend(ids);
+        let unidades: Vec<IdPieza> = ids.into_iter().flat_map(|id| self.unidad(id)).collect();
+        self.seleccion.extend(unidades);
         self.version += 1;
     }
 
+    /// Suma o saca de la selección la pieza (o su grupo entero).
     pub fn alternar_seleccion(&mut self, id: IdPieza) {
-        if !self.seleccion.remove(&id) {
-            self.seleccion.insert(id);
+        let unidad = self.unidad(id);
+        if unidad.iter().all(|id| self.seleccion.contains(id)) {
+            for id in &unidad {
+                self.seleccion.remove(id);
+            }
+        } else {
+            self.seleccion.extend(unidad);
         }
         self.version += 1;
     }
@@ -135,22 +157,94 @@ impl Documento {
     }
 
     pub fn seleccionar_todo(&mut self) {
-        let ids: Vec<IdPieza> = self.proyecto.piezas_visibles().map(|p| p.id).collect();
+        let ids: Vec<IdPieza> = self.piezas_elegibles().map(|p| p.id).collect();
         self.seleccionar(ids, false);
     }
 
-    pub fn borrar_seleccion(&mut self) {
-        if self.seleccion.is_empty() {
-            self.avisar(t::MENSAJE_NADA_SELECCIONADO.to_owned());
-            return;
+    // --- Grupos ---
+
+    /// Lo que se selecciona al señalar una pieza: su grupo entero, salvo que sea el grupo
+    /// que se está editando.
+    pub fn unidad(&self, id: IdPieza) -> Vec<IdPieza> {
+        match self.proyecto.grupo_de(id) {
+            Some(g) if Some(g.id) != self.grupo_abierto => g.piezas.clone(),
+            _ => vec![id],
         }
-        let ids: Vec<IdPieza> = self.seleccion.iter().copied().collect();
-        self.ejecutar(Comando::BorrarPiezas(ids), t::ACCION_BORRAR);
     }
 
+    pub fn grupo_abierto(&self) -> Option<&Grupo> {
+        self.grupo_abierto
+            .and_then(|id| self.proyecto.grupos.get(&id))
+    }
+
+    /// Las piezas que se pueden señalar con el mouse: las visibles y, con un grupo abierto,
+    /// solo las de ese grupo.
+    pub fn piezas_elegibles(&self) -> impl Iterator<Item = &Pieza> + Clone {
+        let abierto = self.grupo_abierto();
+        self.proyecto
+            .piezas
+            .values()
+            .filter(move |p| !p.oculta && abierto.is_none_or(|g| g.contiene(p.id)))
+    }
+
+    /// Si la pieza queda atenuada (hay un grupo abierto y ella está afuera).
+    pub fn esta_atenuada(&self, id: IdPieza) -> bool {
+        self.grupo_abierto().is_some_and(|g| !g.contiene(id))
+    }
+
+    /// Entra a editar el grupo de la pieza (doble clic). Devuelve `false` si la pieza no está
+    /// en un grupo.
+    pub fn abrir_grupo_de(&mut self, id: IdPieza) -> bool {
+        let Some(g) = self.proyecto.grupo_de(id) else {
+            return false;
+        };
+        let (id_grupo, nombre, componente) = (g.id, g.nombre.clone(), g.componente.is_some());
+        self.grupo_abierto = Some(id_grupo);
+        self.seleccion.clear();
+        self.version += 1;
+        if componente {
+            self.avisar(format!(
+                "{} «{nombre}». {} {}",
+                t::MENSAJE_EDITANDO_COMPONENTE,
+                t::MENSAJE_COMPONENTE_TODAS,
+                t::MENSAJE_SALIR_GRUPO
+            ));
+        } else {
+            self.avisar(format!(
+                "{} «{nombre}». {}",
+                t::MENSAJE_EDITANDO_GRUPO,
+                t::MENSAJE_SALIR_GRUPO
+            ));
+        }
+        true
+    }
+
+    /// Sale del grupo que se está editando y lo deja seleccionado. Devuelve `false` si no
+    /// había ninguno abierto.
+    pub fn cerrar_grupo(&mut self) -> bool {
+        let Some(g) = self.grupo_abierto() else {
+            self.grupo_abierto = None;
+            return false;
+        };
+        let piezas = g.piezas.clone();
+        self.grupo_abierto = None;
+        self.seleccion = piezas.into_iter().collect();
+        self.version += 1;
+        true
+    }
+
+    /// Después de un cambio: saca de la selección lo que ya no existe o quedó oculto, y sale
+    /// del grupo abierto si el grupo ya no existe.
     fn limpiar_seleccion_inexistente(&mut self) {
         let piezas = &self.proyecto.piezas;
-        self.seleccion.retain(|id| piezas.contains_key(id));
+        self.seleccion
+            .retain(|id| piezas.get(id).is_some_and(|p| !p.oculta));
+        if self
+            .grupo_abierto
+            .is_some_and(|id| !self.proyecto.grupos.contains_key(&id))
+        {
+            self.grupo_abierto = None;
+        }
     }
 
     // --- Materiales ---
@@ -160,7 +254,7 @@ impl Documento {
     }
 
     /// Color sRGB de una pieza: el propio si tiene, si no el de su material.
-    pub fn color_de_pieza(&self, pieza: &nucleo::Pieza) -> [u8; 3] {
+    pub fn color_de_pieza(&self, pieza: &Pieza) -> [u8; 3] {
         pieza.color.unwrap_or_else(|| {
             self.material(&pieza.material)
                 .map_or(COLOR_SIN_MATERIAL, Material::color)
@@ -200,7 +294,6 @@ const COLOR_SIN_MATERIAL: [u8; 3] = [160, 160, 160];
 #[cfg(test)]
 mod tests {
     use glam::DVec3;
-    use nucleo::Pieza;
 
     use super::*;
 

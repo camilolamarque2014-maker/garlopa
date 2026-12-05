@@ -5,6 +5,7 @@
 //! en radianes. Todo cambio al proyecto pasa por un [`Comando`].
 
 pub mod comando;
+pub mod grupo;
 pub mod historial;
 pub mod material;
 pub mod medida;
@@ -12,7 +13,8 @@ pub mod pieza;
 pub mod proyecto;
 
 pub use comando::{Comando, ErrorModelo};
+pub use grupo::{Grupo, IdComponente, IdGrupo};
 pub use historial::Historial;
 pub use material::{Catalogo, IdMaterial, Material};
-pub use pieza::{IdPieza, Medidas, Pieza, Transformacion};
+pub use pieza::{IdPieza, Medidas, Movimiento, Pieza, Transformacion};
 pub use proyecto::Proyecto;

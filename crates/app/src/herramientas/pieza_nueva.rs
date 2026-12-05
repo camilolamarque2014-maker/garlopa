@@ -6,17 +6,21 @@
 //!
 //! También se puede escribir `largo;ancho;espesor` en el paso 2.
 
-use egui::{Painter, Stroke};
-use geometria::picking::{self, Rayo};
+use std::collections::BTreeSet;
+
+use egui::{Painter, Pos2};
+use geometria::picking::Rayo;
 use geometria::pieza::ejes_de_cara;
+use geometria::snaps::Snap;
 use glam::DVec3;
+use nucleo::Pieza;
 use nucleo::medida::Entrada;
-use nucleo::{Comando, Pieza};
 use render::Escena;
 
 use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::escena_modelo::{agregar_pieza, color, srgb};
+use crate::herramientas::apuntar::{self, DibujoSnap};
 use crate::herramientas::{EntradaVisor, Proyector, mm, valores};
 use crate::tema::Paleta;
 
@@ -59,6 +63,9 @@ enum Paso {
 pub struct PiezaNueva {
     paso: Paso,
     version: u64,
+    /// El snap bajo el mouse, para dibujar la marca y el rótulo.
+    snap: Option<Snap>,
+    referencia: Option<DVec3>,
 }
 
 impl Default for PiezaNueva {
@@ -66,6 +73,8 @@ impl Default for PiezaNueva {
         Self {
             paso: Paso::PrimeraEsquina { bajo_cursor: None },
             version: 0,
+            snap: None,
+            referencia: None,
         }
     }
 }
@@ -103,33 +112,48 @@ impl PiezaNueva {
 
     pub fn manejar(&mut self, e: &EntradaVisor, doc: &mut Documento) {
         // Arrastrar también sirve: al empezar es el primer clic y al soltar, el segundo.
-        let rayo_pulso = if e.clic {
-            e.rayo
-        } else if e.inicio_arrastre.is_some() {
-            e.rayo_inicio_arrastre
-        } else if e.fin_arrastre {
-            e.rayo
-        } else {
-            None
-        };
-
         // Primero se actualiza lo que sigue al mouse.
         if let Some(rayo) = e.rayo {
-            let nuevo = self.seguir_mouse(&rayo, doc);
+            let nuevo = self.seguir_mouse(e, &rayo, e.puntero, doc);
             self.cambiar(nuevo);
         }
-        if let Some(rayo) = rayo_pulso {
-            let seguido = self.seguir_mouse(&rayo, doc);
+        if let Some((rayo, puntero)) = apuntar::pulso(e) {
+            let seguido = self.seguir_mouse(e, &rayo, puntero, doc);
             self.cambiar(seguido);
             self.avanzar(doc);
         }
     }
 
     /// El paso actual con los valores que da el mouse (sin avanzar).
-    fn seguir_mouse(&self, rayo: &Rayo, doc: &Documento) -> Paso {
+    fn seguir_mouse(
+        &mut self,
+        e: &EntradaVisor,
+        rayo: &Rayo,
+        puntero: Option<Pos2>,
+        doc: &Documento,
+    ) -> Paso {
+        let desde = match self.paso {
+            Paso::PrimeraEsquina { .. } => None,
+            Paso::Rectangulo { esquina, .. } | Paso::Espesor { esquina, .. } => Some(esquina),
+        };
+        let snap = apuntar::buscar(
+            e,
+            rayo,
+            puntero,
+            doc,
+            &BTreeSet::new(),
+            desde,
+            self.referencia,
+        );
+        if let Some(r) = apuntar::referencia_de(snap.as_ref()) {
+            self.referencia = Some(r);
+        }
+        self.snap = snap;
+        // Un snap a un punto (esquina, punto medio…) se usa exacto, sin redondear.
+        let exacto = snap.filter(|s| s.tipo.es_punto() || desde.is_some() && s.arista.is_some());
         match self.paso {
             Paso::PrimeraEsquina { .. } => Paso::PrimeraEsquina {
-                bajo_cursor: lugar_bajo_cursor(rayo, doc),
+                bajo_cursor: snap.map(|s| lugar_del_snap(&s, doc)),
             },
             Paso::Rectangulo {
                 plano,
@@ -138,6 +162,15 @@ impl PiezaNueva {
                 dv,
             } => {
                 let [u, v, n] = plano.ejes;
+                if let Some(s) = exacto {
+                    let d = s.punto - esquina;
+                    return Paso::Rectangulo {
+                        plano,
+                        esquina,
+                        du: d.dot(u),
+                        dv: d.dot(v),
+                    };
+                }
                 match rayo.cortar_plano(esquina, n) {
                     Some(p) => {
                         let d = p - esquina;
@@ -165,9 +198,14 @@ impl PiezaNueva {
             } => {
                 let [u, v, n] = plano.ejes;
                 let centro = esquina + u * du * 0.5 + v * dv * 0.5;
-                let espesor = rayo
-                    .parametro_mas_cercano_en_recta(centro, n)
-                    .map_or(espesor, redondear);
+                // Un punto apuntado da el espesor exacto (la altura de otra pieza, por
+                // ejemplo); si no, lo más cercano al rayo sobre la normal.
+                let espesor = match exacto {
+                    Some(s) => (s.punto - esquina).dot(n),
+                    None => rayo
+                        .parametro_mas_cercano_en_recta(centro, n)
+                        .map_or(espesor, redondear),
+                };
                 Paso::Espesor {
                     plano,
                     esquina,
@@ -291,7 +329,7 @@ impl PiezaNueva {
             mm(pieza.medidas.ancho),
             mm(pieza.medidas.espesor)
         );
-        if doc.ejecutar(Comando::CrearPiezas(vec![pieza]), t::ACCION_PIEZA_NUEVA) {
+        if doc.crear_piezas(vec![pieza], t::ACCION_PIEZA_NUEVA) {
             doc.avisar(texto);
         }
         self.cambiar(Paso::PrimeraEsquina { bajo_cursor: None });
@@ -372,31 +410,44 @@ impl PiezaNueva {
     }
 
     pub fn dibujar_encima(&self, painter: &Painter, paleta: &Paleta, proyector: &Proyector) {
-        let punto = match self.paso {
-            Paso::PrimeraEsquina {
-                bajo_cursor: Some((p, _)),
-            } => p,
-            Paso::Rectangulo { esquina, .. } | Paso::Espesor { esquina, .. } => esquina,
-            Paso::PrimeraEsquina { bajo_cursor: None } => return,
+        let (punto, desde) = match self.paso {
+            Paso::PrimeraEsquina { bajo_cursor } => (bajo_cursor.map(|(p, _)| p), None),
+            Paso::Rectangulo {
+                plano,
+                esquina,
+                du,
+                dv,
+            } => {
+                let [u, v, _] = plano.ejes;
+                (Some(esquina + u * du + v * dv), Some(esquina))
+            }
+            Paso::Espesor { .. } => (None, None),
         };
-        if let Some(p) = proyector.a_pantalla(punto) {
-            painter.circle(p, 4.0, paleta.acento, Stroke::new(1.0, paleta.aristas));
+        DibujoSnap {
+            snap: self.snap.as_ref(),
+            punto,
+            desde,
+            bloqueo: None,
+            encastre: false,
         }
+        .dibujar(painter, paleta, proyector);
     }
 }
 
-/// Dónde caería una esquina: sobre la cara de la pieza bajo el cursor, o sobre el piso.
-fn lugar_bajo_cursor(rayo: &Rayo, doc: &Documento) -> Option<(DVec3, Plano)> {
-    if let Some((id, impacto)) = picking::pieza_bajo_rayo(rayo, doc.proyecto.piezas_visibles())
-        && let Some(pieza) = doc.proyecto.pieza(id)
-    {
-        let plano = Plano {
-            ejes: ejes_de_cara(pieza, impacto.cara),
-        };
-        return Some((redondear_punto(impacto.punto, &plano), plano));
+/// Dónde caería una esquina: sobre la cara apuntada (en su plano) o sobre el piso. Un snap
+/// a un punto se usa exacto; si no, se redondea a 1 mm.
+fn lugar_del_snap(snap: &Snap, doc: &Documento) -> (DVec3, Plano) {
+    let plano = match (snap.pieza.and_then(|id| doc.proyecto.pieza(id)), snap.cara) {
+        (Some(pieza), Some(cara)) => Plano {
+            ejes: ejes_de_cara(pieza, cara),
+        },
+        _ => Plano::PISO,
+    };
+    if snap.tipo.es_punto() || snap.arista.is_some() {
+        (snap.punto, plano)
+    } else {
+        (redondear_punto(snap.punto, &plano), plano)
     }
-    let p = rayo.cortar_plano(DVec3::ZERO, DVec3::Z)?;
-    Some((redondear_punto(p, &Plano::PISO), Plano::PISO))
 }
 
 fn redondear(v: f64) -> f64 {
@@ -432,7 +483,8 @@ mod tests {
     fn entrada(rayo: Rayo, clic: bool) -> EntradaVisor {
         EntradaVisor {
             rayo: Some(rayo),
-            puntero: Some(Pos2::ZERO),
+            // Sin puntero no hay snaps de puntos: los rayos de estas pruebas caen en caras.
+            puntero: None,
             clic,
             inicio_arrastre: None,
             rayo_inicio_arrastre: None,
@@ -440,6 +492,8 @@ mod tests {
             fin_arrastre: false,
             ctrl: false,
             shift: false,
+            doble_clic: false,
+            tecla_eje: None,
             proyector: Proyector::new(
                 Mat4::IDENTITY,
                 Rect::from_min_size(Pos2::ZERO, egui::vec2(100.0, 100.0)),

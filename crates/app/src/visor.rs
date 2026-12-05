@@ -12,7 +12,7 @@ use crate::arrastre::ArrastreContinuo;
 use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::escena_modelo::{self, color};
-use crate::herramientas::{EntradaVisor, Herramienta, Proyector};
+use crate::herramientas::{EntradaVisor, Herramienta, Proyector, TeclaEje};
 use crate::tema::Paleta;
 
 /// Radianes que gira la cámara por cada punto que se mueve el mouse al orbitar.
@@ -51,12 +51,12 @@ pub struct Visor {
     estilo: EstiloVisor,
     renderer: Option<RendererVisor>,
     textura: Option<egui::TextureId>,
-    /// Escena del modelo ya armada y la versión del documento de la que salió.
+    /// Escena del modelo ya armada y de qué versión del documento y de la herramienta salió.
     escena: Escena,
-    version_escena: Option<u64>,
+    version_escena: Option<(u64, (u8, u64))>,
     escena_pendiente: bool,
     /// Versión de la vista previa de la herramienta que está en el renderer.
-    version_previa: Option<(bool, u64)>,
+    version_previa: Option<(u8, u64)>,
     previa: Escena,
     previa_pendiente: bool,
     estilo_pendiente: bool,
@@ -158,21 +158,20 @@ impl Visor {
         let proyector = Proyector::new(self.camara.matriz_vista_proyeccion(self.aspecto), rect);
         self.manejar_herramienta(ui, &respuesta, rect, proyector, doc, herramienta);
 
-        // ¿Cambió el modelo, la selección o la vista previa?
-        if self.version_escena != Some(doc.version()) {
+        // ¿Cambió el modelo, la selección, lo resaltado o la vista previa?
+        let clave_escena = (doc.version(), herramienta.clave_escena());
+        if self.version_escena != Some(clave_escena) {
             let inicio = Instant::now();
-            self.escena = escena_modelo::escena_del_proyecto(doc, paleta);
+            let ajustes = herramienta.ajustes_escena(doc);
+            self.escena = escena_modelo::escena_del_proyecto(doc, paleta, &ajustes);
             self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;
             self.info.piezas = doc.proyecto.piezas.len();
             self.info.triangulos = self.escena.caras.len() / 3;
-            self.version_escena = Some(doc.version());
+            self.version_escena = Some(clave_escena);
             self.escena_pendiente = true;
             self.redibujar = true;
         }
-        let clave_previa = (
-            herramienta.es_pieza_nueva(),
-            herramienta.version_vista_previa(),
-        );
+        let clave_previa = herramienta.clave_vista_previa();
         if self.version_previa != Some(clave_previa) {
             self.previa = herramienta.vista_previa(doc, paleta);
             self.version_previa = Some(clave_previa);
@@ -274,6 +273,24 @@ impl Visor {
                 i.pointer.press_origin(),
             )
         });
+        // Flechas: bloqueo de eje (no mientras se escribe en un campo de texto).
+        let tecla_eje = if ui.ctx().text_edit_focused() {
+            None
+        } else {
+            ui.input(|i| {
+                if i.key_pressed(egui::Key::ArrowRight) {
+                    Some(TeclaEje::Eje(0))
+                } else if i.key_pressed(egui::Key::ArrowLeft) {
+                    Some(TeclaEje::Eje(1))
+                } else if i.key_pressed(egui::Key::ArrowUp) {
+                    Some(TeclaEje::Eje(2))
+                } else if i.key_pressed(egui::Key::ArrowDown) {
+                    Some(TeclaEje::Libre)
+                } else {
+                    None
+                }
+            })
+        };
         let puntero = respuesta.hover_pos().or_else(|| {
             // Durante un arrastre el puntero puede salir del visor: se sigue usando.
             respuesta
@@ -295,6 +312,8 @@ impl Visor {
             fin_arrastre: respuesta.drag_stopped_by(PointerButton::Primary),
             ctrl,
             shift,
+            doble_clic: respuesta.double_clicked_by(PointerButton::Primary),
+            tecla_eje,
             proyector,
         };
         herramienta.manejar(&entrada, doc);

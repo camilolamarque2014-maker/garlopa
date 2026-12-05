@@ -10,7 +10,14 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Íconos para Seleccionar y Pieza nueva** (Fase 1 → Fase 6). Por ahora son botones con texto.
 
 ## Modelado
-- **Resaltar la pieza bajo el cursor** (Fase 1 → entrega 2, con los snaps). Antes de hacer clic, mostrar qué pieza se va a seleccionar.
+- **Inferencia perpendicular a una arista** (Fase 1 → Fase 6). Ya están las de eje y paralela. La perpendicular en 3D es un plano, no una recta: hace falta decidir sobre qué plano se infiere.
+- **Inferencias desde puntos** (Fase 1 → Fase 6). En SketchUp, al pasar por una esquina queda "recordada" y aparece una línea punteada cuando el mouse se alinea con ella en un eje. Hoy solo se infiere desde el punto de partida.
+- **Grupos adentro de grupos** (Fase 1 → Fase 6). Por ahora los grupos son planos: no se puede agrupar algo que ya está en un grupo.
+- **Copiar adentro de un componente** (Fase 1 → Fase 6). Hoy se bloquea con un aviso. Crear, borrar, mover y rotar adentro de un componente sí se propagan a todas las copias.
+- **Encastre con piezas giradas** (Fase 1 → Fase 6). El encastre magnético usa las cajas alineadas a los ejes: es exacto para piezas derechas y aproximado para piezas giradas en ángulos raros.
+- **Ctrl alterna copiar aunque sea parte de otro atajo** (Fase 1 → Fase 6). Con Mover activo, Ctrl+Z también cambia mover/copiar. Mejor alternar solo si se suelta Ctrl sin haber tocado otra tecla.
+- **Marco del grupo abierto** (Fase 1 → Fase 6). SketchUp dibuja una caja punteada alrededor del grupo que se edita; acá solo se atenúa lo de afuera.
+- **Índice espacial para snaps y picking** (Fase 1 → Fase 6). Hoy se recorren todas las piezas: 0,44 ms por búsqueda con 500 piezas en la PC de desarrollo. Medir en la PC de referencia antes de agregar un BVH.
 - **Selección por rectángulo con piezas que cruzan la cámara** (Fase 1, sin fase asignada). Hoy una pieza con alguna esquina detrás de la cámara no se selecciona por rectángulo. Haría falta recortar las aristas contra el plano cercano.
 - **Fracciones de pulgada en la caja de medidas** (Fase 1 → Fase 6). Hoy `3/4"` no se entiende (se confunde con `/4`). Hace falta para escribir espesores de tabla.
 - **Precisión del redondeo del mouse configurable** (Fase 1 → Fase 6). Hoy es 1 mm fijo.

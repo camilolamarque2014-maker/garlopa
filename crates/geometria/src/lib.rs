@@ -7,5 +7,6 @@ pub mod csg;
 pub mod malla;
 pub mod picking;
 pub mod pieza;
+pub mod snaps;
 
 pub use malla::Malla;

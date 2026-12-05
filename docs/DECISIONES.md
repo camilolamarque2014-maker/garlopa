@@ -168,3 +168,39 @@ Las dependencias que todavía no usa ningún crate (rapier3d, glam, etc.) ya que
 __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json WGPU_BACKEND=gl cargo run -p garlopa
 ```
 **Por qué no bloquea:** el respaldo GL es para placas viejas (Intel UHD y similares), que en Linux usan Mesa. Queda anotado en PENDIENTES.md.
+
+## 2026-12-05 · Grupos y componentes
+**Qué:** los grupos son planos (sin anidar) y viven en `Proyecto::grupos`. Cada grupo guarda la lista de sus piezas y un marco (`transformacion`). Las piezas siguen todas en `Proyecto::piezas`, así el render, el picking y el despiece no cambian. Un **componente** es un grupo con `componente: Some(id)`. Todas las instancias de un mismo id comparten definición: la pieza *k* de una instancia corresponde a la pieza *k* de las otras.
+- Editar una pieza adentro de un componente abierto se propaga así: se pasa la pieza al marco de su instancia y de ahí al marco de cada una de las otras (`nucleo::grupo::propagar_a_instancias`).
+- Crear o borrar adentro de un componente hace lo mismo en todas las instancias, manteniendo el orden.
+- Copiar un componente entero crea otra instancia del mismo componente (así salen "4 puertas iguales").
+
+Comandos nuevos: `CrearGrupos`, `BorrarGrupos` y `ReemplazarGrupos`. Se validan así: ids únicos, piezas existentes, ningún grupo vacío y ninguna pieza en dos grupos. `BorrarPiezas` rechaza una pieza que siga en un grupo, así nunca queda un grupo apuntando a una pieza que no existe. Las operaciones de la app arman un `Lote`.
+**Por qué:** es lo más simple que cumple 3.4 de la especificación sin un árbol de escena. Anidar grupos queda en PENDIENTES.
+
+## 2026-12-05 · Snaps, inferencias y encastre
+**Qué:** `geometria::snaps::buscar` compara todo en la pantalla, con una tolerancia de 10 puntos, así se siente igual con cualquier zoom. El orden de prioridad es:
+1. punto final;
+2. punto medio;
+3. centro de la cara apuntada;
+4. inferencia desde el punto de partida (sobre un eje, o paralela a la última arista señalada);
+5. en arista;
+6. en cara;
+7. en el piso.
+
+Un punto cuenta solo si ninguna pieza lo tapa: se tira un rayo paralelo al del mouse que termina en el punto.
+
+Las flechas bloquean a un eje, como SketchUp: → rojo, ← verde, ↑ azul y ↓ libera.
+
+El **encastre magnético** compara las cajas alineadas a los ejes:
+- si una cara de lo que se mueve queda a menos de 12 puntos de pantalla de una cara opuesta de otra pieza, y las dos se superponen en los otros dos ejes, se pegan;
+- después se alinean los cantos con esa pieza;
+- respeta el bloqueo o la inferencia de eje;
+- no actúa si el destino es un punto exacto.
+
+**Rendimiento:** 0,44 ms por búsqueda con 500 piezas (release, PC de desarrollo). Sin índice espacial por ahora.
+
+## 2026-12-05 · Corregir lo último escribiendo (Mover y Rotar)
+**Qué:** después de mover, rotar o copiar, escribir otra distancia o ángulo, `x4` o `/4` **deshace la operación y la vuelve a hacer** cambiada, en un solo paso del historial. Antes se comprueba que la revisión del historial no cambió (que no hubo otro cambio en el medio); si cambió, se avisa que ya no se puede corregir.
+- La vista previa de Mover y Rotar no toca el modelo: la herramienta le pasa a la escena las piezas que no tiene que dibujar y las movidas (`AjustesEscena`).
+- La escena se rearma cuando cambia el documento o la herramienta: 0,8 ms con 500 piezas.

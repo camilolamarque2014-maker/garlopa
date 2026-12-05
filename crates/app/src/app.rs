@@ -26,6 +26,13 @@ const ATAJO_REHACER: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND
 const ATAJO_REHACER_2: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::Z);
 const ATAJO_SELECCIONAR_TODO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
+const ATAJO_MOSTRAR_TODO: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::H);
+const ATAJO_OCULTAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::H);
+const ATAJO_AISLAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::ALT, Key::H);
+const ATAJO_DESAGRUPAR: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::G);
+const ATAJO_CREAR_GRUPO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::G);
 
 /// Las pestañas que se pueden acomodar con egui_dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -177,7 +184,9 @@ impl AppGarlopa {
         match self.caja.leer_teclado(ctx) {
             EventoCaja::Aplicar(texto) => self.herramienta.aplicar_medida(&texto, &mut self.doc),
             EventoCaja::Cancelar => {
-                if !self.herramienta.cancelar() {
+                // Esc: primero cancela lo que está a medio hacer, después sale del grupo
+                // abierto, después vuelve a Seleccionar y por último deselecciona.
+                if !self.herramienta.cancelar() && !self.doc.cerrar_grupo() {
                     if self.herramienta.es_seleccionar() {
                         self.doc.deseleccionar_todo();
                     } else {
@@ -199,6 +208,28 @@ impl AppGarlopa {
                 i.consume_shortcut(&ATAJO_SELECCIONAR_TODO),
             )
         });
+        // Los de más modificadores primero, por la misma razón.
+        let (mostrar_todo, ocultar, aislar, desagrupar, grupo) = ctx.input_mut(|i| {
+            (
+                i.consume_shortcut(&ATAJO_MOSTRAR_TODO),
+                i.consume_shortcut(&ATAJO_OCULTAR),
+                i.consume_shortcut(&ATAJO_AISLAR),
+                i.consume_shortcut(&ATAJO_DESAGRUPAR),
+                i.consume_shortcut(&ATAJO_CREAR_GRUPO),
+            )
+        });
+        if mostrar_todo {
+            self.doc.mostrar_todo();
+        } else if ocultar {
+            self.doc.ocultar_seleccion();
+        } else if aislar {
+            self.doc.aislar_seleccion();
+        }
+        if desagrupar {
+            self.doc.desagrupar();
+        } else if grupo {
+            self.doc.agrupar(false);
+        }
         if rehacer {
             self.rehacer();
         } else if deshacer {
@@ -217,6 +248,27 @@ impl AppGarlopa {
                 i.consume_key(Modifiers::NONE, Key::Delete),
             )
         });
+        let (mover, rotar, escalar, componente) = ctx.input_mut(|i| {
+            (
+                i.consume_key(Modifiers::NONE, Key::M),
+                i.consume_key(Modifiers::NONE, Key::Q),
+                i.consume_key(Modifiers::NONE, Key::S),
+                i.consume_key(Modifiers::NONE, Key::G),
+            )
+        });
+        if mover {
+            self.elegir_herramienta(Herramienta::mover());
+        }
+        if rotar {
+            self.elegir_herramienta(Herramienta::rotar());
+        }
+        if escalar {
+            // Las piezas de madera no se estiran (ESPECIFICACION 3.3).
+            self.doc.avisar(t::MENSAJE_ESCALAR.to_owned());
+        }
+        if componente {
+            self.doc.agrupar(true);
+        }
         if zoom_todo {
             self.camara(AccionCamara::ZoomATodo);
         }
@@ -313,6 +365,79 @@ impl AppGarlopa {
         {
             self.doc.deseleccionar_todo();
         }
+        ui.separator();
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_OCULTAR).shortcut_text(t::ATAJO_OCULTAR),
+            )
+            .clicked()
+        {
+            self.doc.ocultar_seleccion();
+        }
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_AISLAR).shortcut_text(t::ATAJO_AISLAR),
+            )
+            .clicked()
+        {
+            self.doc.aislar_seleccion();
+        }
+        if ui
+            .add(Button::new(t::EDITAR_MOSTRAR_TODO).shortcut_text(t::ATAJO_MOSTRAR_TODO))
+            .clicked()
+        {
+            self.doc.mostrar_todo();
+        }
+        ui.separator();
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_CREAR_GRUPO).shortcut_text(t::ATAJO_CREAR_GRUPO),
+            )
+            .clicked()
+        {
+            self.doc.agrupar(false);
+        }
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_CREAR_COMPONENTE).shortcut_text(t::ATAJO_CREAR_COMPONENTE),
+            )
+            .clicked()
+        {
+            self.doc.agrupar(true);
+        }
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_DESAGRUPAR).shortcut_text(t::ATAJO_DESAGRUPAR),
+            )
+            .clicked()
+        {
+            self.doc.desagrupar();
+        }
+        let en_grupo = self.doc.grupo_abierto().is_some();
+        if en_grupo {
+            if ui
+                .add(Button::new(t::EDITAR_SALIR_GRUPO).shortcut_text(t::ATAJO_ESC))
+                .clicked()
+            {
+                self.doc.cerrar_grupo();
+            }
+        } else if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(t::EDITAR_ENTRAR_GRUPO).shortcut_text(t::ATAJO_ENTRAR_GRUPO),
+            )
+            .clicked()
+        {
+            let primera = self.doc.seleccion().iter().next().copied();
+            if !primera.is_some_and(|id| self.doc.abrir_grupo_de(id)) {
+                self.doc.avisar(t::ERROR_ENTRAR_GRUPO.to_owned());
+            }
+        }
     }
 
     fn menu_herramientas(&mut self, ui: &mut egui::Ui) {
@@ -339,6 +464,24 @@ impl AppGarlopa {
             .clicked()
         {
             self.elegir_herramienta(Herramienta::pieza_nueva());
+        }
+        if ui
+            .add(
+                Button::selectable(self.herramienta.es_mover(), t::HERRAMIENTA_MOVER)
+                    .shortcut_text(t::ATAJO_MOVER),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::mover());
+        }
+        if ui
+            .add(
+                Button::selectable(self.herramienta.es_rotar(), t::HERRAMIENTA_ROTAR)
+                    .shortcut_text(t::ATAJO_ROTAR),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::rotar());
         }
         ui.separator();
         if ui.button(t::HERRAMIENTA_PIEZA_CON_MEDIDAS).clicked() {
@@ -417,6 +560,26 @@ impl AppGarlopa {
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::pieza_nueva());
+            }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_mover(),
+                    t::HERRAMIENTA_MOVER,
+                ))
+                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_MOVER, t::ATAJO_MOVER))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::mover());
+            }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_rotar(),
+                    t::HERRAMIENTA_ROTAR,
+                ))
+                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_ROTAR, t::ATAJO_ROTAR))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::rotar());
             }
             ui.label(RichText::new(t::HERRAMIENTAS_MATERIAL).color(self.paleta.texto_tenue));
             self.selector_material(ui);
@@ -695,10 +858,7 @@ impl AppGarlopa {
             mm(pieza.medidas.ancho),
             mm(pieza.medidas.espesor)
         );
-        if self
-            .doc
-            .ejecutar(Comando::CrearPiezas(vec![pieza]), t::ACCION_PIEZA_NUEVA)
-        {
+        if self.doc.crear_piezas(vec![pieza], t::ACCION_PIEZA_NUEVA) {
             self.doc.material_actual = d.material.clone();
             self.doc.seleccionar([id], false);
             self.doc.avisar(texto);

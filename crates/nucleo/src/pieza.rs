@@ -331,7 +331,7 @@ mod tests {
     const EJES: [DVec3; 3] = [DVec3::X, DVec3::Y, DVec3::Z];
 
     fn material() -> IdMaterial {
-        IdMaterial::from("pino_elliottii")
+        IdMaterial::from("pino_elliottii_taeda")
     }
 
     fn cerca(a: DVec3, b: DVec3) -> bool {

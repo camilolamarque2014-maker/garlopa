@@ -8,7 +8,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// Identificador de un material del catálogo (por ejemplo `pino_elliottii` o `melamina`).
+/// Identificador de un material del catálogo (por ejemplo `pino_elliottii_taeda` o `melamina`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct IdMaterial(pub String);
 
@@ -330,7 +330,7 @@ impl Catalogo {
 }
 
 /// Material para las piezas nuevas si no se eligió otro.
-pub const MATERIAL_POR_DEFECTO: &str = "pino_elliottii";
+pub const MATERIAL_POR_DEFECTO: &str = "pino_elliottii_taeda";
 
 #[cfg(test)]
 mod tests {

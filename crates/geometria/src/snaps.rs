@@ -277,7 +277,7 @@ mod tests {
             DVec3::ZERO,
             [DVec3::X, DVec3::Y, DVec3::Z],
             [600.0, 400.0, 18.0],
-            IdMaterial::from("pino_elliottii"),
+            IdMaterial::from("pino_elliottii_taeda"),
         )
         .unwrap_or_else(|| panic!("medidas válidas"))
     }

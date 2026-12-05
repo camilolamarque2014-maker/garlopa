@@ -250,7 +250,7 @@ mod tests {
             origen,
             [DVec3::X, DVec3::Y, DVec3::Z],
             tam,
-            IdMaterial::from("pino_elliottii"),
+            IdMaterial::from("pino_elliottii_taeda"),
         )
         .unwrap_or_else(|| panic!("medidas válidas"))
     }

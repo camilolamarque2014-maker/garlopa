@@ -117,7 +117,7 @@ mod tests {
             DVec3::new(100.0, 200.0, 0.0),
             [DVec3::X, DVec3::Y, DVec3::Z],
             [600.0, 400.0, 18.0],
-            IdMaterial::from("pino_elliottii"),
+            IdMaterial::from("pino_elliottii_taeda"),
         )
         .unwrap_or_else(|| panic!("medidas válidas"));
         p.transformacion.rotacion = DQuat::from_rotation_z(0.5) * DQuat::from_rotation_x(0.3);

@@ -188,7 +188,7 @@ mod tests {
                 DVec3::new(x, 100.0, 0.0),
                 [DVec3::X, DVec3::Y, DVec3::Z],
                 [200.0, 100.0, 18.0],
-                IdMaterial::from("pino_elliottii"),
+                IdMaterial::from("pino_elliottii_taeda"),
             ));
         }
         assert!(doc.ejecutar(Comando::CrearPiezas(piezas), "prueba"));

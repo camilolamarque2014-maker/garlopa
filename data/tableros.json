@@ -1,10 +1,9 @@
 {
   "version_esquema": 1,
-  "provisorio": true,
   "tableros": [
     {
       "id": "melamina",
-      "nombre": "Melamina (aglomerado o MDF con laminado melamínico)",
+      "nombre": "Melamina",
       "tipo": "melamina",
       "medidas_placa_mm": [
         [
@@ -22,19 +21,54 @@
         25
       ],
       "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "densidad_kg_m3": {
+        "valor": 680,
+        "min": null,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base (aglomerado P2), sin el laminado melamínico. Aglomerado tipo P2 (EN 312), espesores de más de 13 a 20 mm; la ficha lo da como valor de referencia (EN 323)."
+      },
+      "moe_mpa": {
+        "valor": 1600,
+        "min": 1600,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base (aglomerado P2), sin el laminado melamínico. Módulo de elasticidad en flexión (EN 310), espesores de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
+      "mor_mpa": {
+        "valor": 11,
+        "min": 11,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base (aglomerado P2), sin el laminado melamínico. Resistencia a la flexión (EN 310), espesores de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
       "sin_veta": true,
       "exterior": false,
-      "color_base": "#EDEBE6",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "buscás terminación lista, económica y fácil de limpiar.",
-      "evitala_cuando": "hay humedad constante (en la base de bajo mesada, usá melamina sobre MDF hidrófugo) o necesitás estantes largos con mucha carga.",
-      "al_trabajarla": "siempre con tapacanto; uniones con minifix, tarugos y tornillo fix/confirmat. Nada de clavos. Sierra con incisor para que no se astille.",
-      "datos_incompletos": true
+      "color_base": "#F2F0EB",
+      "usos": [
+        "placares",
+        "bajo mesadas",
+        "alacenas",
+        "escritorios",
+        "racks"
+      ],
+      "apta_para": [
+        "placard",
+        "estante",
+        "cajon",
+        "mesa"
+      ],
+      "usala_cuando": "Buscás terminación lista, económica y fácil de limpiar. El espesor estándar es 18 mm.",
+      "evitala_cuando": "Hay humedad constante (en la base del bajo mesada usá melamina sobre MDF hidrófugo) o necesitás estantes largos con mucha carga.",
+      "al_trabajarla": "Siempre con tapacanto. Uniones con minifix, tarugos y tornillo fix (confirmat); nada de clavos. Cortá con sierra con incisor para que no se astille.",
+      "datos_incompletos": false
     },
     {
-      "id": "mdf",
-      "nombre": "MDF crudo (fibra de densidad media)",
+      "id": "mdf_crudo",
+      "nombre": "MDF crudo",
       "tipo": "mdf",
       "medidas_placa_mm": [
         [
@@ -53,22 +87,59 @@
         12,
         15,
         18,
+        22,
         25,
         30
       ],
-      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores); espesores y placa de 1,83 × 2,60 m confirmados en Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010) (esa ficha suma 22 mm).",
+      "densidad_kg_m3": {
+        "valor": 725,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad promedio para 9 a 30 mm (para 3 y 5,5 mm: 800 kg/m³)."
+      },
+      "moe_mpa": {
+        "valor": 3200,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Módulo de elasticidad para 9 a 30 mm (para 3 y 5,5 mm: 3600). La ficha imprime la unidad como «N/m2»; por el orden de magnitud es N/mm² (= MPa)."
+      },
+      "mor_mpa": {
+        "valor": 38,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Módulo de ruptura para 9 a 30 mm (para 3 y 5,5 mm: 45). La ficha imprime la unidad como «N/m2»; por el orden de magnitud es N/mm² (= MPa)."
+      },
       "sin_veta": true,
       "exterior": false,
-      "color_base": "#B99B74",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "va pintado o laqueado, o necesitás ruteados limpios.",
-      "evitala_cuando": "hay humedad (salvo MDF hidrófugo) o necesitás atornillar en el canto sin pre-agujerear.",
-      "al_trabajarla": "el polvo es muy fino (barbijo y aspiración); los cantos absorben pintura (sellar antes).",
-      "datos_incompletos": true
+      "color_base": "#B89B76",
+      "usos": [
+        "muebles pintados",
+        "frentes ruteados",
+        "molduras",
+        "plantillas",
+        "CNC"
+      ],
+      "apta_para": [
+        "pintado",
+        "placard",
+        "cajon",
+        "fondo",
+        "estante"
+      ],
+      "usala_cuando": "Va pintado o laqueado, o necesitás ruteados limpios.",
+      "evitala_cuando": "Hay humedad (salvo MDF hidrófugo) o necesitás atornillar en el canto sin pre-agujerear.",
+      "al_trabajarla": "El polvo es muy fino: barbijo y aspiración. Los cantos absorben pintura, así que sellalos antes.",
+      "datos_incompletos": false
     },
     {
-      "id": "aglomerado",
+      "id": "aglomerado_crudo",
       "nombre": "Aglomerado crudo",
       "tipo": "aglomerado",
       "medidas_placa_mm": [
@@ -82,19 +153,49 @@
         18
       ],
       "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "densidad_kg_m3": {
+        "valor": 680,
+        "min": null,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Aglomerado tipo P2 (EN 312), espesores de más de 13 a 20 mm; la ficha lo da como valor de referencia (EN 323)."
+      },
+      "moe_mpa": {
+        "valor": 1600,
+        "min": 1600,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Módulo de elasticidad en flexión (EN 310), espesores de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
+      "mor_mpa": {
+        "valor": 11,
+        "min": 11,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Resistencia a la flexión (EN 310), espesores de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
       "sin_veta": true,
       "exterior": false,
-      "color_base": "#C8AE85",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "el costo manda y no se ve.",
-      "evitala_cuando": "hay humedad o la pieza va expuesta.",
-      "al_trabajarla": "retiene mal los tornillos; usá tarugos o fix.",
-      "datos_incompletos": true
+      "color_base": "#C9A97C",
+      "usos": [
+        "interiores ocultos",
+        "base de enchapados"
+      ],
+      "apta_para": [
+        "fondo",
+        "placard"
+      ],
+      "usala_cuando": "El costo manda y la pieza no se ve.",
+      "evitala_cuando": "Hay humedad o la pieza va expuesta.",
+      "al_trabajarla": "Retiene mal los tornillos: usá tarugos o tornillos fix.",
+      "datos_incompletos": false
     },
     {
       "id": "fenolico",
-      "nombre": "Fenólico (multilaminado con cola fenólica)",
+      "nombre": "Fenólico",
       "tipo": "fenolico",
       "medidas_placa_mm": [
         [
@@ -109,15 +210,49 @@
         18,
         25
       ],
-      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores); placa de 2,44 × 1,22 m y espesores de 12, 15 y 18 mm confirmados en Arauco Chile, ficha técnica Araucoply Estructural (ene. 2021).",
+      "densidad_kg_m3": {
+        "valor": 541,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Chile, ficha técnica Araucoply Estructural (ene. 2021)",
+        "tipo_fuente": "primaria",
+        "nota": "Calculada con el peso por placa que declara la ficha (29.0 kg para 2,44 × 1,22 m y 18 mm nominales). La ficha no da densidad ni valores de flexión."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La ficha consultada no lo informa y no se encontró otro dato confiable con fuente."
+      },
+      "mor_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La ficha consultada no lo informa y no se encontró otro dato confiable con fuente."
+      },
       "sin_veta": false,
       "exterior": true,
-      "color_base": "#5B3A26",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "necesitás un tablero resistente a la humedad y fuerte.",
-      "evitala_cuando": "querés una superficie fina sin tratar.",
-      "al_trabajarla": "buen agarre de tornillos; el canto queda lindo lijado y barnizado.",
+      "color_base": "#6B3F2A",
+      "usos": [
+        "encofrados",
+        "muebles de estilo industrial con canto a la vista",
+        "muebles de exterior protegidos",
+        "bases de trabajo"
+      ],
+      "apta_para": [
+        "mesa",
+        "estante",
+        "estructura",
+        "exterior"
+      ],
+      "usala_cuando": "Necesitás un tablero fuerte y resistente a la humedad (multilaminado con cola fenólica).",
+      "evitala_cuando": "Querés una superficie fina sin tratar.",
+      "al_trabajarla": "Agarra bien los tornillos. El canto queda lindo lijado y barnizado.",
       "datos_incompletos": true
     },
     {
@@ -134,21 +269,63 @@
           1600
         ]
       ],
-      "espesores_mm": [],
-      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores); espesores de 3 a 25 mm",
+      "espesores_mm": [
+        3,
+        15,
+        18,
+        25
+      ],
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores) (de 3 a 25 mm; acá van solo los extremos y los espesores confirmados); placa de 2,44 × 1,22 m en 15 y 18 mm confirmada en Arauco, ficha técnica Araucoply Mueblería (ago. 2019).",
+      "densidad_kg_m3": {
+        "valor": 541,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco, ficha técnica Araucoply Mueblería (ago. 2019)",
+        "tipo_fuente": "primaria",
+        "nota": "Calculada con el peso por placa que declara la ficha (29.0 kg para 2,44 × 1,22 m y 18 mm nominales). La ficha no da densidad ni valores de flexión."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La ficha consultada no lo informa y no se encontró otro dato confiable con fuente."
+      },
+      "mor_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La ficha consultada no lo informa y no se encontró otro dato confiable con fuente."
+      },
       "sin_veta": false,
       "exterior": false,
-      "color_base": "#D8B98C",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "querés estabilidad y resistencia sin el peso de la madera maciza.",
-      "evitala_cuando": "es exterior y la cola no es fenólica.",
-      "al_trabajarla": "se puede astillar la cara al cortar (cinta de papel o hoja fina).",
+      "color_base": "#D9B98A",
+      "usos": [
+        "fondos",
+        "cajones",
+        "muebles livianos y fuertes",
+        "piezas curvas (terciado fino)",
+        "maquetas",
+        "corte láser"
+      ],
+      "apta_para": [
+        "cajon",
+        "fondo",
+        "estante",
+        "placard",
+        "mesa"
+      ],
+      "usala_cuando": "Querés estabilidad y resistencia sin el peso de la madera maciza.",
+      "evitala_cuando": "Va al exterior y la cola no es fenólica.",
+      "al_trabajarla": "La cara se puede astillar al cortar: poné cinta de papel sobre la línea o usá una hoja de diente fino.",
       "datos_incompletos": true
     },
     {
       "id": "osb",
-      "nombre": "OSB (tablero de virutas orientadas)",
+      "nombre": "OSB",
       "tipo": "osb",
       "medidas_placa_mm": [
         [
@@ -162,16 +339,48 @@
         15,
         18
       ],
-      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
-      "sin_veta": true,
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores); LP Chile, ficha técnica LP OSB 3 (2026) ofrece 1,22 × 2,44 m en 9, 12, 15, 18, 22 y 25 mm.",
+      "densidad_kg_m3": {
+        "valor": 600,
+        "min": 600,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha AGEPAN OSB 3 Ecoboard (mayo 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "OSB/3 (EN 300). Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
+      "moe_mpa": {
+        "valor": 3500,
+        "min": 3500,
+        "max": null,
+        "fuente": "LP Chile, ficha técnica LP OSB 3 (2026)",
+        "tipo_fuente": "primaria",
+        "nota": "OSB/3 (EN 300), eje mayor, espesores de más de 10 a menos de 18 mm (EN 310). En el eje menor el mínimo es 1400 MPa. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
+      "mor_mpa": {
+        "valor": 20,
+        "min": 20,
+        "max": null,
+        "fuente": "LP Chile, ficha técnica LP OSB 3 (2026)",
+        "tipo_fuente": "primaria",
+        "nota": "OSB/3 (EN 300), eje mayor, espesores de más de 10 a menos de 18 mm (EN 310). En el eje menor el mínimo es 10 MPa. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
+      "sin_veta": false,
       "exterior": false,
-      "color_base": "#C9A66B",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "buscás un tablero barato y resistente.",
-      "evitala_cuando": "necesitás una superficie lisa o cantos prolijos.",
-      "al_trabajarla": "los cantos se desgranan.",
-      "datos_incompletos": true
+      "color_base": "#C8A060",
+      "usos": [
+        "construcción en seco",
+        "bases",
+        "muebles de estética industrial"
+      ],
+      "apta_para": [
+        "estructura",
+        "fondo",
+        "estante"
+      ],
+      "usala_cuando": "Buscás un tablero barato y resistente.",
+      "evitala_cuando": "Necesitás una superficie lisa o cantos prolijos.",
+      "al_trabajarla": "Los cantos se desgranan: lijalos y sellalos.",
+      "datos_incompletos": false
     },
     {
       "id": "hardboard",
@@ -191,19 +400,48 @@
         3
       ],
       "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "densidad_kg_m3": {
+        "valor": 930,
+        "min": 930,
+        "max": null,
+        "fuente": "Betanzos HB, ficha técnica Tablex ST Estándar (EN 622-2)",
+        "tipo_fuente": "primaria",
+        "nota": "Tablero duro HB, espesores de 2,5 a 3,2 mm (EN 323). La ficha da «> 930»: es un mínimo, no un promedio."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La ficha consultada da la resistencia a la flexión pero no el módulo de elasticidad."
+      },
+      "mor_mpa": {
+        "valor": 32,
+        "min": 32,
+        "max": null,
+        "fuente": "Betanzos HB, ficha técnica Tablex ST Estándar (EN 622-2)",
+        "tipo_fuente": "primaria",
+        "nota": "Tablero duro HB, espesores de 2,5 a 3,2 mm (EN 310). Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
+      },
       "sin_veta": true,
       "exterior": false,
-      "color_base": "#6E4F35",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "el fondo no lleva carga (para fondos de cajón con carga, mejor MDF o terciado de 5,5–9 mm).",
-      "evitala_cuando": "el fondo es estructural o hay humedad.",
-      "al_trabajarla": "se fija con clavos o grampas en un rebaje o en una ranura.",
+      "color_base": "#6E4A30",
+      "usos": [
+        "fondos de muebles",
+        "fondos de cajones"
+      ],
+      "apta_para": [
+        "fondo"
+      ],
+      "usala_cuando": "El fondo no lleva carga. Para fondos de cajón con carga, mejor MDF o terciado de 5,5 a 9 mm.",
+      "evitala_cuando": "El fondo es estructural o hay humedad.",
+      "al_trabajarla": "Se fija con clavos o grampas en un rebaje, o se mete en una ranura.",
       "datos_incompletos": true
     },
     {
       "id": "enchapado",
-      "nombre": "Enchapados (MDF o aglomerado con chapa de madera natural)",
+      "nombre": "Enchapado (MDF o aglomerado con chapa natural)",
       "tipo": "enchapado",
       "medidas_placa_mm": [
         [
@@ -218,16 +456,47 @@
       "espesores_mm": [
         18
       ],
-      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores)",
+      "fuente_medidas": "docs/MADERAS.md (verificar con proveedores) (como la placa base; 18 mm es lo habitual).",
+      "densidad_kg_m3": {
+        "valor": 725,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base si es MDF (sobre aglomerado, ver aglomerado_crudo). Densidad promedio para 9 a 30 mm (para 3 y 5,5 mm: 800 kg/m³)."
+      },
+      "moe_mpa": {
+        "valor": 3200,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base si es MDF (sobre aglomerado, ver aglomerado_crudo). Módulo de elasticidad para 9 a 30 mm (para 3 y 5,5 mm: 3600). La ficha imprime la unidad como «N/m2»; por el orden de magnitud es N/mm² (= MPa)."
+      },
+      "mor_mpa": {
+        "valor": 38,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base si es MDF (sobre aglomerado, ver aglomerado_crudo). Módulo de ruptura para 9 a 30 mm (para 3 y 5,5 mm: 45). La ficha imprime la unidad como «N/m2»; por el orden de magnitud es N/mm² (= MPa)."
+      },
       "sin_veta": false,
       "exterior": false,
-      "color_base": "#B98A5C",
-      "usos": [],
-      "apta_para": [],
-      "usala_cuando": "querés la apariencia de una especie noble en superficies grandes.",
-      "evitala_cuando": "la pieza se va a lijar mucho (la chapa es finita: 0,5 mm aprox.).",
-      "al_trabajarla": "tapacanto de chapa de la misma especie.",
-      "datos_incompletos": true
+      "color_base": "#B48A5A",
+      "usos": [
+        "muebles con aspecto de madera maciza a menor costo y más estables"
+      ],
+      "apta_para": [
+        "mesa",
+        "placard",
+        "estante",
+        "cajon"
+      ],
+      "usala_cuando": "Querés la apariencia de una especie noble en superficies grandes.",
+      "evitala_cuando": "La pieza se va a lijar mucho: la chapa es finita (unos 0,5 mm).",
+      "al_trabajarla": "Usá tapacanto de chapa de la misma especie.",
+      "datos_incompletos": false
     }
   ]
 }

@@ -1,72 +1,323 @@
 {
   "version_esquema": 1,
-  "provisorio": true,
+  "medidas_comerciales": {
+    "fuente": "docs/MADERAS.md (medidas orientativas; verificar con el aserradero o corralón). Las equivalencias en mm salen de 1 pulgada = 25,4 mm; el cepillado resta de 3 a 6 mm.",
+    "unidad_venta": {
+      "nombre": "pie cuadrado (pie tablar)",
+      "definicion": "1 pie × 1 pie × 1 pulgada",
+      "volumen_dm3": 2.36,
+      "nota": "304,8 mm × 304,8 mm × 25,4 mm = 2,3597 dm³."
+    },
+    "espesores": [
+      {
+        "nombre": "1/2\"",
+        "pulgadas": 0.5,
+        "bruto_mm": 12.7,
+        "cepillado_mm_min": 6.7,
+        "cepillado_mm_max": 9.7
+      },
+      {
+        "nombre": "3/4\"",
+        "pulgadas": 0.75,
+        "bruto_mm": 19.0,
+        "cepillado_mm_min": 13.0,
+        "cepillado_mm_max": 16.0
+      },
+      {
+        "nombre": "1\"",
+        "pulgadas": 1.0,
+        "bruto_mm": 25.4,
+        "cepillado_mm_min": 19.4,
+        "cepillado_mm_max": 22.4
+      },
+      {
+        "nombre": "1 1/2\"",
+        "pulgadas": 1.5,
+        "bruto_mm": 38.1,
+        "cepillado_mm_min": 32.1,
+        "cepillado_mm_max": 35.1
+      },
+      {
+        "nombre": "2\"",
+        "pulgadas": 2.0,
+        "bruto_mm": 50.8,
+        "cepillado_mm_min": 44.8,
+        "cepillado_mm_max": 47.8
+      },
+      {
+        "nombre": "3\"",
+        "pulgadas": 3.0,
+        "bruto_mm": 76.2,
+        "cepillado_mm_min": 70.2,
+        "cepillado_mm_max": 73.2
+      }
+    ],
+    "anchos": [
+      {
+        "nombre": "3\"",
+        "pulgadas": 3,
+        "bruto_mm": 76.2
+      },
+      {
+        "nombre": "4\"",
+        "pulgadas": 4,
+        "bruto_mm": 101.6
+      },
+      {
+        "nombre": "5\"",
+        "pulgadas": 5,
+        "bruto_mm": 127.0
+      },
+      {
+        "nombre": "6\"",
+        "pulgadas": 6,
+        "bruto_mm": 152.4
+      },
+      {
+        "nombre": "8\"",
+        "pulgadas": 8,
+        "bruto_mm": 203.2
+      },
+      {
+        "nombre": "10\"",
+        "pulgadas": 10,
+        "bruto_mm": 254.0
+      },
+      {
+        "nombre": "12\"",
+        "pulgadas": 12,
+        "bruto_mm": 304.8
+      }
+    ],
+    "largos_m": [
+      2.44,
+      3.05,
+      3.66,
+      4.27
+    ],
+    "nota_largos": "Las maderas duras suelen venir en largos más cortos.",
+    "listones_y_tirantes": [
+      {
+        "nombre": "1\"×2\"",
+        "pulgadas": [
+          1,
+          2
+        ],
+        "bruto_mm": [
+          25.4,
+          50.8
+        ]
+      },
+      {
+        "nombre": "2\"×2\"",
+        "pulgadas": [
+          2,
+          2
+        ],
+        "bruto_mm": [
+          50.8,
+          50.8
+        ]
+      },
+      {
+        "nombre": "2\"×3\"",
+        "pulgadas": [
+          2,
+          3
+        ],
+        "bruto_mm": [
+          50.8,
+          76.2
+        ]
+      },
+      {
+        "nombre": "2\"×4\"",
+        "pulgadas": [
+          2,
+          4
+        ],
+        "bruto_mm": [
+          50.8,
+          101.6
+        ]
+      },
+      {
+        "nombre": "3\"×3\"",
+        "pulgadas": [
+          3,
+          3
+        ],
+        "bruto_mm": [
+          76.2,
+          76.2
+        ]
+      }
+    ]
+  },
   "maderas": [
     {
       "id": "quebracho_colorado",
       "nombre": "Quebracho colorado",
       "nombres_cientificos": [
         "Schinopsis balansae",
-        "S. lorentzii"
+        "Schinopsis lorentzii"
       ],
       "categoria": "dura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 1200,
-        "max": 1300,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 1205,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Quebracho» (wood-database.com/quebracho/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad). Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#8A3B24",
+      "janka_n": {
+        "valor": 15702,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Quebracho» (wood-database.com/quebracho/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
+      },
+      "moe_mpa": {
+        "valor": 14580,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Quebracho» (wood-database.com/quebracho/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa. Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
+      },
+      "mor_mpa": {
+        "valor": 144.9,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Quebracho» (wood-database.com/quebracho/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 6.0,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Quebracho» (wood-database.com/quebracho/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
+      },
+      "contraccion_radial_pct": {
+        "valor": 3.8,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Quebracho» (wood-database.com/quebracho/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
+      },
+      "exterior": true,
+      "trabajabilidad": "dificil",
+      "encolado": "dificil",
+      "color_base": "#8B3A2A",
+      "color_veta": "#5E2418",
+      "escala_veta_mm": 2.0,
+      "figura": "entrelazada",
       "usos": [
-        "postes, durmientes, vigas, pisos de alto tránsito, exterior."
+        "postes",
+        "durmientes",
+        "vigas",
+        "pisos de alto tránsito",
+        "exterior"
       ],
-      "apta_para": [],
-      "usala_cuando": "necesitás durabilidad extrema, contacto con el suelo o con la intemperie.",
-      "evitala_cuando": "querés un mueble liviano o con detalles finos; o no tenés herramientas eléctricas buenas.",
-      "al_trabajarla": "muy dura, desafila; tiene mucho tanino y se mancha de negro con hierro y humedad (usá tornillería inoxidable).",
-      "datos_incompletos": true
+      "apta_para": [
+        "exterior",
+        "piso",
+        "estructura"
+      ],
+      "usala_cuando": "Necesitás durabilidad extrema, contacto con el suelo o con la intemperie.",
+      "evitala_cuando": "Querés un mueble liviano o con detalles finos, o no tenés buenas herramientas eléctricas.",
+      "al_trabajarla": "Es muy dura y desafila. Tiene mucho tanino y se mancha de negro con hierro y humedad: usá tornillería inoxidable.",
+      "datos_incompletos": false
     },
     {
       "id": "algarrobo",
       "nombre": "Algarrobo",
       "nombres_cientificos": [
         "Prosopis alba",
-        "P. nigra"
+        "Prosopis nigra"
       ],
       "categoria": "dura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 750,
-        "max": 850,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 785,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad). Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 7560,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
+      },
+      "moe_mpa": {
+        "valor": 6080,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa. Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
+      },
+      "mor_mpa": {
+        "valor": 63.1,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 3.1,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 2.2,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
+      },
       "exterior": false,
-      "color_base": "#7A4A2E",
+      "trabajabilidad": "media",
+      "encolado": "regular",
+      "color_base": "#8A5A36",
+      "color_veta": "#5C3920",
+      "escala_veta_mm": 4.0,
+      "figura": "ondulada",
       "usos": [
-        "mesas, sillas, bancos, puertas, pisos, muebles rústicos y de campo."
+        "mesas",
+        "sillas",
+        "bancos",
+        "puertas",
+        "pisos",
+        "muebles rústicos y de campo"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás un mueble macizo y estable; es de las maderas que menos se mueven con la humedad.",
-      "evitala_cuando": "necesitás tablas largas y sin defectos (suele venir en piezas cortas y con nudos).",
-      "al_trabajarla": "se trabaja bien; los taninos tiñen con el agua (cuidado al lavar o al apoyar algo mojado sin terminación).",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "piso",
+        "torneria"
+      ],
+      "usala_cuando": "Buscás un mueble macizo y estable: es de las maderas que menos se mueven con la humedad.",
+      "evitala_cuando": "Necesitás tablas largas y sin defectos (suele venir en piezas cortas y con nudos).",
+      "al_trabajarla": "Se trabaja bien. Los taninos tiñen con el agua: cuidado al lavarla o al apoyar algo mojado sin terminación.",
+      "datos_incompletos": false
     },
     {
       "id": "lapacho",
@@ -77,28 +328,77 @@
       "categoria": "dura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 1000,
-        "max": 1100,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 1040,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «IPE» (actualizada 22/07/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (1,04); multiplicada por 1000 da kg/m³. Ficha grupal de Handroanthus spp. (incluye H. impetiginosa)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#6E5A3A",
+      "janka_n": {
+        "valor": 11850,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Pink Lapacho» (wood-database.com/pink-lapacho/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valor de H. impetiginosa."
+      },
+      "moe_mpa": {
+        "valor": 22760,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «IPE» (actualizada 22/07/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Handroanthus spp. (incluye H. impetiginosa)."
+      },
+      "mor_mpa": {
+        "valor": 166,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «IPE» (actualizada 22/07/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Handroanthus spp. (incluye H. impetiginosa)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 6.4,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «IPE» (actualizada 22/07/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Handroanthus spp. (incluye H. impetiginosa)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 5.1,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «IPE» (actualizada 22/07/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Handroanthus spp. (incluye H. impetiginosa)."
+      },
+      "exterior": true,
+      "trabajabilidad": "dificil",
+      "encolado": "dificil",
+      "color_base": "#6B4A2E",
+      "color_veta": "#3F2A18",
+      "escala_veta_mm": 2.0,
+      "figura": "entrelazada",
       "usos": [
-        "decks, pisos, aberturas, muebles de jardín, exterior."
+        "decks",
+        "pisos",
+        "aberturas",
+        "muebles de jardín",
+        "exterior"
       ],
-      "apta_para": [],
-      "usala_cuando": "el mueble va a la intemperie y tiene que durar décadas.",
-      "evitala_cuando": "necesitás encolar mucho (es aceitosa) o te molesta el polvo.",
-      "al_trabajarla": "el polvo es irritante (barbijo); antes de encolar, limpiá con solvente.",
-      "datos_incompletos": true
+      "apta_para": [
+        "exterior",
+        "piso",
+        "mesa",
+        "estructura"
+      ],
+      "usala_cuando": "El mueble va a la intemperie y tiene que durar décadas.",
+      "evitala_cuando": "Necesitás encolar mucho (es aceitosa) o te molesta el polvo.",
+      "al_trabajarla": "El polvo es irritante: usá barbijo. Antes de encolar, limpiá la superficie con solvente.",
+      "datos_incompletos": false
     },
     {
       "id": "incienso",
@@ -112,24 +412,72 @@
         "valor": null,
         "min": 900,
         "max": 1000,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "fuente": "docs/MADERAS.md",
+        "tipo_fuente": null,
+        "nota": "Rango orientativo del catálogo; no se encontró un valor medido con fuente."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#9A6B3E",
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "mor_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "exterior": true,
+      "trabajabilidad": "dificil",
+      "encolado": "regular",
+      "color_base": "#8C5B34",
+      "color_veta": "#5A3A20",
+      "escala_veta_mm": 2.5,
+      "figura": "entrelazada",
       "usos": [
-        "pisos, aberturas, exterior, muebles pesados."
+        "pisos",
+        "aberturas",
+        "exterior",
+        "muebles pesados"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una madera durable, linda y con aroma.",
-      "evitala_cuando": "buscás algo liviano o fácil de trabajar a mano.",
-      "al_trabajarla": "dura; buen pulido.",
+      "apta_para": [
+        "piso",
+        "exterior",
+        "mesa",
+        "estructura"
+      ],
+      "usala_cuando": "Querés una madera durable, linda y con aroma.",
+      "evitala_cuando": "Buscás algo liviano o fácil de trabajar a mano.",
+      "al_trabajarla": "Es dura; toma muy buen pulido.",
       "datos_incompletos": true
     },
     {
@@ -144,24 +492,70 @@
         "valor": null,
         "min": 900,
         "max": 1000,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "fuente": "docs/MADERAS.md",
+        "tipo_fuente": null,
+        "nota": "Rango orientativo del catálogo; no se encontró un valor medido con fuente."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#8E4A32",
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "mor_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "exterior": true,
+      "trabajabilidad": "dificil",
+      "encolado": "regular",
+      "color_base": "#7E4630",
+      "color_veta": "#4E2A1C",
+      "escala_veta_mm": 2.5,
+      "figura": "entrelazada",
       "usos": [
-        "pisos, estructuras pesadas, durmientes."
+        "pisos",
+        "estructuras pesadas",
+        "durmientes"
       ],
-      "apta_para": [],
-      "usala_cuando": "hace falta resistencia mecánica alta.",
-      "evitala_cuando": "querés detalles finos o es un mueble de interior liviano.",
-      "al_trabajarla": "veta entrelazada, se repela al cepillar.",
+      "apta_para": [
+        "piso",
+        "estructura",
+        "exterior"
+      ],
+      "usala_cuando": "Hace falta resistencia mecánica alta.",
+      "evitala_cuando": "Querés detalles finos o es un mueble de interior liviano.",
+      "al_trabajarla": "La veta es entrelazada y se repela (levanta astillas) al cepillar: usá cuchillas bien afiladas y pasadas finas.",
       "datos_incompletos": true
     },
     {
@@ -173,28 +567,76 @@
       "categoria": "dura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 800,
-        "max": 900,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 800,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 7940,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 12210,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa."
+      },
+      "mor_mpa": {
+        "valor": 108.8,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 6.0,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 3.4,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#A06A45",
+      "trabajabilidad": "media",
+      "encolado": "bueno",
+      "color_base": "#9A5F3E",
+      "color_veta": "#6A3E26",
+      "escala_veta_mm": 3.0,
+      "figura": "entrelazada",
       "usos": [
-        "pisos, aberturas, carpintería de obra, muebles."
+        "pisos",
+        "aberturas",
+        "carpintería de obra",
+        "muebles"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una dura más fácil de conseguir y trabajar que el quebracho.",
-      "evitala_cuando": "necesitás estabilidad máxima en piezas muy anchas.",
-      "al_trabajarla": "se trabaja bien; buen acabado.",
-      "datos_incompletos": true
+      "apta_para": [
+        "piso",
+        "mesa",
+        "silla",
+        "estante"
+      ],
+      "usala_cuando": "Querés una dura más fácil de conseguir y de trabajar que el quebracho.",
+      "evitala_cuando": "Necesitás estabilidad máxima en piezas muy anchas.",
+      "al_trabajarla": "Se trabaja bien y deja buen acabado.",
+      "datos_incompletos": false
     },
     {
       "id": "guatambu_blanco",
@@ -205,34 +647,85 @@
       "categoria": "dura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 750,
-        "max": 800,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 820,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PAU MARFIM» (actualizada 20/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,82); multiplicada por 1000 da kg/m³."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 15850,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PAU MARFIM» (actualizada 20/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "mor_mpa": {
+        "valor": 131,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PAU MARFIM» (actualizada 20/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 8.6,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PAU MARFIM» (actualizada 20/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.9,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PAU MARFIM» (actualizada 20/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
+      "trabajabilidad": "media",
+      "encolado": "regular",
       "color_base": "#E3D3A8",
+      "color_veta": "#C9B486",
+      "escala_veta_mm": 2.0,
+      "figura": "recta",
       "usos": [
-        "mangos de herramientas, tornería, pisos, cucharas y utensilios, muebles claros."
+        "mangos de herramientas",
+        "tornería",
+        "pisos",
+        "cucharas y utensilios",
+        "muebles claros"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una madera clara, dura y de grano fino; ideal para torno.",
-      "evitala_cuando": "va a la intemperie.",
-      "al_trabajarla": "excelente para tornear y lijar.",
+      "apta_para": [
+        "torneria",
+        "piso",
+        "mesa",
+        "silla",
+        "talla"
+      ],
+      "usala_cuando": "Querés una madera clara, dura y de grano fino; ideal para torno.",
+      "evitala_cuando": "Va a la intemperie.",
+      "al_trabajarla": "Excelente para tornear y lijar. Es densa: pre-agujereá para atornillar y encolá con cuidado.",
       "datos_incompletos": true
     },
     {
       "id": "guayubira",
       "nombre": "Guayubira",
       "nombres_cientificos": [
-        "Cordia americana"
+        "Cordia americana",
+        "Patagonula americana"
       ],
       "categoria": "dura",
       "origen": "nativa",
@@ -240,24 +733,71 @@
         "valor": null,
         "min": 850,
         "max": 950,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "fuente": "docs/MADERAS.md",
+        "tipo_fuente": null,
+        "nota": "Rango orientativo del catálogo; no se encontró un valor medido con fuente."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "mor_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
       "exterior": false,
-      "color_base": "#8C6A48",
+      "trabajabilidad": "media",
+      "encolado": "regular",
+      "color_base": "#8E7656",
+      "color_veta": "#5E4C36",
+      "escala_veta_mm": 2.5,
+      "figura": "recta",
       "usos": [
-        "tornería, mangos, pisos, piezas que necesitan resistir golpes."
+        "tornería",
+        "mangos",
+        "pisos",
+        "piezas que tienen que resistir golpes"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás tenacidad (aguanta impactos sin quebrarse).",
-      "evitala_cuando": "necesitás tablas grandes.",
-      "al_trabajarla": "dura; buen torneado.",
+      "apta_para": [
+        "torneria",
+        "piso",
+        "silla"
+      ],
+      "usala_cuando": "Buscás tenacidad: aguanta impactos sin quebrarse.",
+      "evitala_cuando": "Necesitás tablas grandes.",
+      "al_trabajarla": "Es dura; se tornea muy bien.",
       "datos_incompletos": true
     },
     {
@@ -269,27 +809,72 @@
       "categoria": "dura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 1100,
-        "max": 1200,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 800,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «MUIRACATIARA / GONÇALO ALVES» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,8); multiplicada por 1000 da kg/m³. Ficha grupal de Astronium spp. (incluye A. balansae)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#6B3A2A",
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 16500,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «MUIRACATIARA / GONÇALO ALVES» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Astronium spp. (incluye A. balansae)."
+      },
+      "mor_mpa": {
+        "valor": 96,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «MUIRACATIARA / GONÇALO ALVES» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Astronium spp. (incluye A. balansae)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 7.9,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «MUIRACATIARA / GONÇALO ALVES» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Astronium spp. (incluye A. balansae)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.3,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «MUIRACATIARA / GONÇALO ALVES» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Astronium spp. (incluye A. balansae)."
+      },
+      "exterior": true,
+      "trabajabilidad": "dificil",
+      "encolado": "dificil",
+      "color_base": "#7A3B2A",
+      "color_veta": "#3E1F16",
+      "escala_veta_mm": 2.0,
+      "figura": "jaspeada",
       "usos": [
-        "postes, exterior, estructuras rurales."
+        "postes",
+        "exterior",
+        "estructuras rurales"
       ],
-      "apta_para": [],
-      "usala_cuando": "va en contacto con tierra o agua.",
-      "evitala_cuando": "es un mueble de interior (es pesadísima y difícil).",
-      "al_trabajarla": "muy dura.",
+      "apta_para": [
+        "exterior",
+        "estructura"
+      ],
+      "usala_cuando": "Va en contacto con tierra o agua.",
+      "evitala_cuando": "Es un mueble de interior: es pesadísima y difícil de trabajar.",
+      "al_trabajarla": "Es muy dura: herramientas bien afiladas y pre-agujereado siempre.",
       "datos_incompletos": true
     },
     {
@@ -297,34 +882,84 @@
       "nombre": "Roble",
       "nombres_cientificos": [
         "Quercus robur",
-        "Q. alba",
-        "Q. rubra"
+        "Quercus alba",
+        "Quercus rubra"
       ],
       "categoria": "dura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 650,
-        "max": 750,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 740,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «OAK» (actualizada 30/08/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,74); multiplicada por 1000 da kg/m³. Ficha de roble europeo (Q. robur y Q. petraea)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 4980,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «English Oak» (wood-database.com/english-oak/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valor de Q. robur. Para Q. alba la misma base da 5990 N y para Q. rubra 5430 N."
+      },
+      "moe_mpa": {
+        "valor": 13300,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «OAK» (actualizada 30/08/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha de roble europeo (Q. robur y Q. petraea)."
+      },
+      "mor_mpa": {
+        "valor": 105,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «OAK» (actualizada 30/08/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha de roble europeo (Q. robur y Q. petraea)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 9.7,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «OAK» (actualizada 30/08/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha de roble europeo (Q. robur y Q. petraea)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.5,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «OAK» (actualizada 30/08/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha de roble europeo (Q. robur y Q. petraea)."
+      },
       "exterior": false,
-      "color_base": "#C49A6C",
+      "trabajabilidad": "media",
+      "encolado": "bueno",
+      "color_base": "#B48A5A",
+      "color_veta": "#7E5A34",
+      "escala_veta_mm": 4.0,
+      "figura": "recta",
       "usos": [
-        "muebles finos, mesas, sillas, pisos, barricas (el roble blanco)."
+        "muebles finos",
+        "mesas",
+        "sillas",
+        "pisos",
+        "barricas (roble blanco)"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés el mueble \"clásico\", con veta marcada y buena resistencia.",
-      "evitala_cuando": "el presupuesto es corto. Si va al exterior, solo roble blanco y con terminación.",
-      "al_trabajarla": "se trabaja bien; tiene taninos (mancha con hierro).",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "estante",
+        "placard",
+        "piso"
+      ],
+      "usala_cuando": "Querés el mueble «clásico», con veta marcada y buena resistencia.",
+      "evitala_cuando": "El presupuesto es corto. Si va al exterior, solo roble blanco y con terminación.",
+      "al_trabajarla": "Se trabaja bien. Tiene taninos y se mancha con el hierro: usá tornillería inoxidable o bronceada.",
+      "datos_incompletos": false
     },
     {
       "id": "haya",
@@ -335,28 +970,77 @@
       "categoria": "dura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 700,
-        "max": 730,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 710,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «BEECH» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,71); multiplicada por 1000 da kg/m³."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 6460,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «European Beech» (wood-database.com/european-beech/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 15300,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «BEECH» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "mor_mpa": {
+        "valor": 111,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «BEECH» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 11.6,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «BEECH» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 5.7,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «BEECH» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#D9B48F",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#D9B48C",
+      "color_veta": "#B88E66",
+      "escala_veta_mm": 3.0,
+      "figura": "recta",
       "usos": [
-        "sillas, juguetes, tornería, curvado al vapor, mangos."
+        "sillas",
+        "juguetes",
+        "tornería",
+        "curvado al vapor",
+        "mangos"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés madera clara, uniforme y fácil de curvar.",
-      "evitala_cuando": "va al exterior o a lugares húmedos (se mueve bastante).",
-      "al_trabajarla": "muy buena para tornear y curvar.",
-      "datos_incompletos": true
+      "apta_para": [
+        "silla",
+        "torneria",
+        "mesa",
+        "cajon"
+      ],
+      "usala_cuando": "Querés madera clara, uniforme y fácil de curvar.",
+      "evitala_cuando": "Va al exterior o a lugares húmedos: se mueve bastante con la humedad.",
+      "al_trabajarla": "Muy buena para tornear y para curvar al vapor.",
+      "datos_incompletos": false
     },
     {
       "id": "arce_duro",
@@ -367,28 +1051,76 @@
       "categoria": "dura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 700,
-        "max": 740,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 705,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Hard Maple» (wood-database.com/hard-maple/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 6450,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Hard Maple» (wood-database.com/hard-maple/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 12620,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Hard Maple» (wood-database.com/hard-maple/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa."
+      },
+      "mor_mpa": {
+        "valor": 109.0,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Hard Maple» (wood-database.com/hard-maple/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 9.9,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Hard Maple» (wood-database.com/hard-maple/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.8,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Hard Maple» (wood-database.com/hard-maple/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#E8D6B5",
+      "trabajabilidad": "media",
+      "encolado": "bueno",
+      "color_base": "#EADCC0",
+      "color_veta": "#D2BE98",
+      "escala_veta_mm": 2.5,
+      "figura": "recta",
       "usos": [
-        "tablas de cocina, mesadas de banco, pisos deportivos, instrumentos."
+        "tablas de cocina",
+        "mesadas de banco de trabajo",
+        "pisos deportivos",
+        "instrumentos"
       ],
-      "apta_para": [],
-      "usala_cuando": "necesitás superficie dura, clara y resistente al desgaste.",
-      "evitala_cuando": "querés teñirla parejo (se mancha desparejo).",
-      "al_trabajarla": "dura; quema con la fresa si vas lento.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "piso",
+        "torneria",
+        "cajon"
+      ],
+      "usala_cuando": "Necesitás una superficie dura, clara y resistente al desgaste.",
+      "evitala_cuando": "Querés teñirla parejo: se mancha desparejo.",
+      "al_trabajarla": "Es dura; se quema con la fresa si avanzás lento.",
+      "datos_incompletos": false
     },
     {
       "id": "cedro_misionero",
@@ -399,27 +1131,77 @@
       "categoria": "semidura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 450,
-        "max": 550,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 460,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEDRO» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,46); multiplicada por 1000 da kg/m³. Ficha grupal de Cedrela spp. (incluye C. fissilis y C. odorata)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 9210,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEDRO» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Cedrela spp. (incluye C. fissilis y C. odorata)."
+      },
+      "mor_mpa": {
+        "valor": 62,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEDRO» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Cedrela spp. (incluye C. fissilis y C. odorata)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 6.0,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEDRO» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Cedrela spp. (incluye C. fissilis y C. odorata)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 3.9,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEDRO» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Cedrela spp. (incluye C. fissilis y C. odorata)."
+      },
       "exterior": false,
-      "color_base": "#B8714E",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#B5714A",
+      "color_veta": "#8A4F31",
+      "escala_veta_mm": 4.0,
+      "figura": "recta",
       "usos": [
-        "muebles finos, aberturas, enchapados, instrumentos, cajones."
+        "muebles finos",
+        "aberturas",
+        "enchapados",
+        "instrumentos",
+        "cajones"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una madera linda, aromática, liviana y muy fácil de trabajar.",
-      "evitala_cuando": "la superficie va a recibir golpes o desgaste (se marca), o necesitás mucha rigidez en estantes largos.",
-      "al_trabajarla": "excelente a mano y a máquina; encola muy bien.",
+      "apta_para": [
+        "mesa",
+        "estante",
+        "placard",
+        "cajon",
+        "talla"
+      ],
+      "usala_cuando": "Querés una madera linda, aromática, liviana y muy fácil de trabajar.",
+      "evitala_cuando": "La superficie va a recibir golpes o desgaste (se marca), o necesitás mucha rigidez en estantes largos.",
+      "al_trabajarla": "Excelente a mano y a máquina; encola muy bien.",
       "datos_incompletos": true
     },
     {
@@ -429,30 +1211,78 @@
         "Melia azedarach"
       ],
       "categoria": "semidura",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 500,
-        "max": 600,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 610,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Chinaberry» (wood-database.com/chinaberry/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad). En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 4400,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Chinaberry» (wood-database.com/chinaberry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
+      },
+      "moe_mpa": {
+        "valor": 8970,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Chinaberry» (wood-database.com/chinaberry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa. En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
+      },
+      "mor_mpa": {
+        "valor": 97.2,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Chinaberry» (wood-database.com/chinaberry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 8.5,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Chinaberry» (wood-database.com/chinaberry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
+      },
+      "contraccion_radial_pct": {
+        "valor": 5.0,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Chinaberry» (wood-database.com/chinaberry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
+      },
       "exterior": false,
-      "color_base": "#C08A5A",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#B9784E",
+      "color_veta": "#874F30",
+      "escala_veta_mm": 5.0,
+      "figura": "recta",
       "usos": [
-        "muebles, aberturas, revestimientos; buen reemplazo del cedro."
+        "muebles",
+        "aberturas",
+        "revestimientos"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una semidura linda y más accesible.",
-      "evitala_cuando": "necesitás resistencia alta a la intemperie.",
-      "al_trabajarla": "fácil; buen acabado.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "estante",
+        "placard",
+        "cajon"
+      ],
+      "usala_cuando": "Querés una semidura linda y más accesible: es un buen reemplazo del cedro.",
+      "evitala_cuando": "Necesitás resistencia alta a la intemperie.",
+      "al_trabajarla": "Fácil de trabajar; buen acabado.",
+      "datos_incompletos": false
     },
     {
       "id": "petiribi",
@@ -463,60 +1293,156 @@
       "categoria": "semidura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 600,
-        "max": 700,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 580,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «FREIJO» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,58); multiplicada por 1000 da kg/m³. Ficha grupal de Cordia (freijó: C. goeldiana y C. trichotoma). Para C. trichotoma sola, The Wood Database (wood-database.com/afata/, secundaria) da 630 kg/m³, MOR 126,9 MPa, MOE 13,38 GPa, contracción T 7,3 % y R 4,5 %."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 5020,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Afata» (wood-database.com/afata/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valor de C. trichotoma."
+      },
+      "moe_mpa": {
+        "valor": 17270,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «FREIJO» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Cordia (freijó: C. goeldiana y C. trichotoma). Para C. trichotoma sola, The Wood Database (wood-database.com/afata/, secundaria) da 630 kg/m³, MOR 126,9 MPa, MOE 13,38 GPa, contracción T 7,3 % y R 4,5 %."
+      },
+      "mor_mpa": {
+        "valor": 86,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «FREIJO» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Cordia (freijó: C. goeldiana y C. trichotoma). Para C. trichotoma sola, The Wood Database (wood-database.com/afata/, secundaria) da 630 kg/m³, MOR 126,9 MPa, MOE 13,38 GPa, contracción T 7,3 % y R 4,5 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 6.3,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «FREIJO» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Cordia (freijó: C. goeldiana y C. trichotoma). Para C. trichotoma sola, The Wood Database (wood-database.com/afata/, secundaria) da 630 kg/m³, MOR 126,9 MPa, MOE 13,38 GPa, contracción T 7,3 % y R 4,5 %."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.3,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «FREIJO» (actualizada 16/05/2025)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Cordia (freijó: C. goeldiana y C. trichotoma). Para C. trichotoma sola, The Wood Database (wood-database.com/afata/, secundaria) da 630 kg/m³, MOR 126,9 MPa, MOE 13,38 GPa, contracción T 7,3 % y R 4,5 %."
+      },
       "exterior": false,
-      "color_base": "#A88458",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#A97E50",
+      "color_veta": "#755431",
+      "escala_veta_mm": 4.0,
+      "figura": "recta",
       "usos": [
-        "muebles finos, aberturas, enchapados, pisos."
+        "muebles finos",
+        "aberturas",
+        "enchapados",
+        "pisos"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás muy buena estabilidad y una veta linda.",
-      "evitala_cuando": "es exterior sin protección.",
-      "al_trabajarla": "muy buena; buen pulido.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "estante",
+        "placard",
+        "piso"
+      ],
+      "usala_cuando": "Buscás muy buena estabilidad y una veta linda.",
+      "evitala_cuando": "Va al exterior sin protección.",
+      "al_trabajarla": "Se trabaja muy bien y toma buen pulido.",
+      "datos_incompletos": false
     },
     {
       "id": "cerejeira",
-      "nombre": "Cerejeira / roble del país",
+      "nombre": "Cerejeira (roble del país)",
       "nombres_cientificos": [
         "Amburana cearensis"
       ],
       "categoria": "semidura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 550,
-        "max": 650,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 590,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEREJEIRA» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,59); multiplicada por 1000 da kg/m³."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 3510,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Cerejeira» (wood-database.com/cerejeira/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 10980,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEREJEIRA» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "mor_mpa": {
+        "valor": 73,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEREJEIRA» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 4.5,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEREJEIRA» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 2.4,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «CEREJEIRA» (actualizada 04/06/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#C9955E",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#C29A62",
+      "color_veta": "#94703F",
+      "escala_veta_mm": 4.0,
+      "figura": "recta",
       "usos": [
-        "muebles, aberturas, revestimientos."
+        "muebles",
+        "aberturas",
+        "revestimientos"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés un tono cálido y una madera estable.",
-      "evitala_cuando": "necesitás alta resistencia al desgaste.",
-      "al_trabajarla": "fácil; aroma característico.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "estante",
+        "placard",
+        "cajon"
+      ],
+      "usala_cuando": "Querés un tono cálido y una madera estable.",
+      "evitala_cuando": "Necesitás alta resistencia al desgaste.",
+      "al_trabajarla": "Fácil de trabajar; tiene un aroma característico.",
+      "datos_incompletos": false
     },
     {
       "id": "eucalipto_grandis",
@@ -525,30 +1451,79 @@
         "Eucalyptus grandis"
       ],
       "categoria": "semidura",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 450,
-        "max": 600,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 600,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «RED GRANDIS» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,6); multiplicada por 1000 da kg/m³."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 5600,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Rose Gum» (wood-database.com/rose-gum/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 15200,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «RED GRANDIS» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "mor_mpa": {
+        "valor": 103,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «RED GRANDIS» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 10.0,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «RED GRANDIS» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 5.8,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «RED GRANDIS» (actualizada 30/10/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#C68B6A",
+      "trabajabilidad": "media",
+      "encolado": "bueno",
+      "color_base": "#C08A6A",
+      "color_veta": "#94634A",
+      "escala_veta_mm": 5.0,
+      "figura": "recta",
       "usos": [
-        "muebles, estructuras, tableros alistonados, carpintería general."
+        "muebles",
+        "estructuras",
+        "tableros alistonados",
+        "carpintería general"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una opción económica y de plantación (sustentable).",
-      "evitala_cuando": "necesitás estabilidad perfecta sin secado bien hecho (si está mal secado, se raja y se tuerce).",
-      "al_trabajarla": "pedila bien seca; puede tener tensiones internas.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "estante",
+        "estructura",
+        "pintado"
+      ],
+      "usala_cuando": "Querés una opción económica y de plantación (sustentable).",
+      "evitala_cuando": "Necesitás estabilidad perfecta y no está bien secada: si está mal secada, se raja y se tuerce.",
+      "al_trabajarla": "Pedila bien seca; puede tener tensiones internas que la hacen moverse al cortarla.",
+      "datos_incompletos": false
     },
     {
       "id": "rauli",
@@ -559,27 +1534,76 @@
       "categoria": "semidura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 500,
-        "max": 580,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 539,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 13",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad aparente con 12 % de humedad (INFOR, Chile). Madera chilena de N. alpina."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 9787,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de N. alpina."
+      },
+      "mor_mpa": {
+        "valor": 76.9,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de N. alpina."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
       "exterior": false,
-      "color_base": "#C27C62",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#C48A6E",
+      "color_veta": "#97634C",
+      "escala_veta_mm": 4.0,
+      "figura": "recta",
       "usos": [
-        "muebles, aberturas, pisos, revestimientos."
+        "muebles",
+        "aberturas",
+        "pisos",
+        "revestimientos"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés una madera patagónica de tono rosado y fácil de trabajar.",
-      "evitala_cuando": "va a la intemperie sin protección.",
-      "al_trabajarla": "fácil; buen acabado.",
+      "apta_para": [
+        "mesa",
+        "silla",
+        "estante",
+        "placard",
+        "piso"
+      ],
+      "usala_cuando": "Querés una madera patagónica de tono rosado y fácil de trabajar.",
+      "evitala_cuando": "Va a la intemperie sin protección.",
+      "al_trabajarla": "Fácil de trabajar; buen acabado.",
       "datos_incompletos": true
     },
     {
@@ -591,27 +1615,76 @@
       "categoria": "semidura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 550,
-        "max": 620,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 584,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 13",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad aparente con 12 % de humedad (INFOR, Chile). Madera chilena de Aisén y Magallanes."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 9973,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de Aisén y Magallanes."
+      },
+      "mor_mpa": {
+        "valor": 86.6,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de Aisén y Magallanes."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
       "exterior": false,
-      "color_base": "#C99577",
+      "trabajabilidad": "media",
+      "encolado": "bueno",
+      "color_base": "#C9946E",
+      "color_veta": "#9C6B4C",
+      "escala_veta_mm": 3.5,
+      "figura": "recta",
       "usos": [
-        "muebles, aberturas, pisos, revestimientos."
+        "muebles",
+        "aberturas",
+        "pisos",
+        "revestimientos"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás una semidura patagónica muy usada en mueblería.",
-      "evitala_cuando": "es exterior.",
-      "al_trabajarla": "buena; estable si está bien seca.",
+      "apta_para": [
+        "mesa",
+        "silla",
+        "estante",
+        "placard",
+        "piso"
+      ],
+      "usala_cuando": "Buscás una semidura patagónica muy usada en mueblería.",
+      "evitala_cuando": "Va al exterior.",
+      "al_trabajarla": "Se trabaja bien; es estable si está bien seca.",
       "datos_incompletos": true
     },
     {
@@ -623,27 +1696,73 @@
       "categoria": "semidura",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 600,
-        "max": 700,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 663,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 13",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad aparente con 12 % de humedad (INFOR, Chile). Madera chilena de N. dombeyi."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 13043,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de N. dombeyi."
+      },
+      "mor_mpa": {
+        "valor": 90.6,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de N. dombeyi."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
       "exterior": false,
-      "color_base": "#B9785C",
+      "trabajabilidad": "media",
+      "encolado": "regular",
+      "color_base": "#B98A68",
+      "color_veta": "#8A6248",
+      "escala_veta_mm": 3.5,
+      "figura": "recta",
       "usos": [
-        "estructuras, pisos, muebles robustos."
+        "estructuras",
+        "pisos",
+        "muebles robustos"
       ],
-      "apta_para": [],
-      "usala_cuando": "necesitás más resistencia que la lenga.",
-      "evitala_cuando": "necesitás estabilidad dimensional fina (se mueve).",
-      "al_trabajarla": "media.",
+      "apta_para": [
+        "estructura",
+        "piso",
+        "mesa"
+      ],
+      "usala_cuando": "Necesitás más resistencia que la lenga.",
+      "evitala_cuando": "Necesitás estabilidad dimensional fina: se mueve con la humedad.",
+      "al_trabajarla": "Dificultad media; secala bien antes de usarla.",
       "datos_incompletos": true
     },
     {
@@ -651,33 +1770,82 @@
       "nombre": "Nogal",
       "nombres_cientificos": [
         "Juglans regia",
-        "J. nigra"
+        "Juglans nigra"
       ],
       "categoria": "semidura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 600,
-        "max": 650,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 660,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «WALNUT» (actualizada 20/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,66); multiplicada por 1000 da kg/m³. Ficha de nogal europeo (J. regia)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 5410,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «English Walnut» (wood-database.com/english-walnut/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valor de J. regia. Para J. nigra la misma base da 4490 N."
+      },
+      "moe_mpa": {
+        "valor": 11800,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «WALNUT» (actualizada 20/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha de nogal europeo (J. regia)."
+      },
+      "mor_mpa": {
+        "valor": 117,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «WALNUT» (actualizada 20/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha de nogal europeo (J. regia)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 7.5,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «WALNUT» (actualizada 20/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha de nogal europeo (J. regia)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 5.5,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «WALNUT» (actualizada 20/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha de nogal europeo (J. regia)."
+      },
       "exterior": false,
-      "color_base": "#6B4A32",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#6E4E36",
+      "color_veta": "#3F2B1C",
+      "escala_veta_mm": 4.0,
+      "figura": "ondulada",
       "usos": [
-        "muebles finos, culatas, tornería, piezas de lujo."
+        "muebles finos",
+        "culatas",
+        "tornería",
+        "piezas de lujo"
       ],
-      "apta_para": [],
-      "usala_cuando": "el mueble es \"de lucimiento\".",
-      "evitala_cuando": "el presupuesto es limitado.",
-      "al_trabajarla": "excelente.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "torneria",
+        "talla",
+        "cajon"
+      ],
+      "usala_cuando": "El mueble es «de lucimiento».",
+      "evitala_cuando": "El presupuesto es limitado.",
+      "al_trabajarla": "Excelente a mano y a máquina.",
+      "datos_incompletos": false
     },
     {
       "id": "cerezo",
@@ -688,61 +1856,155 @@
       "categoria": "semidura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 550,
-        "max": 600,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 560,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Black Cherry» (wood-database.com/black-cherry/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 4230,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Black Cherry» (wood-database.com/black-cherry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 10300,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Black Cherry» (wood-database.com/black-cherry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa."
+      },
+      "mor_mpa": {
+        "valor": 84.8,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Black Cherry» (wood-database.com/black-cherry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 7.1,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Black Cherry» (wood-database.com/black-cherry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 3.7,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Black Cherry» (wood-database.com/black-cherry/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#B5704A",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#B5745A",
+      "color_veta": "#86503A",
+      "escala_veta_mm": 3.0,
+      "figura": "recta",
       "usos": [
-        "muebles finos, gabinetes."
+        "muebles finos",
+        "gabinetes"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás un tono que oscurece lindo con el tiempo.",
-      "evitala_cuando": "necesitás color parejo desde el primer día.",
-      "al_trabajarla": "fácil; quema con la fresa.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "silla",
+        "placard",
+        "cajon",
+        "torneria"
+      ],
+      "usala_cuando": "Buscás un tono que oscurece lindo con el tiempo.",
+      "evitala_cuando": "Necesitás color parejo desde el primer día.",
+      "al_trabajarla": "Fácil de trabajar; se quema con la fresa si avanzás lento.",
+      "datos_incompletos": false
     },
     {
       "id": "fresno",
       "nombre": "Fresno",
       "nombres_cientificos": [
         "Fraxinus excelsior",
-        "F. americana"
+        "Fraxinus americana"
       ],
       "categoria": "semidura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 650,
-        "max": 700,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 680,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «ASH» (actualizada 30/03/2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,68); multiplicada por 1000 da kg/m³. Ficha de fresno europeo (F. excelsior)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 6580,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «European Ash» (wood-database.com/european-ash/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valor de F. excelsior. Para F. americana la misma base da 5870 N."
+      },
+      "moe_mpa": {
+        "valor": 12900,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «ASH» (actualizada 30/03/2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha de fresno europeo (F. excelsior)."
+      },
+      "mor_mpa": {
+        "valor": 113,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «ASH» (actualizada 30/03/2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha de fresno europeo (F. excelsior)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 9.6,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «ASH» (actualizada 30/03/2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha de fresno europeo (F. excelsior)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 5.7,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «ASH» (actualizada 30/03/2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha de fresno europeo (F. excelsior)."
+      },
       "exterior": false,
-      "color_base": "#DCC7A0",
+      "trabajabilidad": "media",
+      "encolado": "bueno",
+      "color_base": "#D8C29C",
+      "color_veta": "#A88E66",
+      "escala_veta_mm": 4.5,
+      "figura": "recta",
       "usos": [
-        "mangos, bates, sillas, curvado al vapor."
+        "mangos",
+        "bates",
+        "sillas",
+        "curvado al vapor"
       ],
-      "apta_para": [],
-      "usala_cuando": "necesitás tenacidad y flexibilidad.",
-      "evitala_cuando": "es exterior.",
-      "al_trabajarla": "buena; se curva muy bien.",
-      "datos_incompletos": true
+      "apta_para": [
+        "silla",
+        "torneria",
+        "mesa"
+      ],
+      "usala_cuando": "Necesitás tenacidad y flexibilidad.",
+      "evitala_cuando": "Va al exterior.",
+      "al_trabajarla": "Se trabaja bien y se curva muy bien al vapor.",
+      "datos_incompletos": false
     },
     {
       "id": "teca",
@@ -753,61 +2015,159 @@
       "categoria": "semidura",
       "origen": "importada",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 630,
-        "max": 700,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 670,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «TEAK» (actualizada 21/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,67); multiplicada por 1000 da kg/m³."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#A97C4E",
+      "janka_n": {
+        "valor": 4740,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Teak» (wood-database.com/teak/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 13740,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «TEAK» (actualizada 21/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "mor_mpa": {
+        "valor": 98,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «TEAK» (actualizada 21/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 4.7,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «TEAK» (actualizada 21/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 2.6,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «TEAK» (actualizada 21/05/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "exterior": true,
+      "trabajabilidad": "media",
+      "encolado": "dificil",
+      "color_base": "#A87A46",
+      "color_veta": "#73522C",
+      "escala_veta_mm": 4.0,
+      "figura": "recta",
       "usos": [
-        "muebles de exterior, náutica, baños."
+        "muebles de exterior",
+        "náutica",
+        "baños"
       ],
-      "apta_para": [],
-      "usala_cuando": "va a la intemperie o a la humedad y querés que dure.",
-      "evitala_cuando": "necesitás encolar mucho sin preparar la superficie (es aceitosa).",
-      "al_trabajarla": "desafila (tiene sílice); limpiá con solvente antes de encolar.",
-      "datos_incompletos": true
+      "apta_para": [
+        "exterior",
+        "mesa",
+        "silla",
+        "piso"
+      ],
+      "usala_cuando": "Va a la intemperie o a la humedad y querés que dure.",
+      "evitala_cuando": "Necesitás encolar mucho sin preparar la superficie (es aceitosa).",
+      "al_trabajarla": "Desafila porque tiene sílice. Limpiá con solvente antes de encolar.",
+      "datos_incompletos": false
     },
     {
-      "id": "pino_elliottii",
+      "id": "pino_elliottii_taeda",
       "nombre": "Pino elliottii / taeda",
       "nombres_cientificos": [
         "Pinus elliottii",
-        "P. taeda"
+        "Pinus taeda"
       ],
       "categoria": "blanda",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 450,
-        "max": 550,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 570,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad). Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 3070,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
+      },
+      "moe_mpa": {
+        "valor": 12300,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa. Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
+      },
+      "mor_mpa": {
+        "valor": 88.3,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 7.4,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.8,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
+      },
       "exterior": false,
-      "color_base": "#E2C38E",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#E2C48E",
+      "color_veta": "#C29458",
+      "escala_veta_mm": 8.0,
+      "figura": "recta",
       "usos": [
-        "muebles económicos, estructuras, estanterías, bastidores, encofrados, práctica de taller."
+        "muebles económicos",
+        "estructuras",
+        "estanterías",
+        "bastidores",
+        "encofrados",
+        "práctica de taller"
       ],
-      "apta_para": [],
-      "usala_cuando": "el presupuesto es bajo, es para aprender o va a ir pintado.",
-      "evitala_cuando": "la superficie va a recibir golpes (mesa de trabajo, piso), o es exterior sin tratamiento (para exterior: pino impregnado CCA, no apto para contacto con alimentos).",
-      "al_trabajarla": "resina y nudos; los nudos pueden saltar. Usá tarugos o tornillos más largos para compensar la retención.",
-      "datos_incompletos": true
+      "apta_para": [
+        "estante",
+        "estructura",
+        "fondo",
+        "pintado",
+        "cajon"
+      ],
+      "usala_cuando": "El presupuesto es bajo, es para aprender o va a ir pintado.",
+      "evitala_cuando": "La superficie va a recibir golpes (mesa de trabajo, piso), o va al exterior sin tratamiento. Para exterior usá pino impregnado CCA, que no es apto para contacto con alimentos.",
+      "al_trabajarla": "Tiene resina y nudos, y los nudos pueden saltar. Retiene poco los tornillos: usá tarugos o tornillos más largos.",
+      "datos_incompletos": false
     },
     {
       "id": "pino_parana",
@@ -816,33 +2176,82 @@
         "Araucaria angustifolia"
       ],
       "categoria": "blanda",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 500,
-        "max": 550,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 540,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PARANA PINE» (actualizada 30/07/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,54); multiplicada por 1000 da kg/m³."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 3610,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Parana Pine» (wood-database.com/parana-pine/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado."
+      },
+      "moe_mpa": {
+        "valor": 12980,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PARANA PINE» (actualizada 30/07/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "mor_mpa": {
+        "valor": 89,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PARANA PINE» (actualizada 30/07/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 7.4,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PARANA PINE» (actualizada 30/07/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
+      "contraccion_radial_pct": {
+        "valor": 3.8,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «PARANA PINE» (actualizada 30/07/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra."
+      },
       "exterior": false,
-      "color_base": "#E6CFA2",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#D6B48A",
+      "color_veta": "#A9805A",
+      "escala_veta_mm": 5.0,
+      "figura": "recta",
       "usos": [
-        "muebles, aberturas, machimbre, estructuras livianas."
+        "muebles",
+        "aberturas",
+        "machimbre",
+        "estructuras livianas"
       ],
-      "apta_para": [],
-      "usala_cuando": "querés un pino de mejor calidad, más parejo y con menos resina.",
-      "evitala_cuando": "es exterior.",
-      "al_trabajarla": "muy fácil y buen acabado.",
-      "datos_incompletos": true
+      "apta_para": [
+        "mesa",
+        "estante",
+        "placard",
+        "cajon",
+        "pintado"
+      ],
+      "usala_cuando": "Querés un pino de mejor calidad, más parejo y con menos resina.",
+      "evitala_cuando": "Va al exterior.",
+      "al_trabajarla": "Muy fácil de trabajar y con buen acabado.",
+      "datos_incompletos": false
     },
     {
-      "id": "cipres_de_la_cordillera",
+      "id": "cipres_cordillera",
       "nombre": "Ciprés de la cordillera",
       "nombres_cientificos": [
         "Austrocedrus chilensis"
@@ -850,92 +2259,234 @@
       "categoria": "blanda",
       "origen": "nativa",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 450,
-        "max": 500,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 546,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 13",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad aparente con 12 % de humedad (INFOR, Chile). Madera chilena de A. chilensis."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
-      "exterior": false,
-      "color_base": "#D9B98A",
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": 8532,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de A. chilensis."
+      },
+      "mor_mpa": {
+        "valor": 63.7,
+        "min": null,
+        "max": null,
+        "fuente": "Pérez Galaz 1987, Cienc. Investig. For. 1(1):89-103, tabla 6 (estado seco)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, estado seco (12 %); ensayos del INFOR, Chile. Madera chilena de A. chilensis."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "exterior": true,
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#D2AE7A",
+      "color_veta": "#A47E4E",
+      "escala_veta_mm": 3.0,
+      "figura": "recta",
       "usos": [
-        "revestimientos, aberturas, muebles rústicos, exterior moderado."
+        "revestimientos",
+        "aberturas",
+        "muebles rústicos",
+        "exterior moderado"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás aroma y una durabilidad natural aceptable.",
-      "evitala_cuando": "necesitás resistencia estructural alta.",
-      "al_trabajarla": "fácil.",
+      "apta_para": [
+        "exterior",
+        "estante",
+        "mesa"
+      ],
+      "usala_cuando": "Buscás aroma y una durabilidad natural aceptable.",
+      "evitala_cuando": "Necesitás resistencia estructural alta.",
+      "al_trabajarla": "Fácil de trabajar.",
       "datos_incompletos": true
     },
     {
       "id": "alamo",
       "nombre": "Álamo",
       "nombres_cientificos": [
-        "Populus"
+        "Populus spp."
       ],
       "categoria": "blanda",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 400,
-        "max": 450,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "valor": 450,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «POPLAR» (actualizada 11/09/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Densidad al 12 % de humedad: la ficha da la «specific gravity» al 12 % (0,45); multiplicada por 1000 da kg/m³. Ficha grupal de Populus."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 1910,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Eastern Cottonwood» (wood-database.com/eastern-cottonwood/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valor de P. deltoides."
+      },
+      "moe_mpa": {
+        "valor": 9800,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «POPLAR» (actualizada 11/09/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Populus."
+      },
+      "mor_mpa": {
+        "valor": 62,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «POPLAR» (actualizada 11/09/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Flexión estática, madera seca al 12 %. Ficha grupal de Populus."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 8.3,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «POPLAR» (actualizada 11/09/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Populus."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.8,
+        "min": null,
+        "max": null,
+        "fuente": "CIRAD, Tropix 7, ficha «POPLAR» (actualizada 11/09/2024)",
+        "tipo_fuente": "primaria",
+        "nota": "Contracción total, de verde a anhidra. Ficha grupal de Populus."
+      },
       "exterior": false,
-      "color_base": "#E9DEC4",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#E6DBC2",
+      "color_veta": "#CBBE9F",
+      "escala_veta_mm": 5.0,
+      "figura": "recta",
       "usos": [
-        "cajones (laterales y fondos), cajonería, embalajes, interiores de muebles, terciados."
+        "cajones (laterales y fondos)",
+        "cajonería",
+        "embalajes",
+        "interiores de muebles",
+        "terciados"
       ],
-      "apta_para": [],
-      "usala_cuando": "la pieza no se ve o va pintada y querés que pese poco.",
-      "evitala_cuando": "la pieza es estructural o visible y de calidad.",
-      "al_trabajarla": "fácil, pero tiende a quedar \"peludo\" al cepillar.",
-      "datos_incompletos": true
+      "apta_para": [
+        "cajon",
+        "fondo",
+        "pintado"
+      ],
+      "usala_cuando": "La pieza no se ve o va pintada y querés que pese poco.",
+      "evitala_cuando": "La pieza es estructural, o es visible y tiene que verse de calidad.",
+      "al_trabajarla": "Fácil, pero tiende a quedar «peluda» al cepillar: usá cuchillas bien afiladas y lijá con grano fino.",
+      "datos_incompletos": false
     },
     {
       "id": "sauce",
       "nombre": "Sauce",
       "nombres_cientificos": [
-        "Salix"
+        "Salix spp."
       ],
       "categoria": "blanda",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 380,
-        "max": 450,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 400,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «White Willow» (wood-database.com/white-willow/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad). Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 2530,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «White Willow» (wood-database.com/white-willow/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
+      },
+      "moe_mpa": {
+        "valor": 7760,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «White Willow» (wood-database.com/white-willow/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa. Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
+      },
+      "mor_mpa": {
+        "valor": 56.2,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «White Willow» (wood-database.com/white-willow/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 7.2,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «White Willow» (wood-database.com/white-willow/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
+      },
+      "contraccion_radial_pct": {
+        "valor": 4.2,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «White Willow» (wood-database.com/white-willow/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
+      },
       "exterior": false,
-      "color_base": "#E3D2B4",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#DCC7A6",
+      "color_veta": "#B9A27E",
+      "escala_veta_mm": 5.0,
+      "figura": "recta",
       "usos": [
-        "cajonería, embalajes, juguetes, piezas livianas."
+        "cajonería",
+        "embalajes",
+        "juguetes",
+        "piezas livianas"
       ],
-      "apta_para": [],
-      "usala_cuando": "el peso importa más que la resistencia.",
-      "evitala_cuando": "es estructural o exterior.",
-      "al_trabajarla": "fácil.",
-      "datos_incompletos": true
+      "apta_para": [
+        "cajon",
+        "fondo",
+        "talla"
+      ],
+      "usala_cuando": "El peso importa más que la resistencia.",
+      "evitala_cuando": "La pieza es estructural o va al exterior.",
+      "al_trabajarla": "Fácil de trabajar.",
+      "datos_incompletos": false
     },
     {
       "id": "timbo",
@@ -949,57 +2500,152 @@
         "valor": null,
         "min": 350,
         "max": 450,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
-        "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "fuente": "docs/MADERAS.md",
+        "tipo_fuente": null,
+        "nota": "Rango orientativo del catálogo; no se encontró un valor medido con fuente."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "moe_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "mor_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
+      "contraccion_radial_pct": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un dato confiable con fuente."
+      },
       "exterior": false,
-      "color_base": "#C9A27A",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#A57A55",
+      "color_veta": "#7A5638",
+      "escala_veta_mm": 5.0,
+      "figura": "recta",
       "usos": [
-        "canoas, cajonería, tallas, interiores de muebles."
+        "canoas",
+        "cajonería",
+        "tallas",
+        "interiores de muebles"
       ],
-      "apta_para": [],
-      "usala_cuando": "buscás una madera liviana para tallar.",
-      "evitala_cuando": "es estructural. Además, el polvo es irritante.",
-      "al_trabajarla": "fácil; usá barbijo.",
+      "apta_para": [
+        "talla",
+        "cajon",
+        "fondo"
+      ],
+      "usala_cuando": "Buscás una madera liviana para tallar.",
+      "evitala_cuando": "La pieza es estructural. Además, el polvo es irritante.",
+      "al_trabajarla": "Fácil de trabajar; usá barbijo por el polvo.",
       "datos_incompletos": true
     },
     {
       "id": "kiri",
-      "nombre": "Kiri / paulownia",
+      "nombre": "Kiri (paulownia)",
       "nombres_cientificos": [
-        "Paulownia"
+        "Paulownia spp."
       ],
       "categoria": "blanda",
-      "origen": "nativa",
+      "origen": "plantacion",
       "densidad_kg_m3": {
-        "valor": null,
-        "min": 250,
-        "max": 300,
-        "fuente": "docs/MADERAS.md (provisorio, a verificar)",
+        "valor": 280,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
         "tipo_fuente": "secundaria",
-        "nota": "seca al aire, ~12 % de humedad"
+        "nota": "Peso seco promedio de The Wood Database (12 % de humedad). Valores de P. tomentosa."
       },
-      "janka_n": {},
-      "moe_mpa": {},
-      "mor_mpa": {},
-      "contraccion_tangencial_pct": {},
-      "contraccion_radial_pct": {},
+      "janka_n": {
+        "valor": 1330,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Dureza Janka de lado. Valores de P. tomentosa."
+      },
+      "moe_mpa": {
+        "valor": 4380,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. La página lo da en GPa. Valores de P. tomentosa."
+      },
+      "mor_mpa": {
+        "valor": 37.8,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Flexión estática, madera seca al 12 %. Valores de P. tomentosa."
+      },
+      "contraccion_tangencial_pct": {
+        "valor": 3.9,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de P. tomentosa."
+      },
+      "contraccion_radial_pct": {
+        "valor": 2.4,
+        "min": null,
+        "max": null,
+        "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
+        "tipo_fuente": "secundaria",
+        "nota": "Contracción total, de verde a anhidra. Valores de P. tomentosa."
+      },
       "exterior": false,
-      "color_base": "#EADBC0",
+      "trabajabilidad": "facil",
+      "encolado": "bueno",
+      "color_base": "#E0CDAE",
+      "color_veta": "#BFA886",
+      "escala_veta_mm": 8.0,
+      "figura": "recta",
       "usos": [
-        "muebles livianos, cajones, tablas de surf, instrumentos, maquetas."
+        "muebles livianos",
+        "cajones",
+        "tablas de surf",
+        "instrumentos",
+        "maquetas"
       ],
-      "apta_para": [],
-      "usala_cuando": "el peso es lo más importante.",
-      "evitala_cuando": "la pieza lleva carga, recibe golpes o tiene que sostener tornillos firmes.",
-      "al_trabajarla": "muy fácil; usá tarugos o insertos en lugar de tornillos directos.",
-      "datos_incompletos": true
+      "apta_para": [
+        "cajon",
+        "fondo",
+        "talla"
+      ],
+      "usala_cuando": "El peso es lo más importante.",
+      "evitala_cuando": "La pieza lleva carga, recibe golpes o tiene que sostener tornillos firmes.",
+      "al_trabajarla": "Muy fácil de trabajar. Usá tarugos o insertos roscados en lugar de tornillos directos.",
+      "datos_incompletos": false
     }
   ]
 }

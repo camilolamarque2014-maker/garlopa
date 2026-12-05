@@ -57,6 +57,26 @@ Alcanza con rearmar los buffers cuando cambia el modelo. Falta medir en una Inte
 
 **Para desarrollo:** `GARLOPA_DEMO=1` carga una mesa de 5 piezas y `GARLOPA_DEMO=500`, una grilla de 500 placas.
 
+## 2026-12-04 · Datos de maderas y tableros: fuentes y esquema
+**Qué:** `data/maderas.json` (31 especies) y `data/tableros.json` (8 tableros), con la bibliografía completa en `docs/FUENTES_MADERAS.md`. Cada número es un «dato» `{valor, min, max, fuente, tipo_fuente, nota}`; si `valor` no es `null`, tiene fuente y tipo. El esquema es el contrato que acordaron las sesiones de la Fase 1 (`version_esquema: 1`).
+
+**Regla de fuentes (decidida por Camilo):** primero primarias; si no hay, una secundaria seria marcada como `secundaria`; si no hay nada confiable, `null` y `datos_incompletos: true`. No se estimó ningún valor.
+
+**Fuentes que se usaron y por qué:**
+- **CIRAD Tropix** (primaria) para densidad, MOR, MOE y contracciones de 14 especies. Varias fichas son de género (por ejemplo *Cedrela* spp., *Astronium* spp.); la `nota` lo aclara.
+- **Pérez Galaz 1987, INFOR Chile** (primaria) para densidad, MOR y MOE de raulí, lenga, coihue y ciprés de la cordillera.
+- **The Wood Database** (secundaria) para la dureza Janka (Tropix no la da) y para las especies sin primaria accesible.
+- **Fichas de fabricantes** (Arauco, Sonae Arauco, LP, Betanzos) para los tableros. Varios valores son mínimos de norma; la `nota` lo dice y `min` repite el valor.
+- El Wood Handbook y Chudnoff (USDA) habrían sido la primaria natural para muchas especies, pero sus servidores rechazaron la descarga automática (HTTP 403). Está anotado, con lo que falta, en la sección «Lo que no se pudo usar» de `docs/FUENTES_MADERAS.md`.
+
+**Resultado:** 82 datos primarios, 65 secundarios y 39 `null` en maderas; 19 primarios y 5 `null` en tableros. Quedan incompletas: incienso, anchico colorado, guatambú blanco, guayubira, urunday, cedro misionero, raulí, lenga, coihue, ciprés de la cordillera y timbó. En tableros: fenólico, multilaminado (sin MOE ni MOR) y hardboard (sin MOE).
+
+**Campos visuales:** `color_base`, `color_veta` y `escala_veta_mm` son aproximaciones para el shader, elegidas a partir de la descripción del aspecto de cada madera. No son datos medidos y no llevan fuente.
+
+**Ojo al usarlos:**
+- La densidad de melamina y enchapado es la del tablero base (aglomerado P2 o MDF), y lo dice la nota.
+- El pino de plantación argentino suele ser más liviano y menos rígido que los valores de EE. UU. del JSON (la nota cita la ficha de la DPF).
+
 ## 2026-12-05 · Motor de CSG: Manifold (crate `manifold3d` 0.4.2)
 **Qué:** los ensambles se calculan con [Manifold](https://github.com/elalish/manifold) (C++, v3.5.5) a través del crate `manifold3d` **0.4.2**, sin la feature `parallel`. Está en `geometria::csg`, junto con `geometria::Malla`, que mide el volumen y revisa si la malla está cerrada.
 

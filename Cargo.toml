@@ -17,7 +17,8 @@ simulacion = { path = "crates/simulacion" }
 exportar = { path = "crates/exportar" }
 render = { path = "crates/render" }
 
-eframe = "=0.38.0"
+# "persistence": recuerda tamaño de ventana y preferencias (tema) entre sesiones.
+eframe = { version = "=0.38.0", features = ["persistence"] }
 egui = "=0.38.0"
 egui_dock = "=0.23.0"
 wgpu = "=30.0.2"

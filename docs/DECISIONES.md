@@ -4,6 +4,15 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-04 · Tema oscuro elegante por defecto
+**Qué:** la app arranca en el tema **Oscuro** (grafito neutro con un único acento miel). El **Claro tipo SketchUp** queda como opción en Ver → Tema. La elección se guarda entre sesiones con la persistencia de eframe (feature `persistence`, que también recuerda el tamaño de la ventana). Cambia la especificación (2.2), que ponía el claro por defecto y dejaba los oscuros para la Fase 6.
+**Por qué:** lo pidió Camilo: quiere una interfaz elegante y oscura, pero que se pueda elegir. Se hizo en la Fase 0, antes del visor 3D, porque el visor también toma sus colores de la paleta.
+**Cómo se controla:** tests de contraste WCAG en `tema.rs` (texto principal ≥ 7:1, texto tenue ≥ 4,5:1 en todos los temas).
+
+## 2026-12-04 · Captura de pantalla para desarrollo
+**Qué:** con `GARLOPA_CAPTURA=/ruta/archivo.ppm`, la app guarda una imagen de su ventana a los pocos cuadros y se cierra. `GARLOPA_TEMA=oscuro|claro_sketchup` fuerza un tema sin tocar la preferencia guardada.
+**Por qué:** en Wayland no hay una herramienta de captura que se pueda usar desde la terminal, y hace falta poder revisar la interfaz de forma automática. Usa la captura propia de egui (`request_screenshot`) y escribe PPM para no sumar dependencias.
+
 ## 2026-12-04 · Versiones fijadas de las dependencias principales
 **Qué:** en `[workspace.dependencies]` del `Cargo.toml` raíz, con `=` (versión exacta):
 

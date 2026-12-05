@@ -1,0 +1,70 @@
+//! Captura de pantalla para desarrollo.
+//!
+//! Si la variable de entorno `GARLOPA_CAPTURA` tiene una ruta, la app espera unos cuadros,
+//! guarda una imagen de la ventana en esa ruta (formato PPM, sin dependencias extra) y se
+//! cierra. Sirve para revisar la interfaz de forma automática sin tocar la pantalla.
+//!
+//! ```text
+//! GARLOPA_CAPTURA=/tmp/garlopa.ppm cargo run -p garlopa
+//! ```
+
+use std::io::Write as _;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Cuadros que se esperan antes de capturar, para que la interfaz termine de acomodarse.
+const CUADROS_DE_ESPERA: u32 = 10;
+
+pub struct Captura {
+    ruta: PathBuf,
+    cuadros: u32,
+    pedida: bool,
+    terminada: Arc<AtomicBool>,
+}
+
+impl Captura {
+    pub fn desde_entorno() -> Option<Self> {
+        let ruta = std::env::var_os("GARLOPA_CAPTURA")?;
+        Some(Self {
+            ruta: PathBuf::from(ruta),
+            cuadros: 0,
+            pedida: false,
+            terminada: Arc::new(AtomicBool::new(false)),
+        })
+    }
+
+    /// Se llama una vez por cuadro.
+    pub fn cuadro(&mut self, ctx: &egui::Context) {
+        if self.terminada.load(Ordering::Acquire) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            return;
+        }
+        self.cuadros += 1;
+        if !self.pedida && self.cuadros >= CUADROS_DE_ESPERA {
+            self.pedida = true;
+            let ruta = self.ruta.clone();
+            let terminada = Arc::clone(&self.terminada);
+            let ctx_hilo = ctx.clone();
+            ctx.request_screenshot(move |imagen| {
+                match guardar_ppm(&ruta, &imagen) {
+                    Ok(()) => log::info!("Captura guardada en {}", ruta.display()),
+                    Err(e) => log::error!("No se pudo guardar la captura: {e}"),
+                }
+                terminada.store(true, Ordering::Release);
+                ctx_hilo.request_repaint();
+            });
+        }
+        ctx.request_repaint();
+    }
+}
+
+fn guardar_ppm(ruta: &std::path::Path, imagen: &egui::ColorImage) -> std::io::Result<()> {
+    let [ancho, alto] = imagen.resolution();
+    let mut archivo = std::io::BufWriter::new(std::fs::File::create(ruta)?);
+    write!(archivo, "P6\n{ancho} {alto}\n255\n")?;
+    for pixel in imagen.pixels() {
+        archivo.write_all(&[pixel.r(), pixel.g(), pixel.b()])?;
+    }
+    archivo.flush()
+}

@@ -21,7 +21,12 @@ pub const ARCHIVO_SALIR: &str = "Salir";
 pub const EDITAR_DESHACER: &str = "Deshacer";
 pub const EDITAR_REHACER: &str = "Rehacer";
 
+pub const VER_TEMA: &str = "Tema";
 pub const VER_PROXIMAMENTE: &str = "Vistas y cámara (próximamente)";
+
+// --- Temas ---
+pub const TEMA_OSCURO: &str = "Oscuro";
+pub const TEMA_CLARO_SKETCHUP: &str = "Claro (tipo SketchUp)";
 
 pub const AYUDA_ACERCA_DE: &str = "Acerca de Garlopa";
 

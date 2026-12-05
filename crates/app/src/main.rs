@@ -5,6 +5,7 @@
 
 mod app;
 mod cadenas;
+mod captura;
 mod tema;
 
 use cadenas as t;

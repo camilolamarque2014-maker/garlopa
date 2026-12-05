@@ -36,12 +36,12 @@ Al abrir la app por primera vez (y después desde Preferencias), se le pregunta 
 - **Opcional, abajo:** línea de comandos estilo AutoCAD (se muestra con el perfil "Clásico").
 
 ### 2.2 Temas
-Se elige en Preferencias:
-1. **Claro tipo SketchUp** (por defecto, para que los profes se acostumbren rápido).
-2. **Oscuro.**
-3. **Oscuro tipo Blender.**
+La interfaz tiene que ser **elegante**: sobria, con buen contraste y sin recargar. Se elige en Ver → Tema (y más adelante también en Preferencias), y la elección se recuerda entre sesiones:
+1. **Oscuro** (por defecto): grafito neutro, bordes sutiles y un único color de acento cálido (miel).
+2. **Claro tipo SketchUp**, para quien prefiera un entorno parecido al de SketchUp.
+3. **Oscuro tipo Blender** (Fase 6).
 
-Todo el color sale de una paleta central; no hay colores sueltos en el código.
+Todo el color sale de una paleta central; no hay colores sueltos en el código. El texto cumple contraste WCAG AA como mínimo (hay tests).
 
 ### 2.3 Cámara (como SketchUp)
 - Botón del medio: orbitar. Shift + botón del medio: paneo. Rueda: zoom hacia el cursor.

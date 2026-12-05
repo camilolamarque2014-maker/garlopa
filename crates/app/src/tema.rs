@@ -1,30 +1,78 @@
 //! Paleta central de colores y temas de la interfaz.
 //!
 //! Todo el color de la app sale de una [`Paleta`]. No hay colores sueltos en el resto del
-//! código: si hace falta uno nuevo, se agrega acá. Los temas Oscuro y Oscuro tipo Blender
-//! llegan en la Fase 6.
+//! código: si hace falta uno nuevo, se agrega acá. El tema Oscuro tipo Blender llega en la
+//! Fase 6.
 
-use egui::{Color32, CornerRadius, Stroke, Visuals};
+use egui::{Color32, CornerRadius, Margin, Shadow, Stroke, Visuals};
+
+use crate::cadenas as t;
+
+/// Los temas que el usuario puede elegir en Ver → Tema.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tema {
+    /// Oscuro elegante: grafito neutro con acento miel. Es el tema por defecto.
+    #[default]
+    Oscuro,
+    /// Claro inspirado en SketchUp, para quien viene de ahí.
+    ClaroSketchup,
+}
+
+impl Tema {
+    pub const TODOS: [Tema; 2] = [Tema::Oscuro, Tema::ClaroSketchup];
+
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Tema::Oscuro => t::TEMA_OSCURO,
+            Tema::ClaroSketchup => t::TEMA_CLARO_SKETCHUP,
+        }
+    }
+
+    /// Clave estable para guardar la preferencia entre sesiones. No traducir.
+    pub fn clave(self) -> &'static str {
+        match self {
+            Tema::Oscuro => "oscuro",
+            Tema::ClaroSketchup => "claro_sketchup",
+        }
+    }
+
+    pub fn desde_clave(clave: &str) -> Option<Self> {
+        Self::TODOS.into_iter().find(|tema| tema.clave() == clave)
+    }
+
+    pub fn paleta(self) -> Paleta {
+        match self {
+            Tema::Oscuro => Paleta::oscuro(),
+            Tema::ClaroSketchup => Paleta::claro_sketchup(),
+        }
+    }
+}
 
 /// Todos los colores que usa la app, de la interfaz y del visor 3D.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Paleta {
+    pub oscuro: bool,
+
     // --- Interfaz ---
     pub fondo_panel: Color32,
     pub fondo_ventana: Color32,
     pub fondo_campo: Color32,
     pub fondo_tenue: Color32,
+    /// Zonas "hundidas": barra de pestañas y separadores entre paneles.
+    pub fondo_hundido: Color32,
     pub borde: Color32,
     pub texto: Color32,
     pub texto_tenue: Color32,
     pub boton: Color32,
     pub boton_hover: Color32,
     pub boton_activo: Color32,
+    /// Color de acento: foco, selección, elementos activos.
+    pub acento: Color32,
     pub seleccion: Color32,
-    pub seleccion_borde: Color32,
     pub enlace: Color32,
     pub aviso: Color32,
     pub error: Color32,
+    pub sombra: Color32,
 
     // --- Visor 3D ---
     pub fondo_visor: Color32,
@@ -38,25 +86,64 @@ pub struct Paleta {
 }
 
 impl Paleta {
-    /// Tema claro inspirado en SketchUp: paneles gris claro, fondo de visor casi blanco,
+    /// Oscuro elegante: grafito con un tinte frío muy leve, bordes sutiles y un único
+    /// acento cálido (miel), que recuerda a la madera sin teñir toda la interfaz.
+    pub fn oscuro() -> Self {
+        Self {
+            oscuro: true,
+
+            fondo_panel: Color32::from_rgb(30, 31, 34),
+            fondo_ventana: Color32::from_rgb(37, 38, 42),
+            fondo_campo: Color32::from_rgb(21, 22, 24),
+            fondo_tenue: Color32::from_rgb(25, 26, 29),
+            fondo_hundido: Color32::from_rgb(21, 22, 24),
+            borde: Color32::from_rgb(52, 54, 59),
+            texto: Color32::from_rgb(222, 222, 218),
+            texto_tenue: Color32::from_rgb(146, 148, 152),
+            boton: Color32::from_rgb(44, 46, 50),
+            boton_hover: Color32::from_rgb(56, 58, 63),
+            boton_activo: Color32::from_rgb(84, 68, 44),
+            acento: Color32::from_rgb(226, 172, 96),
+            seleccion: Color32::from_rgb(92, 72, 44),
+            enlace: Color32::from_rgb(232, 186, 118),
+            aviso: Color32::from_rgb(232, 176, 64),
+            error: Color32::from_rgb(236, 100, 92),
+            sombra: Color32::from_black_alpha(90),
+
+            fondo_visor: Color32::from_rgb(40, 42, 46),
+            grilla_menor: Color32::from_rgb(52, 54, 59),
+            grilla_mayor: Color32::from_rgb(72, 74, 80),
+            eje_x: Color32::from_rgb(232, 90, 84),
+            eje_y: Color32::from_rgb(120, 200, 96),
+            eje_z: Color32::from_rgb(96, 148, 240),
+            aristas: Color32::from_rgb(14, 14, 16),
+            cara_prueba: Color32::from_rgb(214, 186, 140),
+        }
+    }
+
+    /// Claro inspirado en SketchUp: paneles gris claro, fondo de visor casi blanco,
     /// selección azul y ejes rojo/verde/azul.
     pub fn claro_sketchup() -> Self {
         Self {
+            oscuro: false,
+
             fondo_panel: Color32::from_rgb(240, 240, 240),
             fondo_ventana: Color32::from_rgb(250, 250, 250),
             fondo_campo: Color32::WHITE,
-            fondo_tenue: Color32::from_rgb(232, 232, 232),
+            fondo_tenue: Color32::from_rgb(228, 228, 228),
+            fondo_hundido: Color32::from_rgb(222, 222, 222),
             borde: Color32::from_rgb(196, 196, 196),
             texto: Color32::from_rgb(30, 30, 30),
-            texto_tenue: Color32::from_rgb(110, 110, 110),
+            texto_tenue: Color32::from_rgb(96, 96, 96),
             boton: Color32::from_rgb(228, 228, 228),
             boton_hover: Color32::from_rgb(214, 228, 245),
             boton_activo: Color32::from_rgb(190, 213, 240),
+            acento: Color32::from_rgb(0, 100, 200),
             seleccion: Color32::from_rgb(170, 205, 245),
-            seleccion_borde: Color32::from_rgb(0, 100, 200),
             enlace: Color32::from_rgb(0, 100, 200),
-            aviso: Color32::from_rgb(200, 120, 0),
+            aviso: Color32::from_rgb(170, 100, 0),
             error: Color32::from_rgb(200, 30, 30),
+            sombra: Color32::from_black_alpha(30),
 
             fondo_visor: Color32::from_rgb(248, 248, 246),
             grilla_menor: Color32::from_rgb(222, 222, 220),
@@ -71,74 +158,217 @@ impl Paleta {
 
     /// Arma los [`Visuals`] de egui a partir de la paleta.
     pub fn visuals(&self) -> Visuals {
-        let mut v = Visuals::light();
-        let radio = CornerRadius::same(3);
+        let mut v = if self.oscuro {
+            Visuals::dark()
+        } else {
+            Visuals::light()
+        };
+        let radio = CornerRadius::same(4);
 
         v.override_text_color = Some(self.texto);
         v.weak_text_color = Some(self.texto_tenue);
         v.panel_fill = self.fondo_panel;
         v.window_fill = self.fondo_ventana;
         v.window_stroke = Stroke::new(1.0, self.borde);
+        v.window_corner_radius = CornerRadius::same(8);
+        v.menu_corner_radius = CornerRadius::same(6);
+        v.window_shadow = Shadow {
+            offset: [0, 8],
+            blur: 24,
+            spread: 0,
+            color: self.sombra,
+        };
+        v.popup_shadow = Shadow {
+            offset: [0, 4],
+            blur: 12,
+            spread: 0,
+            color: self.sombra,
+        };
         v.extreme_bg_color = self.fondo_campo;
         v.faint_bg_color = self.fondo_tenue;
         v.hyperlink_color = self.enlace;
         v.warn_fg_color = self.aviso;
         v.error_fg_color = self.error;
         v.selection.bg_fill = self.seleccion;
-        v.selection.stroke = Stroke::new(1.0, self.seleccion_borde);
+        v.selection.stroke = Stroke::new(1.0, self.acento);
+        v.text_cursor.stroke = Stroke::new(2.0, self.acento);
 
         let w = &mut v.widgets;
         w.noninteractive.bg_fill = self.fondo_panel;
         w.noninteractive.weak_bg_fill = self.fondo_panel;
         w.noninteractive.bg_stroke = Stroke::new(1.0, self.borde);
         w.noninteractive.fg_stroke = Stroke::new(1.0, self.texto);
+        w.noninteractive.corner_radius = radio;
 
         w.inactive.bg_fill = self.boton;
         w.inactive.weak_bg_fill = self.boton;
+        w.inactive.bg_stroke = Stroke::NONE;
         w.inactive.fg_stroke = Stroke::new(1.0, self.texto);
         w.inactive.corner_radius = radio;
 
         w.hovered.bg_fill = self.boton_hover;
         w.hovered.weak_bg_fill = self.boton_hover;
-        w.hovered.bg_stroke = Stroke::new(1.0, self.seleccion_borde);
+        w.hovered.bg_stroke = Stroke::new(1.0, self.borde);
         w.hovered.fg_stroke = Stroke::new(1.5, self.texto);
         w.hovered.corner_radius = radio;
+        w.hovered.expansion = 0.0;
 
         w.active.bg_fill = self.boton_activo;
         w.active.weak_bg_fill = self.boton_activo;
-        w.active.bg_stroke = Stroke::new(1.0, self.seleccion_borde);
+        w.active.bg_stroke = Stroke::new(1.0, self.acento);
         w.active.fg_stroke = Stroke::new(2.0, self.texto);
         w.active.corner_radius = radio;
+        w.active.expansion = 0.0;
 
-        w.open.bg_fill = self.boton_activo;
-        w.open.weak_bg_fill = self.boton_activo;
+        w.open.bg_fill = self.boton_hover;
+        w.open.weak_bg_fill = self.boton_hover;
+        w.open.bg_stroke = Stroke::new(1.0, self.borde);
         w.open.fg_stroke = Stroke::new(1.0, self.texto);
         w.open.corner_radius = radio;
 
         v
     }
+
+    /// Estilo de las pestañas acoplables (egui_dock), coherente con la paleta.
+    pub fn estilo_dock(&self, estilo_egui: &egui::Style) -> egui_dock::Style {
+        let mut s = egui_dock::Style::from_egui(estilo_egui);
+        let radio_pestana = CornerRadius {
+            nw: 4,
+            ne: 4,
+            sw: 0,
+            se: 0,
+        };
+
+        // Barra de pestañas hundida; las pestañas inactivas son solo texto y la activa
+        // "sale" del mismo color que su panel, así se lee sin recargar.
+        s.tab_bar.bg_fill = self.fondo_hundido;
+        s.tab_bar.hline_color = self.borde;
+        s.tab_bar.corner_radius = CornerRadius::ZERO;
+
+        for (interaccion, fondo, texto) in [
+            (&mut s.tab.active, self.fondo_panel, self.texto),
+            (&mut s.tab.focused, self.fondo_panel, self.texto),
+            (&mut s.tab.hovered, self.boton, self.texto),
+            (&mut s.tab.inactive, self.fondo_hundido, self.texto_tenue),
+            (
+                &mut s.tab.active_with_kb_focus,
+                self.fondo_panel,
+                self.texto,
+            ),
+            (
+                &mut s.tab.focused_with_kb_focus,
+                self.fondo_panel,
+                self.texto,
+            ),
+            (
+                &mut s.tab.inactive_with_kb_focus,
+                self.fondo_hundido,
+                self.texto,
+            ),
+        ] {
+            interaccion.bg_fill = fondo;
+            interaccion.text_color = texto;
+            interaccion.outline_color = self.borde;
+            interaccion.corner_radius = radio_pestana;
+        }
+        s.tab.inactive.outline_color = Color32::TRANSPARENT;
+        s.tab.hovered.outline_color = Color32::TRANSPARENT;
+        // La pestaña con foco se distingue por el acento, sin recargar las demás.
+        s.tab.focused.outline_color = self.acento;
+        s.tab.focused_with_kb_focus.outline_color = self.acento;
+
+        s.tab.tab_body.bg_fill = self.fondo_panel;
+        s.tab.tab_body.stroke = Stroke::NONE;
+        // Sin margen: el visor ocupa todo su panel. Los demás paneles ponen su propio margen
+        // (ver `MARGEN_PANEL`).
+        s.tab.tab_body.inner_margin = Margin::ZERO;
+
+        s.separator.color_idle = self.fondo_hundido;
+        s.separator.color_hovered = self.borde;
+        s.separator.color_dragged = self.acento;
+
+        s.overlay.selection_color = self.acento.gamma_multiply(0.35);
+        s.main_surface_border_stroke = Stroke::NONE;
+        s
+    }
 }
 
-/// Aplica la paleta a egui. Por ahora la app usa siempre el tema claro.
+/// Margen interior de los paneles laterales (Propiedades, Árbol, Materiales).
+pub const MARGEN_PANEL: Margin = Margin::same(10);
+
+/// Aplica un tema a toda la interfaz (colores y espaciado).
 pub fn aplicar(ctx: &egui::Context, paleta: &Paleta) {
-    ctx.set_theme(egui::Theme::Light);
-    ctx.set_visuals_of(egui::Theme::Light, paleta.visuals());
+    let tema_egui = if paleta.oscuro {
+        egui::Theme::Dark
+    } else {
+        egui::Theme::Light
+    };
+    ctx.set_visuals_of(tema_egui, paleta.visuals());
+    ctx.set_theme(tema_egui);
+    ctx.all_styles_mut(|estilo| {
+        let e = &mut estilo.spacing;
+        e.item_spacing = egui::vec2(8.0, 6.0);
+        e.button_padding = egui::vec2(10.0, 4.0);
+        e.menu_margin = Margin::same(6);
+        e.window_margin = Margin::same(12);
+        e.interact_size.y = 22.0;
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Relación de contraste según WCAG 2.x (de 1 a 21).
+    fn contraste(a: Color32, b: Color32) -> f32 {
+        fn luminancia(c: Color32) -> f32 {
+            let canal = |v: u8| {
+                let v = f32::from(v) / 255.0;
+                if v <= 0.040_45 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            let [r, g, b, _] = c.to_array();
+            0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
+        }
+        let (la, lb) = (luminancia(a), luminancia(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    }
+
     #[test]
-    fn el_tema_claro_es_claro() {
-        let v = Paleta::claro_sketchup().visuals();
-        assert!(!v.dark_mode);
+    fn el_tema_por_defecto_es_el_oscuro() {
+        assert_eq!(Tema::default(), Tema::Oscuro);
+        assert!(Tema::default().paleta().visuals().dark_mode);
+        assert!(!Tema::ClaroSketchup.paleta().visuals().dark_mode);
+    }
+
+    #[test]
+    fn la_clave_del_tema_va_y_vuelve() {
+        for tema in Tema::TODOS {
+            assert_eq!(Tema::desde_clave(tema.clave()), Some(tema));
+        }
+        assert_eq!(Tema::desde_clave("inexistente"), None);
+    }
+
+    #[test]
+    fn el_texto_se_lee_bien_en_todos_los_temas() {
+        // WCAG AA pide 4,5:1 para texto normal; al texto principal le pedimos 7:1 (AAA).
+        for tema in Tema::TODOS {
+            let p = tema.paleta();
+            for fondo in [p.fondo_panel, p.fondo_ventana, p.fondo_campo] {
+                let c = contraste(p.texto, fondo);
+                assert!(c >= 7.0, "{tema:?}: texto con contraste {c:.1}");
+            }
+            let c = contraste(p.texto_tenue, p.fondo_panel);
+            assert!(c >= 4.5, "{tema:?}: texto tenue con contraste {c:.1}");
+        }
     }
 
     #[test]
     fn los_ejes_respetan_rojo_verde_azul() {
         // Convención de CLAUDE.md: X rojo, Y verde, Z azul.
-        let p = Paleta::claro_sketchup();
         let dominante = |c: Color32| {
             let [r, g, b, _] = c.to_array();
             if r > g && r > b {
@@ -149,8 +379,11 @@ mod tests {
                 'b'
             }
         };
-        assert_eq!(dominante(p.eje_x), 'r');
-        assert_eq!(dominante(p.eje_y), 'g');
-        assert_eq!(dominante(p.eje_z), 'b');
+        for tema in Tema::TODOS {
+            let p = tema.paleta();
+            assert_eq!(dominante(p.eje_x), 'r', "{tema:?}");
+            assert_eq!(dominante(p.eje_y), 'g', "{tema:?}");
+            assert_eq!(dominante(p.eje_z), 'b', "{tema:?}");
+        }
     }
 }

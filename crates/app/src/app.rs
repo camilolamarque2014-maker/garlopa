@@ -1,10 +1,14 @@
 //! Ventana principal: menús, barra de herramientas, barra de estado y paneles acoplables.
 
 use egui::{Button, RichText};
-use egui_dock::{DockArea, DockState, NodeIndex, Style, TabViewer};
+use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
 
 use crate::cadenas as t;
-use crate::tema::{self, Paleta};
+use crate::captura::Captura;
+use crate::tema::{self, Paleta, Tema};
+
+/// Clave con la que se guarda el tema elegido entre sesiones.
+const CLAVE_TEMA: &str = "tema";
 
 /// Las pestañas que se pueden acomodar con egui_dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -16,20 +20,38 @@ pub enum Pestana {
 }
 
 pub struct AppGarlopa {
+    tema: Tema,
     paleta: Paleta,
     dock: DockState<Pestana>,
     mostrar_acerca_de: bool,
+    /// Solo para desarrollo: ver `captura.rs`.
+    captura: Option<Captura>,
 }
 
 impl AppGarlopa {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let paleta = Paleta::claro_sketchup();
+        // `GARLOPA_TEMA` (oscuro / claro_sketchup) fuerza un tema sin tocar la preferencia
+        // guardada; sirve para probar y capturar los dos temas.
+        let tema = std::env::var("GARLOPA_TEMA")
+            .ok()
+            .or_else(|| cc.storage.and_then(|s| s.get_string(CLAVE_TEMA)))
+            .and_then(|clave| Tema::desde_clave(&clave))
+            .unwrap_or_default();
+        let paleta = tema.paleta();
         tema::aplicar(&cc.egui_ctx, &paleta);
         Self {
+            tema,
             paleta,
             dock: disposicion_inicial(),
             mostrar_acerca_de: false,
+            captura: Captura::desde_entorno(),
         }
+    }
+
+    fn cambiar_tema(&mut self, ctx: &egui::Context, tema: Tema) {
+        self.tema = tema;
+        self.paleta = tema.paleta();
+        tema::aplicar(ctx, &self.paleta);
     }
 
     fn menu(&mut self, ui: &mut egui::Ui) {
@@ -49,6 +71,15 @@ impl AppGarlopa {
                 item_deshabilitado(ui, t::EDITAR_REHACER, t::ATAJO_REHACER);
             });
             ui.menu_button(t::MENU_VER, |ui| {
+                ui.menu_button(t::VER_TEMA, |ui| {
+                    for tema in Tema::TODOS {
+                        if ui.radio(self.tema == tema, tema.nombre()).clicked() {
+                            let ctx = ui.ctx().clone();
+                            self.cambiar_tema(&ctx, tema);
+                        }
+                    }
+                });
+                ui.separator();
                 item_deshabilitado(ui, t::VER_PROXIMAMENTE, "");
             });
             ui.menu_button(t::MENU_AYUDA, |ui| {
@@ -120,7 +151,7 @@ impl eframe::App for AppGarlopa {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
-                let estilo = Style::from_egui(ui.style());
+                let estilo = self.paleta.estilo_dock(ui.style());
                 let mut visor = VisorDePestanas {
                     paleta: &self.paleta,
                 };
@@ -135,6 +166,17 @@ impl eframe::App for AppGarlopa {
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
+        if let Some(captura) = &mut self.captura {
+            captura.cuadro(&ctx);
+        }
+    }
+
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        if self.captura.is_some() || std::env::var_os("GARLOPA_TEMA").is_some() {
+            // Ejecución de prueba: no pisar las preferencias del usuario.
+            return;
+        }
+        storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
     }
 }
 
@@ -213,8 +255,11 @@ impl TabViewer for VisorDePestanas<'_> {
 }
 
 fn texto_vacio(ui: &mut egui::Ui, paleta: &Paleta, texto: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(texto).color(paleta.texto_tenue));
+    egui::Frame::new()
+        .inner_margin(tema::MARGEN_PANEL)
+        .show(ui, |ui| {
+            ui.label(RichText::new(texto).color(paleta.texto_tenue));
+        });
 }
 
 #[cfg(test)]

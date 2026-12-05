@@ -16,7 +16,7 @@ Cada fase termina con algo que se puede abrir y probar. Pegale a Claude Code el 
 > 4. Overlay de FPS con F12. Forzá el backend GL con una variable de entorno y verificá que funcione.
 > 5. Hacé un spike corto de CSG: restale un cilindro y una caja a una caja con csgrs y con bindings de Manifold (si existen y compilan en Ubuntu y Windows). Elegí uno y documentalo.
 > 6. GitHub Actions: compilar y testear en ubuntu-latest y windows-latest.
-> 7. Tema claro tipo SketchUp con paleta central.
+> 7. Paleta central con dos temas: Oscuro elegante (por defecto) y Claro tipo SketchUp, elegibles en Ver → Tema y recordados entre sesiones.
 
 **Terminado cuando:** la app abre en Ubuntu, la cámara se siente como SketchUp, el CI pasa en Windows y Linux, y DECISIONES.md tiene la elección de CSG.
 
@@ -103,7 +103,7 @@ Cada fase termina con algo que se puede abrir y probar. Pegale a Claude Code el 
 
 **Prompt:**
 > Hacé la Fase 6 de docs/FASES.md. Secciones relevantes: 2 y 3.5.
-> 1. Temas Oscuro y Oscuro tipo Blender.
+> 1. Tema Oscuro tipo Blender (el Oscuro elegante y el Claro tipo SketchUp ya están desde la Fase 0).
 > 2. Perfiles de atajos Moderno (SketchUp) y Clásico (AutoCAD), con línea de comandos y alias; editor de atajos con conflictos; importar y exportar perfiles.
 > 3. Modo realista con veta procedural por shader según la madera y orientada por la veta de la pieza, PBR simple, sombra, preferencias de calidad. Medí FPS en modo técnico y realista con 500 piezas.
 > 4. Habitación (paredes, piso, puerta, ventana).

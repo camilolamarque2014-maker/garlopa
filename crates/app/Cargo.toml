@@ -11,6 +11,9 @@ name = "garlopa"
 path = "src/main.rs"
 
 [dependencies]
+render.workspace = true
+glam.workspace = true
+wgpu.workspace = true
 eframe.workspace = true
 egui.workspace = true
 egui_dock.workspace = true

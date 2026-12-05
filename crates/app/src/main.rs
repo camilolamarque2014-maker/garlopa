@@ -4,9 +4,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod arrastre;
 mod cadenas;
 mod captura;
 mod tema;
+mod visor;
 
 use cadenas as t;
 

@@ -1,0 +1,227 @@
+//! Geometría que dibuja el visor: vértices de caras y de líneas, y los constructores de la
+//! grilla, los ejes y el cubo de prueba.
+//!
+//! Los colores son `[r, g, b, a]` en 0..1, en espacio sRGB (los mismos valores que la paleta
+//! de la interfaz).
+
+use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
+
+pub type Color = [f32; 4];
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+pub struct VerticeCara {
+    pub posicion: [f32; 3],
+    pub normal: [f32; 3],
+    pub color: Color,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+pub struct VerticeLinea {
+    pub posicion: [f32; 3],
+    pub color: Color,
+}
+
+/// Lo que hay en el modelo: caras (triángulos) y aristas (segmentos).
+#[derive(Clone, Debug, Default)]
+pub struct Escena {
+    pub caras: Vec<VerticeCara>,
+    pub aristas: Vec<VerticeLinea>,
+    /// Caja que envuelve la escena (mínimo, máximo), para "zoom a todo".
+    pub caja: Option<(Vec3, Vec3)>,
+}
+
+impl Escena {
+    /// Agrega una caja alineada a los ejes, con caras y sus 12 aristas.
+    pub fn agregar_caja(
+        &mut self,
+        minimo: Vec3,
+        maximo: Vec3,
+        color_cara: Color,
+        color_arista: Color,
+    ) {
+        let esquina = |i: usize| {
+            Vec3::new(
+                if i & 1 == 0 { minimo.x } else { maximo.x },
+                if i & 2 == 0 { minimo.y } else { maximo.y },
+                if i & 4 == 0 { minimo.z } else { maximo.z },
+            )
+        };
+        // Cada cara: normal y sus 4 esquinas en sentido antihorario visto desde afuera.
+        let caras: [(Vec3, [usize; 4]); 6] = [
+            (-Vec3::X, [0, 4, 6, 2]),
+            (Vec3::X, [1, 3, 7, 5]),
+            (-Vec3::Y, [0, 1, 5, 4]),
+            (Vec3::Y, [2, 6, 7, 3]),
+            (-Vec3::Z, [0, 2, 3, 1]),
+            (Vec3::Z, [4, 5, 7, 6]),
+        ];
+        for (normal, [a, b, c, d]) in caras {
+            for i in [a, b, c, a, c, d] {
+                self.caras.push(VerticeCara {
+                    posicion: esquina(i).to_array(),
+                    normal: normal.to_array(),
+                    color: color_cara,
+                });
+            }
+        }
+        let aristas = [
+            (0, 1),
+            (2, 3),
+            (4, 5),
+            (6, 7), // paralelas a X
+            (0, 2),
+            (1, 3),
+            (4, 6),
+            (5, 7), // paralelas a Y
+            (0, 4),
+            (1, 5),
+            (2, 6),
+            (3, 7), // paralelas a Z
+        ];
+        for (a, b) in aristas {
+            for i in [a, b] {
+                self.aristas.push(VerticeLinea {
+                    posicion: esquina(i).to_array(),
+                    color: color_arista,
+                });
+            }
+        }
+        self.caja = Some(match self.caja {
+            Some((min, max)) => (min.min(minimo), max.max(maximo)),
+            None => (minimo, maximo),
+        });
+    }
+
+    /// Cubo de prueba apoyado en el piso, con una esquina en el origen.
+    pub fn cubo_de_prueba(lado: f32, color_cara: Color, color_arista: Color) -> Self {
+        let mut e = Escena::default();
+        e.agregar_caja(Vec3::ZERO, Vec3::splat(lado), color_cara, color_arista);
+        e
+    }
+}
+
+/// Colores del entorno del visor (salen de la paleta del tema).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EstiloVisor {
+    pub fondo: Color,
+    pub grilla_menor: Color,
+    pub grilla_mayor: Color,
+    pub eje_x: Color,
+    pub eje_y: Color,
+    pub eje_z: Color,
+}
+
+/// Separación de la grilla menor y cada cuántas líneas va una mayor (100 mm y 1 m).
+pub const PASO_GRILLA: f32 = 100.0;
+const LINEAS_POR_MAYOR: i32 = 10;
+/// Medio lado de la grilla: 20 m alcanzan para una habitación entera.
+pub const MEDIO_LADO_GRILLA: f32 = 20_000.0;
+/// Largo de los ejes a cada lado del origen.
+const LARGO_EJES: f32 = 20_000.0;
+
+/// Líneas de la grilla del piso (plano XY), sin las que coinciden con los ejes.
+pub fn lineas_grilla(estilo: &EstiloVisor) -> Vec<VerticeLinea> {
+    let n = (MEDIO_LADO_GRILLA / PASO_GRILLA) as i32;
+    let l = MEDIO_LADO_GRILLA;
+    let mut v = Vec::with_capacity((4 * (2 * n + 1)) as usize);
+    for i in -n..=n {
+        if i == 0 {
+            continue; // ahí van los ejes
+        }
+        let color = if i % LINEAS_POR_MAYOR == 0 {
+            estilo.grilla_mayor
+        } else {
+            estilo.grilla_menor
+        };
+        let c = i as f32 * PASO_GRILLA;
+        for (a, b) in [([c, -l, 0.0], [c, l, 0.0]), ([-l, c, 0.0], [l, c, 0.0])] {
+            v.push(VerticeLinea { posicion: a, color });
+            v.push(VerticeLinea { posicion: b, color });
+        }
+    }
+    v
+}
+
+/// Ejes rojo/verde/azul: llenos del lado positivo y tenues del lado negativo, como SketchUp.
+pub fn lineas_ejes(estilo: &EstiloVisor) -> Vec<VerticeLinea> {
+    let tenue = |c: Color| [c[0], c[1], c[2], c[3] * 0.35];
+    let mut v = Vec::with_capacity(12);
+    for (eje, color) in [
+        (Vec3::X, estilo.eje_x),
+        (Vec3::Y, estilo.eje_y),
+        (Vec3::Z, estilo.eje_z),
+    ] {
+        let positivo = (eje * LARGO_EJES).to_array();
+        let negativo = (-eje * LARGO_EJES).to_array();
+        v.push(VerticeLinea {
+            posicion: [0.0; 3],
+            color,
+        });
+        v.push(VerticeLinea {
+            posicion: positivo,
+            color,
+        });
+        v.push(VerticeLinea {
+            posicion: [0.0; 3],
+            color: tenue(color),
+        });
+        v.push(VerticeLinea {
+            posicion: negativo,
+            color: tenue(color),
+        });
+    }
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NEGRO: Color = [0.0, 0.0, 0.0, 1.0];
+    const BLANCO: Color = [1.0; 4];
+
+    #[test]
+    fn una_caja_tiene_12_triangulos_y_12_aristas() {
+        let e = Escena::cubo_de_prueba(500.0, BLANCO, NEGRO);
+        assert_eq!(e.caras.len(), 6 * 2 * 3);
+        assert_eq!(e.aristas.len(), 12 * 2);
+        assert_eq!(e.caja, Some((Vec3::ZERO, Vec3::splat(500.0))));
+    }
+
+    #[test]
+    fn los_triangulos_de_la_caja_miran_hacia_afuera() {
+        // El sentido antihorario de cada triángulo tiene que coincidir con su normal: si no,
+        // el descarte de caras ocultas se comería las caras visibles.
+        let e = Escena::cubo_de_prueba(500.0, BLANCO, NEGRO);
+        for t in e.caras.chunks(3) {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|v| Vec3::from(v.posicion));
+            let normal_geometrica = (b - a).cross(c - a).normalize();
+            assert!(normal_geometrica.dot(Vec3::from(t[0].normal)) > 0.99);
+        }
+    }
+
+    #[test]
+    fn la_grilla_no_se_superpone_con_los_ejes() {
+        let estilo = EstiloVisor {
+            fondo: NEGRO,
+            grilla_menor: BLANCO,
+            grilla_mayor: BLANCO,
+            eje_x: BLANCO,
+            eje_y: BLANCO,
+            eje_z: BLANCO,
+        };
+        let grilla = lineas_grilla(&estilo);
+        let n = (MEDIO_LADO_GRILLA / PASO_GRILLA) as usize;
+        assert_eq!(grilla.len(), 2 * 2 * (2 * n));
+        assert!(
+            grilla
+                .chunks(2)
+                .all(|s| !(s[0].posicion[0] == 0.0 && s[1].posicion[0] == 0.0)
+                    && !(s[0].posicion[1] == 0.0 && s[1].posicion[1] == 0.0))
+        );
+        assert_eq!(lineas_ejes(&estilo).len(), 12);
+    }
+}

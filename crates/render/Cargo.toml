@@ -7,7 +7,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-# Las dependencias se agregan cuando se usan (las versiones están fijadas en el Cargo.toml raíz).
+wgpu.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+log.workspace = true
 
 [lints]
 workspace = true

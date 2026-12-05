@@ -1,3 +1,9 @@
-//! Renderer 3D de Garlopa sobre wgpu: modo técnico (liviano) y modo realista.
-//!
-//! Se completa en la entrega 2 de la Fase 0.
+//! Renderer 3D de Garlopa sobre wgpu: modo técnico (liviano) y, más adelante, modo realista.
+
+pub mod camara;
+pub mod escena;
+pub mod renderer;
+
+pub use camara::{Camara, Proyeccion, Vista};
+pub use escena::{Escena, EstiloVisor};
+pub use renderer::RendererVisor;

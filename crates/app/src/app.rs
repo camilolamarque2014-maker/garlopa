@@ -1,11 +1,15 @@
 //! Ventana principal: menús, barra de herramientas, barra de estado y paneles acoplables.
 
-use egui::{Button, RichText};
+use std::time::Instant;
+
+use egui::{Button, Key, Modifiers, RichText};
 use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
+use render::{Proyeccion, Vista};
 
 use crate::cadenas as t;
 use crate::captura::Captura;
 use crate::tema::{self, Paleta, Tema};
+use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
 const CLAVE_TEMA: &str = "tema";
@@ -24,8 +28,42 @@ pub struct AppGarlopa {
     paleta: Paleta,
     dock: DockState<Pestana>,
     mostrar_acerca_de: bool,
+    visor: Visor,
+    mostrar_rendimiento: bool,
+    rendimiento: Rendimiento,
     /// Solo para desarrollo: ver `captura.rs`.
     captura: Option<Captura>,
+}
+
+/// Mide el tiempo entre cuadros para el panel de rendimiento (F12).
+#[derive(Default)]
+struct Rendimiento {
+    ultimo_cuadro: Option<Instant>,
+    /// Promedio móvil del tiempo entre cuadros, en milisegundos.
+    ms_cuadro: f32,
+}
+
+impl Rendimiento {
+    fn registrar_cuadro(&mut self) {
+        let ahora = Instant::now();
+        if let Some(antes) = self.ultimo_cuadro {
+            let ms = (ahora - antes).as_secs_f32() * 1000.0;
+            self.ms_cuadro = if self.ms_cuadro == 0.0 {
+                ms
+            } else {
+                self.ms_cuadro * 0.9 + ms * 0.1
+            };
+        }
+        self.ultimo_cuadro = Some(ahora);
+    }
+
+    fn fps(&self) -> f32 {
+        if self.ms_cuadro > 0.0 {
+            1000.0 / self.ms_cuadro
+        } else {
+            0.0
+        }
+    }
 }
 
 impl AppGarlopa {
@@ -41,9 +79,13 @@ impl AppGarlopa {
         tema::aplicar(&cc.egui_ctx, &paleta);
         Self {
             tema,
+            visor: Visor::new(&paleta),
             paleta,
             dock: disposicion_inicial(),
             mostrar_acerca_de: false,
+            // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
+            mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
+            rendimiento: Rendimiento::default(),
             captura: Captura::desde_entorno(),
         }
     }
@@ -52,6 +94,25 @@ impl AppGarlopa {
         self.tema = tema;
         self.paleta = tema.paleta();
         tema::aplicar(ctx, &self.paleta);
+        self.visor.poner_paleta(&self.paleta);
+    }
+
+    fn atajos(&mut self, ctx: &egui::Context) {
+        if ctx.egui_wants_keyboard_input() {
+            return; // se está escribiendo en un campo de texto
+        }
+        let (zoom_todo, rendimiento) = ctx.input_mut(|i| {
+            (
+                i.consume_key(Modifiers::SHIFT, Key::Z),
+                i.consume_key(Modifiers::NONE, Key::F12),
+            )
+        });
+        if zoom_todo {
+            self.visor.aplicar(AccionCamara::ZoomATodo);
+        }
+        if rendimiento {
+            self.mostrar_rendimiento = !self.mostrar_rendimiento;
+        }
     }
 
     fn menu(&mut self, ui: &mut egui::Ui) {
@@ -80,7 +141,26 @@ impl AppGarlopa {
                     }
                 });
                 ui.separator();
-                item_deshabilitado(ui, t::VER_PROXIMAMENTE, "");
+                ui.menu_button(t::VER_VISTAS, |ui| {
+                    for vista in Vista::TODAS {
+                        if ui.button(nombre_vista(vista)).clicked() {
+                            self.visor.aplicar(AccionCamara::Vista(vista));
+                        }
+                    }
+                });
+                let mut perspectiva = self.visor.camara().proyeccion == Proyeccion::Perspectiva;
+                if ui.checkbox(&mut perspectiva, t::VER_PERSPECTIVA).clicked() {
+                    self.visor.aplicar(AccionCamara::AlternarProyeccion);
+                }
+                if ui
+                    .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(t::ATAJO_ZOOM_TODO))
+                    .clicked()
+                {
+                    self.visor.aplicar(AccionCamara::ZoomATodo);
+                }
+                ui.separator();
+                let texto = format!("{}    {}", t::VER_RENDIMIENTO, t::ATAJO_RENDIMIENTO);
+                ui.checkbox(&mut self.mostrar_rendimiento, texto);
             });
             ui.menu_button(t::MENU_AYUDA, |ui| {
                 if ui.button(t::AYUDA_ACERCA_DE).clicked() {
@@ -93,8 +173,76 @@ impl AppGarlopa {
     fn barra_herramientas(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.set_min_height(32.0);
-            ui.label(RichText::new(t::HERRAMIENTAS_VACIO).color(self.paleta.texto_tenue));
+            ui.label(RichText::new(t::HERRAMIENTAS_VISTAS).color(self.paleta.texto_tenue));
+            for vista in Vista::TODAS {
+                if ui
+                    .button(nombre_corto_vista(vista))
+                    .on_hover_text(nombre_vista(vista))
+                    .clicked()
+                {
+                    self.visor.aplicar(AccionCamara::Vista(vista));
+                }
+            }
+            ui.separator();
+            let perspectiva = self.visor.camara().proyeccion == Proyeccion::Perspectiva;
+            let texto = if perspectiva {
+                t::PROYECCION_PERSPECTIVA
+            } else {
+                t::PROYECCION_ORTOGRAFICA
+            };
+            if ui
+                .button(texto)
+                .on_hover_text(t::AYUDA_PROYECCION)
+                .clicked()
+            {
+                self.visor.aplicar(AccionCamara::AlternarProyeccion);
+            }
+            if ui
+                .button(t::VER_ZOOM_TODO)
+                .on_hover_text(format!("{} ({})", t::VER_ZOOM_TODO, t::ATAJO_ZOOM_TODO))
+                .clicked()
+            {
+                self.visor.aplicar(AccionCamara::ZoomATodo);
+            }
         });
+    }
+
+    fn panel_rendimiento(&self, ctx: &egui::Context) {
+        let Some(rect) = self.visor.rect() else {
+            return;
+        };
+        let info = self.visor.info();
+        egui::Area::new(egui::Id::unique("panel_rendimiento"))
+            .fixed_pos(rect.min + egui::vec2(10.0, 10.0))
+            .order(egui::Order::Foreground)
+            .interactable(false)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style())
+                    .fill(self.paleta.fondo_ventana.gamma_multiply(0.92))
+                    .show(ui, |ui| {
+                        let r = &self.rendimiento;
+                        egui::Grid::new("grilla_rendimiento")
+                            .num_columns(2)
+                            .spacing([16.0, 2.0])
+                            .show(ui, |ui| {
+                                let mut fila = |nombre: &str, valor: String| {
+                                    ui.label(RichText::new(nombre).color(self.paleta.texto_tenue));
+                                    ui.monospace(valor);
+                                    ui.end_row();
+                                };
+                                fila(t::REND_FPS, format!("{:.0}", r.fps()));
+                                fila(t::REND_CUADRO, format!("{:.2} ms", r.ms_cuadro));
+                                fila(t::REND_RENDER_3D, format!("{:.2} ms", info.ms_render));
+                                fila(
+                                    t::REND_RESOLUCION,
+                                    format!("{} × {}", info.tamano_px[0], info.tamano_px[1]),
+                                );
+                                fila(t::REND_ANTIALIASING, format!("MSAA x{}", info.muestras));
+                                fila(t::REND_PLACA, info.placa.clone());
+                                fila(t::REND_BACKEND, info.backend.clone());
+                            });
+                    });
+            });
     }
 
     fn barra_estado(&mut self, ui: &mut egui::Ui) {
@@ -141,8 +289,10 @@ impl AppGarlopa {
 }
 
 impl eframe::App for AppGarlopa {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.rendimiento.registrar_cuadro();
+        self.atajos(&ctx);
 
         egui::Panel::top("menu").show(ui, |ui| self.menu(ui));
         egui::Panel::top("herramientas").show(ui, |ui| self.barra_herramientas(ui));
@@ -154,6 +304,8 @@ impl eframe::App for AppGarlopa {
                 let estilo = self.paleta.estilo_dock(ui.style());
                 let mut visor = VisorDePestanas {
                     paleta: &self.paleta,
+                    visor: &mut self.visor,
+                    frame,
                 };
                 DockArea::new(&mut self.dock)
                     .style(estilo)
@@ -163,6 +315,12 @@ impl eframe::App for AppGarlopa {
                     .show_inside(ui, &mut visor);
             });
 
+        if self.mostrar_rendimiento {
+            self.panel_rendimiento(&ctx);
+            // Para medir hay que dibujar sin parar; si no, la app solo redibuja cuando hay
+            // movimiento y no gasta CPU de más en PCs viejas.
+            ctx.request_repaint();
+        }
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
@@ -191,6 +349,30 @@ fn disposicion_inicial() -> DockState<Pestana> {
     dock
 }
 
+fn nombre_vista(vista: Vista) -> &'static str {
+    match vista {
+        Vista::Frontal => t::VISTA_FRONTAL,
+        Vista::Posterior => t::VISTA_POSTERIOR,
+        Vista::Izquierda => t::VISTA_IZQUIERDA,
+        Vista::Derecha => t::VISTA_DERECHA,
+        Vista::Superior => t::VISTA_SUPERIOR,
+        Vista::Inferior => t::VISTA_INFERIOR,
+        Vista::Isometrica => t::VISTA_ISOMETRICA,
+    }
+}
+
+fn nombre_corto_vista(vista: Vista) -> &'static str {
+    match vista {
+        Vista::Frontal => t::VISTA_CORTA_FRONTAL,
+        Vista::Posterior => t::VISTA_CORTA_POSTERIOR,
+        Vista::Izquierda => t::VISTA_CORTA_IZQUIERDA,
+        Vista::Derecha => t::VISTA_CORTA_DERECHA,
+        Vista::Superior => t::VISTA_CORTA_SUPERIOR,
+        Vista::Inferior => t::VISTA_CORTA_INFERIOR,
+        Vista::Isometrica => t::VISTA_CORTA_ISOMETRICA,
+    }
+}
+
 fn item_deshabilitado(ui: &mut egui::Ui, texto: &str, atajo: &str) {
     ui.add_enabled(false, Button::new(texto).shortcut_text(atajo));
 }
@@ -198,6 +380,8 @@ fn item_deshabilitado(ui: &mut egui::Ui, texto: &str, atajo: &str) {
 /// Dibuja el contenido de cada pestaña.
 struct VisorDePestanas<'a> {
     paleta: &'a Paleta,
+    visor: &'a mut Visor,
+    frame: &'a eframe::Frame,
 }
 
 impl TabViewer for VisorDePestanas<'_> {
@@ -219,12 +403,7 @@ impl TabViewer for VisorDePestanas<'_> {
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab) {
         match tab {
-            Pestana::Visor => {
-                // En la entrega 2 acá va el render 3D con wgpu.
-                let rect = ui.available_rect_before_wrap();
-                ui.painter().rect_filled(rect, 0.0, self.paleta.fondo_visor);
-                ui.allocate_rect(rect, egui::Sense::click_and_drag());
-            }
+            Pestana::Visor => self.visor.ui(ui, self.frame, self.paleta),
             Pestana::Propiedades => texto_vacio(ui, self.paleta, t::PROPIEDADES_VACIO),
             Pestana::Arbol => texto_vacio(ui, self.paleta, t::ARBOL_VACIO),
             Pestana::Materiales => texto_vacio(ui, self.paleta, t::MATERIALES_VACIO),

@@ -4,6 +4,25 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Arrastre continuo al orbitar y desplazar
+**Qué:** mientras se orbita o se desplaza con el botón del medio, el mouse no se traba en el borde (`app/src/arrastre.rs`).
+- **Windows y X11:** cuando el cursor sale del visor, se lo teletransporta al borde contrario (`ViewportCommand::CursorPosition`). El salto se descarta, no cuenta como movimiento.
+- **Wayland:** el protocolo no deja mover el cursor por programa (winit solo lo permite con el cursor bloqueado). Se bloquea el cursor (`CursorGrab::Locked`) y se usa el movimiento crudo sin aceleración (`Event::MouseMoved`, que viene del protocolo de movimiento relativo). El cursor queda quieto y el giro no tiene límite, como hace Blender en Wayland. Si el compositor no manda el movimiento crudo, se usa el del cursor.
+**Por qué:** lo pidió Camilo, para que la cámara no se trabe al girar.
+
+## 2026-12-05 · Visor 3D: render en textura propia
+**Qué:** `render::RendererVisor` dibuja en una textura `Rgba8Unorm` propia, con MSAA x4 (o sin MSAA si la placa no lo soporta) y profundidad `Depth24Plus`. Después la registra en egui-wgpu (`register_native_texture`, con filtro `Nearest` porque coincide píxel a píxel) y la interfaz la pinta como una imagen.
+**Por qué:** el 3D no depende del render pass de egui ni de su formato o MSAA. Se puede redibujar solo cuando hace falta, y más adelante permite capturas y miniaturas (`miniatura.png` del formato `.garlopa`). La alternativa, un *paint callback* dentro del pass de egui, obliga a pedirle a eframe un buffer de profundidad y a compartir su configuración.
+**Detalles:**
+- Los colores se pasan en sRGB tal como están en la paleta y se escriben sin convertir, porque egui trata esa textura como sRGB. Las cuentas de luz en espacio gamma alcanzan para el modo técnico.
+- Orden de dibujo: caras (con sesgo de profundidad), ejes, aristas (`LessEqual`: les ganan a los ejes donde coinciden, como en SketchUp) y grilla (con mezcla, sin escribir profundidad, desvanecida con la distancia).
+- Redibujo reactivo: el visor solo se dibuja cuando cambia la cámara, el tamaño o el tema. El panel F12 fuerza el redibujo continuo para poder medir.
+
+## 2026-12-05 · Cámara: representación y matemática
+**Qué:** `render::Camara` guarda pivote, distancia, acimut y elevación, en `f32`. La base de la cámara se calcula a partir del acimut, así que está bien definida incluso mirando desde arriba. El alto visible en el plano del pivote es el mismo en perspectiva y en ortográfica, y por eso alternar entre ellas conserva la escala.
+**glam 0.34:** las funciones `Mat4::look_to_rh`, `perspective_rh` y `orthographic_rh` ya no existen. Se usan `glam::camera::rh::view::look_to_mat4` y `glam::camera::rh::proj::directx::{perspective, orthographic}`; el módulo `directx` es el que da Z de 0 a 1 e Y hacia arriba, que es la convención de wgpu.
+**Pendiente:** por ahora se orbita alrededor del pivote. Orbitar alrededor del punto que está bajo el cursor, como SketchUp, necesita picking (Fase 1). `Camara::orbitar` ya acepta cualquier centro y tiene test.
+
 ## 2026-12-04 · Tema oscuro elegante por defecto
 **Qué:** la app arranca en el tema **Oscuro** (grafito neutro con un único acento miel). El **Claro tipo SketchUp** queda como opción en Ver → Tema. La elección se guarda entre sesiones con la persistencia de eframe (feature `persistence`, que también recuerda el tamaño de la ventana). Cambia la especificación (2.2), que ponía el claro por defecto y dejaba los oscuros para la Fase 6.
 **Por qué:** lo pidió Camilo: quiere una interfaz elegante y oscura, pero que se pueda elegir. Se hizo en la Fase 0, antes del visor 3D, porque el visor también toma sus colores de la paleta.

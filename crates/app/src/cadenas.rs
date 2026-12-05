@@ -22,7 +22,39 @@ pub const EDITAR_DESHACER: &str = "Deshacer";
 pub const EDITAR_REHACER: &str = "Rehacer";
 
 pub const VER_TEMA: &str = "Tema";
-pub const VER_PROXIMAMENTE: &str = "Vistas y cámara (próximamente)";
+pub const VER_VISTAS: &str = "Vistas";
+pub const VER_PERSPECTIVA: &str = "Perspectiva";
+pub const VER_ZOOM_TODO: &str = "Zoom a todo";
+pub const VER_RENDIMIENTO: &str = "Rendimiento";
+
+// --- Vistas de cámara ---
+pub const VISTA_FRONTAL: &str = "Frontal";
+pub const VISTA_POSTERIOR: &str = "Posterior";
+pub const VISTA_IZQUIERDA: &str = "Izquierda";
+pub const VISTA_DERECHA: &str = "Derecha";
+pub const VISTA_SUPERIOR: &str = "Superior";
+pub const VISTA_INFERIOR: &str = "Inferior";
+pub const VISTA_ISOMETRICA: &str = "Isométrica";
+// Rótulos cortos para la barra de herramientas (hasta que haya íconos).
+pub const VISTA_CORTA_FRONTAL: &str = "Fr";
+pub const VISTA_CORTA_POSTERIOR: &str = "Po";
+pub const VISTA_CORTA_IZQUIERDA: &str = "Iz";
+pub const VISTA_CORTA_DERECHA: &str = "De";
+pub const VISTA_CORTA_SUPERIOR: &str = "Su";
+pub const VISTA_CORTA_INFERIOR: &str = "In";
+pub const VISTA_CORTA_ISOMETRICA: &str = "Iso";
+pub const PROYECCION_PERSPECTIVA: &str = "Perspectiva";
+pub const PROYECCION_ORTOGRAFICA: &str = "Ortográfica";
+pub const AYUDA_PROYECCION: &str = "Alternar entre perspectiva y ortográfica";
+
+// --- Panel de rendimiento (F12) ---
+pub const REND_FPS: &str = "FPS";
+pub const REND_CUADRO: &str = "Tiempo por cuadro";
+pub const REND_RENDER_3D: &str = "Render 3D (CPU)";
+pub const REND_RESOLUCION: &str = "Resolución del visor";
+pub const REND_ANTIALIASING: &str = "Antialiasing";
+pub const REND_PLACA: &str = "Placa de video";
+pub const REND_BACKEND: &str = "Backend";
 
 // --- Temas ---
 pub const TEMA_OSCURO: &str = "Oscuro";
@@ -36,6 +68,8 @@ pub const ATAJO_ABRIR: &str = "Ctrl+O";
 pub const ATAJO_GUARDAR: &str = "Ctrl+S";
 pub const ATAJO_DESHACER: &str = "Ctrl+Z";
 pub const ATAJO_REHACER: &str = "Ctrl+Y";
+pub const ATAJO_ZOOM_TODO: &str = "Shift+Z";
+pub const ATAJO_RENDIMIENTO: &str = "F12";
 
 // --- Pestañas ---
 pub const PESTANA_VISOR: &str = "Visor 3D";
@@ -48,7 +82,7 @@ pub const ARBOL_VACIO: &str = "Todavía no hay piezas en el proyecto.";
 pub const MATERIALES_VACIO: &str = "El catálogo de maderas y tableros llega en la Fase 1.";
 
 // --- Barra de herramientas ---
-pub const HERRAMIENTAS_VACIO: &str = "Las herramientas de modelado llegan en la Fase 1.";
+pub const HERRAMIENTAS_VISTAS: &str = "Vistas:";
 
 // --- Barra de estado ---
 pub const ESTADO_HERRAMIENTA: &str = "Herramienta:";
@@ -67,3 +101,4 @@ pub const ERROR_ARRANQUE_AYUDA: &str = "Puede ser un problema con la placa de vi
 Probá actualizar los controladores de video. Si sigue fallando, abrí Garlopa con la variable \
 WGPU_BACKEND=gl para usar el modo de compatibilidad.";
 pub const ERROR_DETALLE: &str = "Detalle técnico:";
+pub const ERROR_VISOR_SIN_GPU: &str = "No se pudo usar la placa de video para el visor 3D.";

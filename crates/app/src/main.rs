@@ -18,15 +18,26 @@ mod visor;
 
 use cadenas as t;
 
+/// Ícono de la ventana: el mismo de la app y de los archivos `.garlopa`.
+const ICONO: &[u8] = include_bytes!("../../../empaquetado/icono/garlopa-256.png");
+
 fn main() -> std::process::ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
 
+    let mut ventana = egui::ViewportBuilder::default()
+        .with_title(t::TITULO_VENTANA)
+        // En Linux, el escritorio busca `garlopa.desktop` con este id (ícono y nombre).
+        .with_app_id("garlopa")
+        .with_inner_size([1280.0, 800.0])
+        .with_min_inner_size([800.0, 500.0]);
+    // Ícono provisorio (empaquetado/icono). En Wayland manda el del archivo .desktop.
+    match eframe::icon_data::from_png_bytes(ICONO) {
+        Ok(icono) => ventana = ventana.with_icon(icono),
+        Err(e) => log::warn!("No se pudo cargar el ícono de la ventana: {e}"),
+    }
+
     let opciones = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title(t::TITULO_VENTANA)
-            .with_app_id("garlopa")
-            .with_inner_size([1280.0, 800.0])
-            .with_min_inner_size([800.0, 500.0]),
+        viewport: ventana,
         renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };

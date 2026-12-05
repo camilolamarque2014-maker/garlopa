@@ -13,7 +13,11 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Color de identificación por pieza en Propiedades** (Fase 1 → Fase 6). El modelo ya lo tiene (`Pieza::color`), falta el control.
 - **Editor completo de materiales propios** (Fase 1 → Fase 6). Hoy se cambian nombre, color, densidad y notas. Faltan los datos mecánicos, la veta para el shader, e importar y exportar un material suelto.
 - **Archivos recientes y autor/escuela del manifiesto** (Fase 1 → Fase 6). El manifiesto ya tiene `autor` y `escuela`, pero no hay dónde cargarlos; tampoco hay "Abrir reciente".
-- **Asociar `.garlopa` al instalador** (Fase 1 → Fase 8). La app ya abre el archivo que recibe por la línea de comandos; falta que el instalador registre la extensión.
+- **Asociar `.garlopa` en los instaladores** (Fase 1 → Fase 8). Ya están el ícono provisorio (`empaquetado/icono`), el `.desktop` y el tipo MIME (`empaquetado/linux`), y la app abre el archivo que recibe al arrancar. En Ubuntu se puede probar con `empaquetado/linux/instalar-local.sh`. Falta:
+  - en el `.deb` y la AppImage, instalar esos mismos archivos (cargo-packager);
+  - en Windows, que el instalador registre `.garlopa` con el ícono y "abrir con Garlopa" (`file_associations` de cargo-packager) y meter `garlopa.ico` adentro del `.exe` (por ejemplo con `winresource`), para que el ejecutable y los accesos directos tengan ícono.
+- **Logo definitivo** (Fase 1 → Fase 8). El ícono actual es provisorio. Al tener el logo, reemplazar los PNG y el ICO de `empaquetado/icono` con los mismos nombres.
+- **Miniatura del proyecto en el explorador de archivos** (Fase 1 → Fase 8). El `.garlopa` ya trae `miniatura.png`; un "thumbnailer" de GNOME (y un manejador de vistas previas en Windows) podría mostrarla en lugar del ícono.
 - **Intervalo del guardado automático en las preferencias** (Fase 1 → Fase 6). Hoy son 5 minutos fijos (o `GARLOPA_AUTOGUARDADO` para probar).
 
 ## Modelado

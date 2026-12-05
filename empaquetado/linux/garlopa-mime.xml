@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tipo de archivo de los proyectos de Garlopa (un ZIP con extensión .garlopa). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-garlopa">
+    <comment>Proyecto de Garlopa</comment>
+    <comment xml:lang="es">Proyecto de Garlopa</comment>
+    <sub-class-of type="application/zip"/>
+    <!-- Mismo ícono que la app. -->
+    <icon name="garlopa"/>
+    <generic-icon name="garlopa"/>
+    <glob pattern="*.garlopa" weight="60"/>
+  </mime-type>
+</mime-info>

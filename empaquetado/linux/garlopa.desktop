@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Garlopa
+GenericName=Diseño de muebles
+Comment=Diseñá muebles de carpintería: piezas, materiales, despiece y planos
+Exec=garlopa %f
+Icon=garlopa
+Terminal=false
+Categories=Graphics;3DGraphics;Engineering;
+MimeType=application/x-garlopa;
+Keywords=carpintería;muebles;madera;despiece;CAD;
+StartupWMClass=garlopa

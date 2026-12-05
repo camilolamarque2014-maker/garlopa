@@ -4,6 +4,14 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Ícono provisorio y doble clic en los `.garlopa`
+**Qué:** la app y sus archivos usan el mismo ícono, que hoy es provisorio (un cepillo de carpintero sobre madera). Lo genera `empaquetado/icono/generar_icono.py` (Pillow) en PNG de 16 a 512 px y en ICO para Windows. La ventana lo carga con `eframe::icon_data::from_png_bytes`.
+- **Linux:** el `.desktop` (`empaquetado/linux/garlopa.desktop`, con el mismo id que la ventana: `garlopa`) declara `MimeType=application/x-garlopa`. El tipo MIME (`garlopa-mime.xml`) reconoce `*.garlopa`, desciende de `application/zip` y usa el ícono `garlopa`. El ícono también se instala como `application-x-garlopa`, por si el explorador busca el nombre estándar.
+- **Doble clic:** el sistema abre `garlopa <archivo>`, y la app abre el primer argumento al arrancar, pasando por la recuperación si hace falta.
+- **Instaladores:** registrar la extensión es tarea del instalador (`.deb`, AppImage, Windows), en la Fase 8. Para probar ya en Ubuntu, `empaquetado/linux/instalar-local.sh` instala los mismos archivos en `~/.local/share`, sin sudo, y `desinstalar-local.sh` los saca.
+
+**Por qué:** en Windows la asociación vive en el registro y la escribe el instalador. En Linux, los mismos archivos sirven para el paquete y para probar a mano. Que la app se registre sola al arrancar ensuciaría la PC de quien solo la prueba.
+
 ## 2026-12-05 · Archivo `.garlopa` (Fase 1)
 **Qué:** un ZIP (crate `zip` 9.9.0, solo con `deflate-flate2-zlib-rs`) con `manifiesto.json`, `proyecto.json`, `materiales/NNN_<id>.json` (un archivo por material propio) y `miniatura.png`.
 - **Versiones:** `manifiesto.version_formato` (hoy 1). Las migraciones son funciones sobre el JSON crudo (`serde_json::Value`), una por versión, en `exportar::archivo::MIGRACIONES`. Un archivo sin manifiesto es del formato 0 (piezas, grupos y etiquetas en listas); hay un test que abre uno escrito a mano. Un archivo de un formato más nuevo se rechaza con un mensaje que pide actualizar la app.

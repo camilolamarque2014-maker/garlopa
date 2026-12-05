@@ -170,6 +170,11 @@ impl Documento {
         self.version
     }
 
+    /// Como [`Self::version`], pero cambia solo con el modelo (no con la selección).
+    pub fn modelo(&self) -> u64 {
+        self.modelo
+    }
+
     /// Aplica un comando y lo deja en el historial. Si falla, avisa en la barra de estado.
     pub fn ejecutar(&mut self, comando: Comando, descripcion: &str) -> bool {
         match self

@@ -379,3 +379,12 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
   - con una pieza elegida, los avisos de sus uniones; sin nada elegido, todos los del proyecto, con «Ver» para elegir las piezas;
   - en la barra de estado, «⚠ n avisos», que lleva al primero.
 - **Cuándo:** se recalculan solo cuando cambia el modelo (no la selección). Con 100 módulos (1400 uniones) tardan 4,9 ms en release en la PC de desarrollo.
+
+## 2026-12-05 · Tabla de colores en la GPU
+**Qué:** las caras y aristas de las piezas no llevan su color en los vértices: llevan el número de su pieza, y el sombreador de vértices lee el color de una tabla. La tabla es una textura `Rgba8Unorm` de 1024 texeles de ancho, con dos por pieza (cara y arista), que crece de a filas. El número 0 es «sin pieza»: herrajes, ejes, grilla y vistas previas usan el color de sus vértices.
+- **Por qué una textura:** un buffer de almacenamiento no está garantizado en el respaldo GL, y un buffer uniforme tiene un límite de tamaño (16 KiB en las placas más viejas, unas 1000 piezas). Leer una textura con `textureLoad` en el sombreador de vértices funciona en GL ES 3.0 (sale como `texelFetch`), y 1024 de ancho entra en cualquier placa (el mínimo garantizado es 2048).
+- **Tres partes, cada una con su momento:**
+  - la geometría del modelo se rearma solo si cambia el modelo (`Documento::modelo`, que no cambia con la selección), qué piezas se están moviendo o qué unión está en vista previa;
+  - los colores se rearman con cada cambio de selección, de lo resaltado, del grupo abierto, del tema o de los rayos X (la opacidad de los rayos X va en la tabla);
+  - lo que se mueve con el mouse (las piezas que se arrastran o copian y los herrajes de la unión en vista previa) va en una capa aparte, con sus colores en los vértices: son pocas cosas.
+- **Medido:** con 45 módulos (495 piezas agujereadas), elegir o resaltar una pieza pasó de rearmar y subir toda la escena (27 ms en release) a 0,03 ms. El F12 muestra los dos tiempos por separado.

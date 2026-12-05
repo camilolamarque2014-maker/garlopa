@@ -1,19 +1,21 @@
 //! Pestaña del visor 3D: maneja el mouse (cámara estilo SketchUp y herramientas), le pide
 //! el cuadro al renderer y lo muestra como una imagen dentro de la interfaz.
 
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use egui::{Color32, CursorIcon, PointerButton, Pos2, Rect, Sense};
 use geometria::cache::CacheMallas;
 use geometria::picking::Rayo;
 use glam::Vec2;
-use render::{Camara, Escena, EstiloVisor, RendererVisor, Vista};
+use nucleo::{IdPieza, IdUnion};
+use render::{Camara, ColoresPieza, Escena, EstiloVisor, RendererVisor, Vista};
 
 use crate::arrastre::ArrastreContinuo;
 use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::editor_union::EditorUnion;
-use crate::escena_modelo::{self, color};
+use crate::escena_modelo::{self, GeometriaModelo, color};
 use crate::herramientas::{EntradaVisor, Herramienta, Proyector, TeclaEje};
 use crate::tema::Paleta;
 
@@ -26,6 +28,14 @@ const MARGEN_ENCUADRE: f32 = 1.15;
 
 /// Cada cuánto se rearma la escena mientras el hilo de CSG sigue entregando piezas.
 const REARMAR_MIENTRAS_CORTA: Duration = Duration::from_millis(250);
+
+/// De qué depende la geometría del modelo (ver [`escena_modelo::geometria_del_proyecto`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ClaveGeometria {
+    modelo: u64,
+    reemplazadas: BTreeSet<IdPieza>,
+    previa: Option<IdUnion>,
+}
 
 /// Acciones de cámara que vienen de menús, botones o atajos.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,8 +55,11 @@ pub struct InfoVisor {
     pub muestras: u32,
     /// Tiempo de CPU del último render 3D, en milisegundos.
     pub ms_render: f32,
-    /// Tiempo de CPU en rearmar la escena la última vez que cambió el modelo.
+    /// Tiempo de CPU en rearmar la geometría la última vez que cambió el modelo.
     pub ms_escena: f32,
+    /// Tiempo de CPU en rearmar los colores y lo que se mueve (con cada cambio de
+    /// selección, de lo resaltado o de la herramienta).
+    pub ms_colores: f32,
     /// Tiempo del último corte CSG de una pieza (en el hilo aparte).
     pub ms_csg: f32,
     pub piezas: usize,
@@ -58,8 +71,15 @@ pub struct Visor {
     estilo: EstiloVisor,
     renderer: Option<RendererVisor>,
     textura: Option<egui::TextureId>,
-    /// Escena del modelo ya armada y de qué versión del documento y de la herramienta salió.
-    escena: Escena,
+    /// Geometría del modelo ya armada, y de qué estado del modelo salió.
+    geometria: GeometriaModelo,
+    clave_geometria: Option<ClaveGeometria>,
+    geometria_pendiente: bool,
+    /// Colores de las piezas y lo que se mueve con el mouse, y de qué versión del
+    /// documento (incluye la selección) y de la herramienta salieron.
+    colores: Vec<ColoresPieza>,
+    moviles: Escena,
+    rayos_x_escena: bool,
     version_escena: Option<(u64, (u8, u64), bool)>,
     /// Mallas cortadas de las piezas con uniones.
     cache: CacheMallas,
@@ -70,7 +90,7 @@ pub struct Visor {
     /// Cuándo se armó la escena por última vez.
     armada: Instant,
     rayos_x: bool,
-    escena_pendiente: bool,
+    colores_pendientes: bool,
     /// Versión de la vista previa de la herramienta que está en el renderer.
     version_previa: Option<(u8, u64)>,
     previa: Escena,
@@ -92,14 +112,19 @@ impl Visor {
             estilo: estilo_desde(paleta),
             renderer: None,
             textura: None,
-            escena: Escena::default(),
+            geometria: GeometriaModelo::default(),
+            clave_geometria: None,
+            geometria_pendiente: true,
+            colores: Vec::new(),
+            moviles: Escena::default(),
+            rayos_x_escena: false,
             version_escena: None,
             cache: CacheMallas::new(),
             editor: EditorUnion::default(),
             mallas_nuevas: false,
             armada: Instant::now(),
             rayos_x: false,
-            escena_pendiente: true,
+            colores_pendientes: true,
             version_previa: None,
             previa: Escena::default(),
             previa_pendiente: false,
@@ -206,25 +231,60 @@ impl Visor {
             && (!self.cache.trabajando() || self.armada.elapsed() >= REARMAR_MIENTRAS_CORTA)
         {
             self.mallas_nuevas = false;
+            self.clave_geometria = None;
             self.version_escena = None;
         }
         // ¿Cambió el modelo, la selección, lo resaltado, la vista previa o los rayos X?
         let clave_escena = (doc.version(), herramienta.clave_escena(), self.rayos_x);
         if self.version_escena != Some(clave_escena) {
-            let inicio = Instant::now();
             let ajustes = herramienta.ajustes_escena(doc);
-            let opciones = escena_modelo::Opciones {
-                ajustes: &ajustes,
-                rayos_x: self.rayos_x,
+            // La geometría se rearma solo si cambió el modelo, qué piezas se están moviendo
+            // o qué unión se ve como vista previa. Elegir o resaltar cambia solo los colores.
+            let clave_geometria = ClaveGeometria {
+                modelo: doc.modelo(),
+                reemplazadas: ajustes.reemplazadas.clone(),
+                previa: doc.previa_union().map(|u| u.id),
             };
-            self.escena =
-                escena_modelo::escena_del_proyecto(doc, paleta, &opciones, &mut self.cache);
-            self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;
-            self.armada = Instant::now();
+            if self.clave_geometria.as_ref() != Some(&clave_geometria) {
+                let inicio = Instant::now();
+                self.geometria = escena_modelo::geometria_del_proyecto(
+                    doc,
+                    &ajustes.reemplazadas,
+                    &mut self.cache,
+                );
+                self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;
+                self.armada = Instant::now();
+                self.clave_geometria = Some(clave_geometria);
+                self.geometria_pendiente = true;
+            }
+            let inicio = Instant::now();
+            let rayos_x = escena_modelo::con_rayos_x(doc, self.rayos_x);
+            self.colores = escena_modelo::colores_del_proyecto(
+                doc,
+                paleta,
+                &self.geometria,
+                &ajustes,
+                rayos_x,
+            );
+            self.moviles = escena_modelo::moviles(
+                doc,
+                paleta,
+                &self.geometria,
+                &ajustes,
+                rayos_x,
+                &mut self.cache,
+            );
+            self.rayos_x_escena = rayos_x;
+            self.info.ms_colores = inicio.elapsed().as_secs_f32() * 1000.0;
+            let escena = &self.geometria.escena;
             self.info.piezas = doc.proyecto.piezas.len();
-            self.info.triangulos = (self.escena.caras.len() + self.escena.herrajes.len()) / 3;
+            self.info.triangulos = (escena.caras.len()
+                + escena.herrajes.len()
+                + self.moviles.caras.len()
+                + self.moviles.herrajes.len())
+                / 3;
             self.version_escena = Some(clave_escena);
-            self.escena_pendiente = true;
+            self.colores_pendientes = true;
             self.redibujar = true;
         }
         let clave_previa = herramienta.clave_vista_previa();
@@ -256,9 +316,15 @@ impl Visor {
             renderer.poner_estilo(&estado.device, self.estilo);
             self.estilo_pendiente = false;
         }
-        if self.escena_pendiente {
-            renderer.poner_escena(&estado.device, &self.escena);
-            self.escena_pendiente = false;
+        if self.geometria_pendiente {
+            renderer.poner_escena(&estado.device, &self.geometria.escena);
+            self.geometria_pendiente = false;
+        }
+        if self.colores_pendientes {
+            renderer.poner_colores(&estado.device, &estado.queue, &self.colores);
+            renderer.poner_moviles(&estado.device, &self.moviles);
+            renderer.poner_rayos_x(self.rayos_x_escena);
+            self.colores_pendientes = false;
         }
         if self.previa_pendiente {
             renderer.poner_temporal(&estado.device, &self.previa);

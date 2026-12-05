@@ -1,6 +1,6 @@
 //! Arma la escena del visor (render) a partir del modelo (nucleo + geometria).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::f32::consts::TAU;
 
 use egui::Color32;
@@ -10,8 +10,8 @@ use geometria::uniones::calcular_en;
 use glam::{DVec3, Vec3};
 use nucleo::union::{Herraje, Operacion, TipoHerraje};
 use nucleo::{IdPieza, Pieza};
-use render::Escena;
-use render::escena::Color;
+use render::escena::{Color, SIN_PIEZA};
+use render::{ColoresPieza, Escena};
 
 use crate::documento::Documento;
 use crate::herramientas::AjustesEscena;
@@ -36,38 +36,36 @@ const COLOR_METAL: [u8; 3] = [150, 154, 160];
 /// Lados de los cilindros de los herrajes: son chicos y hay muchos, alcanza con pocos.
 const LADOS_HERRAJE: u32 = 12;
 
-/// Lo que se le pide al visor además del modelo.
-pub struct Opciones<'a> {
-    pub ajustes: &'a AjustesEscena,
-    pub rayos_x: bool,
+/// La geometría del modelo, armada solo cuando cambia el modelo (no con la selección).
+#[derive(Default)]
+pub struct GeometriaModelo {
+    pub escena: Escena,
+    /// De qué pieza es cada entrada de la tabla de colores: `piezas[i]` es la entrada
+    /// `i + 1` (la 0 es "sin pieza").
+    pub piezas: Vec<IdPieza>,
+    /// Los cortes de cada pieza, para dibujar con los suyos a las que se mueven.
+    operaciones: HashMap<IdPieza, Vec<Operacion>>,
 }
 
-/// Todas las piezas visibles, con su color de material, la selección y lo que está bajo el
-/// mouse resaltados, y los cambios provisorios de la herramienta (piezas que se mueven).
-/// Las piezas con uniones se dibujan con sus cortes (de la caché, que los calcula en otro
-/// hilo; mientras tanto va la caja lisa) y con sus herrajes.
-pub fn escena_del_proyecto(
+/// Con una unión en vista previa, los rayos X se prenden solos: los herrajes quedan adentro
+/// de las piezas.
+pub fn con_rayos_x(doc: &Documento, rayos_x: bool) -> bool {
+    rayos_x || doc.previa_union().is_some()
+}
+
+/// Todas las piezas visibles menos las `reemplazadas` (las que se están moviendo), con sus
+/// cortes (de la caché, que los calcula en otro hilo; mientras tanto va la caja lisa) y los
+/// herrajes de sus uniones. Las piezas no llevan color: lo toman de la tabla que arma
+/// [`colores_del_proyecto`].
+pub fn geometria_del_proyecto(
     doc: &Documento,
-    paleta: &Paleta,
-    opciones: &Opciones<'_>,
+    reemplazadas: &BTreeSet<IdPieza>,
     cache: &mut CacheMallas,
-) -> Escena {
-    let ajustes = opciones.ajustes;
-    // Con una unión en vista previa, los rayos X se prenden solos: los herrajes quedan
-    // adentro de las piezas.
+) -> GeometriaModelo {
     let previa = doc.previa_union();
-    let rayos_x = opciones.rayos_x || previa.is_some();
-    let mut e = Escena {
-        rayos_x,
-        ..Escena::default()
-    };
-    let seleccion = color(paleta.seleccion_visor);
-    let aristas = color(paleta.aristas);
-    let fondo = color(paleta.fondo_visor);
-    let opacidad = if rayos_x { OPACIDAD_RAYOS_X } else { 1.0 };
+    let mut g = GeometriaModelo::default();
 
     // Cada unión se calcula una sola vez: da los cortes de las dos piezas y los herrajes.
-    let mut operaciones: HashMap<IdPieza, Vec<Operacion>> = HashMap::new();
     let mut herrajes: Vec<Herraje> = Vec::new();
     for union in doc.proyecto.uniones.values() {
         // La que se está editando se ve como vista previa.
@@ -76,66 +74,120 @@ pub fn escena_del_proyecto(
         }
         let r = calcular_en(union, &doc.proyecto);
         for (id, op) in r.operaciones {
-            operaciones.entry(id).or_default().push(op);
+            g.operaciones.entry(id).or_default().push(op);
         }
         let visibles = union.piezas.iter().all(|id| {
-            doc.proyecto.piezas.get(id).is_some_and(|p| !p.oculta)
-                && !ajustes.reemplazadas.contains(id)
+            doc.proyecto.piezas.get(id).is_some_and(|p| !p.oculta) && !reemplazadas.contains(id)
         });
         if visibles {
             herrajes.extend(r.herrajes);
         }
     }
-    let mut malla_de = |p: &Pieza| {
-        operaciones
-            .get(&p.id)
-            .and_then(|ops| cache.malla(p.id, &p.medidas, ops))
-    };
 
+    let sin_color = [0.0; 4];
     for p in doc.proyecto.piezas_visibles() {
-        if ajustes.reemplazadas.contains(&p.id) {
+        if reemplazadas.contains(&p.id) {
             continue;
         }
-        let base = srgb(doc.color_de_pieza(p));
-        let (cara, arista) = if doc.esta_seleccionada(p.id) {
-            (mezclar(base, seleccion, TINTE_SELECCION), seleccion)
-        } else if ajustes.resaltadas.contains(&p.id) {
-            (
-                mezclar(base, seleccion, TINTE_RESALTADO),
-                mezclar(aristas, seleccion, ARISTAS_RESALTADO),
-            )
-        } else if doc.esta_atenuada(p.id) {
-            (
-                mezclar(base, fondo, ATENUADO),
-                mezclar(aristas, fondo, ATENUADO),
-            )
-        } else {
-            (base, aristas)
-        };
-        let cara = con_opacidad(cara, opacidad);
-        match malla_de(p) {
-            Some(m) => agregar_pieza_cortada(&mut e, p, &m, cara, arista),
-            None => agregar_pieza(&mut e, p, cara, arista),
+        g.piezas.push(p.id);
+        g.escena.pieza = u32::try_from(g.piezas.len()).unwrap_or(SIN_PIEZA);
+        let malla = g
+            .operaciones
+            .get(&p.id)
+            .and_then(|ops| cache.malla(p.id, &p.medidas, ops));
+        match malla {
+            Some(m) => agregar_pieza_cortada(&mut g.escena, p, &m, sin_color, sin_color),
+            None => agregar_pieza(&mut g.escena, p, sin_color, sin_color),
         }
     }
+    g.escena.pieza = SIN_PIEZA;
+    for h in &herrajes {
+        agregar_herraje(&mut g.escena, h, None);
+    }
+    let vivas: HashSet<IdPieza> = doc.proyecto.piezas.keys().copied().collect();
+    cache.retener(&vivas);
+    g
+}
+
+/// El color de cada pieza de la geometría: el de su material, con la selección y lo que está
+/// bajo el mouse resaltados, y las de afuera del grupo abierto atenuadas. En rayos X, las
+/// caras son casi transparentes.
+pub fn colores_del_proyecto(
+    doc: &Documento,
+    paleta: &Paleta,
+    geometria: &GeometriaModelo,
+    ajustes: &AjustesEscena,
+    rayos_x: bool,
+) -> Vec<ColoresPieza> {
+    let seleccion = color(paleta.seleccion_visor);
+    let aristas = color(paleta.aristas);
+    let fondo = color(paleta.fondo_visor);
+    let opacidad = if rayos_x { OPACIDAD_RAYOS_X } else { 1.0 };
+    geometria
+        .piezas
+        .iter()
+        .map(|id| {
+            let Some(p) = doc.proyecto.piezas.get(id) else {
+                return ColoresPieza {
+                    cara: [0.0; 4],
+                    arista: [0.0; 4],
+                };
+            };
+            let base = srgb(doc.color_de_pieza(p));
+            let (cara, arista) = if doc.esta_seleccionada(p.id) {
+                (mezclar(base, seleccion, TINTE_SELECCION), seleccion)
+            } else if ajustes.resaltadas.contains(&p.id) {
+                (
+                    mezclar(base, seleccion, TINTE_RESALTADO),
+                    mezclar(aristas, seleccion, ARISTAS_RESALTADO),
+                )
+            } else if doc.esta_atenuada(p.id) {
+                (
+                    mezclar(base, fondo, ATENUADO),
+                    mezclar(aristas, fondo, ATENUADO),
+                )
+            } else {
+                (base, aristas)
+            };
+            ColoresPieza {
+                cara: con_opacidad(cara, opacidad),
+                arista,
+            }
+        })
+        .collect()
+}
+
+/// Lo que cambia con el mouse: las piezas provisorias de la herramienta (movidas o copias),
+/// dibujadas como seleccionadas, y los herrajes de la unión en vista previa. Son pocas
+/// cosas, así que llevan sus colores en los vértices.
+pub fn moviles(
+    doc: &Documento,
+    paleta: &Paleta,
+    geometria: &GeometriaModelo,
+    ajustes: &AjustesEscena,
+    rayos_x: bool,
+    cache: &mut CacheMallas,
+) -> Escena {
+    let mut e = Escena::default();
+    let seleccion = color(paleta.seleccion_visor);
+    let opacidad = if rayos_x { OPACIDAD_RAYOS_X } else { 1.0 };
     for p in &ajustes.extra {
         let base = srgb(doc.color_de_pieza(p));
         let cara = con_opacidad(mezclar(base, seleccion, TINTE_SELECCION), opacidad);
-        match malla_de(p) {
+        let malla = geometria
+            .operaciones
+            .get(&p.id)
+            .and_then(|ops| cache.malla(p.id, &p.medidas, ops));
+        match malla {
             Some(m) => agregar_pieza_cortada(&mut e, p, &m, cara, seleccion),
             None => agregar_pieza(&mut e, p, cara, seleccion),
         }
     }
-    for h in &herrajes {
-        agregar_herraje(&mut e, h, None);
-    }
-    if let Some(u) = previa {
+    if let Some(u) = doc.previa_union() {
         for h in &calcular_en(u, &doc.proyecto).herrajes {
             agregar_herraje(&mut e, h, Some(seleccion));
         }
     }
-    let vivas: HashSet<IdPieza> = doc.proyecto.piezas.keys().copied().collect();
-    cache.retener(&vivas);
     e
 }
 

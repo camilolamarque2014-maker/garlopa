@@ -10,12 +10,15 @@ use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt as _;
 
 use crate::camara::Camara;
-use crate::escena::{self, Escena, EstiloVisor, VerticeCara, VerticeLinea};
+use crate::escena::{self, ColoresPieza, Escena, EstiloVisor, VerticeCara, VerticeLinea};
 
 /// Formato que exige egui-wgpu para las texturas propias que se muestran en la interfaz.
 pub const FORMATO_COLOR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const FORMATO_PROFUNDIDAD: wgpu::TextureFormat = wgpu::TextureFormat::Depth24Plus;
 const MUESTRAS_DESEADAS: u32 = 4;
+/// Texeles por fila de la tabla de colores (tiene que coincidir con el sombreador). Con 1024
+/// entra en cualquier placa: el mínimo garantizado es 2048.
+const ANCHO_TABLA: u32 = 1024;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -53,6 +56,76 @@ impl Malla {
     }
 }
 
+/// Lo que se dibuja de una escena: caras, aristas y herrajes.
+#[derive(Default)]
+struct Capa {
+    caras: Option<Malla>,
+    aristas: Option<Malla>,
+    herrajes: Option<Malla>,
+}
+
+impl Capa {
+    fn nueva(device: &wgpu::Device, etiqueta: &str, escena: &Escena) -> Self {
+        Self {
+            caras: Malla::nueva(device, &format!("{etiqueta}_caras"), &escena.caras),
+            aristas: Malla::nueva(device, &format!("{etiqueta}_aristas"), &escena.aristas),
+            herrajes: Malla::nueva(device, &format!("{etiqueta}_herrajes"), &escena.herrajes),
+        }
+    }
+}
+
+/// La tabla de colores de las piezas: una textura de [`ANCHO_TABLA`] texeles de ancho, con
+/// dos por pieza (cara y arista). Crece de a filas cuando no alcanza.
+struct TablaColores {
+    textura: wgpu::Texture,
+    filas: u32,
+}
+
+impl TablaColores {
+    fn nueva(device: &wgpu::Device, filas: u32) -> Self {
+        let textura = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("garlopa_tabla_colores"),
+            size: wgpu::Extent3d {
+                width: ANCHO_TABLA,
+                height: filas,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        Self { textura, filas }
+    }
+}
+
+/// Filas de la tabla para `piezas` entradas (la entrada 0 queda libre: es "sin pieza").
+fn filas_para(piezas: usize) -> u32 {
+    let texeles = (piezas as u64 + 1) * 2;
+    u32::try_from(texeles.div_ceil(u64::from(ANCHO_TABLA)))
+        .unwrap_or(u32::MAX)
+        .max(1)
+}
+
+/// Los bytes de la tabla, fila por fila: la entrada `i` de `colores` es la pieza `i + 1`.
+fn bytes_tabla(colores: &[ColoresPieza], filas: u32) -> Vec<u8> {
+    let a_byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let mut bytes = vec![0; filas as usize * ANCHO_TABLA as usize * 4];
+    for (i, c) in colores.iter().enumerate() {
+        for (k, color) in [c.cara, c.arista].into_iter().enumerate() {
+            let texel = (i + 1) * 2 + k;
+            if let Some(destino) = bytes.get_mut(texel * 4..texel * 4 + 4) {
+                for (d, v) in destino.iter_mut().zip(color) {
+                    *d = a_byte(v);
+                }
+            }
+        }
+    }
+    bytes
+}
+
 /// Texturas donde se dibuja, para un tamaño dado.
 struct Objetivos {
     tamano: [u32; 2],
@@ -71,10 +144,14 @@ pub struct RendererVisor {
     pipeline_ejes: wgpu::RenderPipeline,
     pipeline_grilla: wgpu::RenderPipeline,
     uniformes: wgpu::Buffer,
+    disposicion_grupo: wgpu::BindGroupLayout,
     grupo: wgpu::BindGroup,
-    caras: Option<Malla>,
-    aristas: Option<Malla>,
-    herrajes: Option<Malla>,
+    tabla: TablaColores,
+    /// El modelo: sus piezas toman el color de la tabla.
+    modelo: Capa,
+    /// Lo que cambia mientras se mueve el mouse (piezas que se arrastran, herrajes de la
+    /// unión en vista previa), con sus propios colores.
+    moviles: Capa,
     rayos_x: bool,
     /// Lo que se está dibujando y todavía no es parte del modelo (vista previa).
     temporal_caras: Option<Malla>,
@@ -96,16 +173,28 @@ impl RendererVisor {
 
         let disposicion_grupo = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("garlopa_globales"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: NonZeroU64::new(size_of::<Globales>() as u64),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: NonZeroU64::new(size_of::<Globales>() as u64),
+                    },
+                    count: None,
                 },
-                count: None,
-            }],
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
         });
         let uniformes = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("garlopa_globales"),
@@ -113,14 +202,8 @@ impl RendererVisor {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let grupo = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("garlopa_globales"),
-            layout: &disposicion_grupo,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: uniformes.as_entire_binding(),
-            }],
-        });
+        let tabla = TablaColores::nueva(device, 1);
+        let grupo = crear_grupo(device, &disposicion_grupo, &uniformes, &tabla);
         let disposicion = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("garlopa_tecnico"),
             bind_group_layouts: &[Some(&disposicion_grupo)],
@@ -134,8 +217,8 @@ impl RendererVisor {
             muestras,
         };
         let atributos_cara =
-            wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x4];
-        let atributos_linea = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4];
+            wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Uint32];
+        let atributos_linea = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Uint32];
         let capa_cara = wgpu::VertexBufferLayout {
             array_stride: size_of::<VerticeCara>() as u64,
             step_mode: wgpu::VertexStepMode::Vertex,
@@ -228,10 +311,11 @@ impl RendererVisor {
             pipeline_ejes,
             pipeline_grilla,
             uniformes,
+            disposicion_grupo,
             grupo,
-            caras: None,
-            aristas: None,
-            herrajes: None,
+            tabla,
+            modelo: Capa::default(),
+            moviles: Capa::default(),
             rayos_x: false,
             temporal_caras: None,
             temporal_aristas: None,
@@ -249,11 +333,60 @@ impl RendererVisor {
         self.muestras
     }
 
+    /// La geometría del modelo. Sus piezas toman el color de [`Self::poner_colores`].
     pub fn poner_escena(&mut self, device: &wgpu::Device, escena: &Escena) {
-        self.caras = Malla::nueva(device, "garlopa_caras", &escena.caras);
-        self.aristas = Malla::nueva(device, "garlopa_aristas", &escena.aristas);
-        self.herrajes = Malla::nueva(device, "garlopa_herrajes", &escena.herrajes);
-        self.rayos_x = escena.rayos_x;
+        self.modelo = Capa::nueva(device, "garlopa_modelo", escena);
+    }
+
+    /// Lo que se mueve con el mouse, dibujado como parte del modelo (también en rayos X).
+    pub fn poner_moviles(&mut self, device: &wgpu::Device, escena: &Escena) {
+        self.moviles = Capa::nueva(device, "garlopa_moviles", escena);
+    }
+
+    /// Los colores de las piezas: la entrada `i` es la de los vértices con pieza `i + 1`.
+    pub fn poner_colores(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        colores: &[ColoresPieza],
+    ) {
+        let filas = filas_para(colores.len());
+        if filas > self.tabla.filas {
+            // Crece con margen, para no recrearla con cada pieza nueva.
+            self.tabla = TablaColores::nueva(device, filas.saturating_mul(2));
+            self.grupo = crear_grupo(
+                device,
+                &self.disposicion_grupo,
+                &self.uniformes,
+                &self.tabla,
+            );
+        }
+        let bytes = bytes_tabla(colores, filas);
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.tabla.textura,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &bytes,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ANCHO_TABLA * 4),
+                rows_per_image: Some(filas),
+            },
+            wgpu::Extent3d {
+                width: ANCHO_TABLA,
+                height: filas,
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+
+    /// Rayos X: las caras de las piezas al final, transparentes (su opacidad viene en los
+    /// colores).
+    pub fn poner_rayos_x(&mut self, rayos_x: bool) {
+        self.rayos_x = rayos_x;
     }
 
     /// Geometría provisoria (por ejemplo, la pieza que se está dibujando). Se reemplaza
@@ -348,21 +481,34 @@ impl RendererVisor {
             // ejes donde coinciden, como en SketchUp) y la grilla al final, sin escribir
             // profundidad. En rayos X las caras de las piezas pasan al final, transparentes:
             // los herrajes y las aristas de atrás se ven a través.
-            let (caras_opacas, caras_transparentes) = if self.rayos_x {
-                (&None, &self.caras)
+            let pipeline_piezas = if self.rayos_x {
+                &self.pipeline_caras_transparentes
             } else {
-                (&self.caras, &None)
+                &self.pipeline_caras
             };
-            for (pipeline, malla) in [
-                (&self.pipeline_caras, caras_opacas),
-                (&self.pipeline_caras, &self.herrajes),
-                (&self.pipeline_caras, &self.temporal_caras),
-                (&self.pipeline_ejes, &self.ejes),
-                (&self.pipeline_aristas, &self.aristas),
-                (&self.pipeline_aristas, &self.temporal_aristas),
-                (&self.pipeline_caras_transparentes, caras_transparentes),
-                (&self.pipeline_grilla, &self.grilla),
-            ] {
+            let piezas = [
+                (pipeline_piezas, &self.modelo.caras),
+                (pipeline_piezas, &self.moviles.caras),
+            ];
+            let (antes, despues): (&[_], &[_]) = if self.rayos_x {
+                (&[], &piezas)
+            } else {
+                (&piezas, &[])
+            };
+            for (pipeline, malla) in antes
+                .iter()
+                .chain(&[
+                    (&self.pipeline_caras, &self.modelo.herrajes),
+                    (&self.pipeline_caras, &self.moviles.herrajes),
+                    (&self.pipeline_caras, &self.temporal_caras),
+                    (&self.pipeline_ejes, &self.ejes),
+                    (&self.pipeline_aristas, &self.modelo.aristas),
+                    (&self.pipeline_aristas, &self.moviles.aristas),
+                    (&self.pipeline_aristas, &self.temporal_aristas),
+                ])
+                .chain(despues)
+                .chain(&[(&self.pipeline_grilla, &self.grilla)])
+            {
                 if let Some(malla) = malla {
                     pass.set_pipeline(pipeline);
                     malla.dibujar(&mut pass);
@@ -372,6 +518,31 @@ impl RendererVisor {
         queue.submit([codificador.finish()]);
         recreadas
     }
+}
+
+fn crear_grupo(
+    device: &wgpu::Device,
+    disposicion: &wgpu::BindGroupLayout,
+    uniformes: &wgpu::Buffer,
+    tabla: &TablaColores,
+) -> wgpu::BindGroup {
+    let vista_tabla = tabla
+        .textura
+        .create_view(&wgpu::TextureViewDescriptor::default());
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("garlopa_globales"),
+        layout: disposicion,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniformes.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::TextureView(&vista_tabla),
+            },
+        ],
+    })
 }
 
 /// 4x MSAA si la placa lo soporta para color y profundidad; si no, sin antialiasing.
@@ -503,5 +674,32 @@ impl FabricaPipelines<'_> {
                 multiview_mask: None,
                 cache: None,
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_tabla_crece_de_a_filas() {
+        // 511 piezas + la entrada libre = 1024 texeles: una fila justa.
+        assert_eq!(filas_para(0), 1);
+        assert_eq!(filas_para(511), 1);
+        assert_eq!(filas_para(512), 2);
+    }
+
+    #[test]
+    fn cada_pieza_ocupa_dos_texeles_desde_la_entrada_1() {
+        let colores = [ColoresPieza {
+            cara: [1.0, 0.0, 0.0, 0.25],
+            arista: [0.0, 0.0, 1.0, 1.0],
+        }];
+        let b = bytes_tabla(&colores, 1);
+        assert_eq!(b.len(), ANCHO_TABLA as usize * 4);
+        // Texeles 0 y 1 (sin pieza) vacíos; 2 la cara y 3 la arista de la pieza 1.
+        assert_eq!(&b[0..8], &[0; 8]);
+        assert_eq!(&b[8..12], &[255, 0, 0, 64]);
+        assert_eq!(&b[12..16], &[0, 0, 255, 255]);
     }
 }

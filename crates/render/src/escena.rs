@@ -3,11 +3,20 @@
 //!
 //! Los colores son `[r, g, b, a]` en 0..1, en espacio sRGB (los mismos valores que la paleta
 //! de la interfaz).
+//!
+//! Las caras y aristas de las piezas no llevan su color: llevan el número de su pieza, y el
+//! color sale de una tabla chica que está en la GPU ([`ColoresPieza`]). Así, elegir o
+//! resaltar una pieza reescribe solo la tabla, sin volver a subir la geometría. Los
+//! vértices con pieza [`SIN_PIEZA`] (herrajes, ejes, grilla, vistas previas) usan su propio
+//! color.
 
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 
 pub type Color = [f32; 4];
+
+/// Número de pieza de los vértices que usan su propio color.
+pub const SIN_PIEZA: u32 = 0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
@@ -15,6 +24,8 @@ pub struct VerticeCara {
     pub posicion: [f32; 3],
     pub normal: [f32; 3],
     pub color: Color,
+    /// Entrada de la tabla de colores, o [`SIN_PIEZA`].
+    pub pieza: u32,
 }
 
 #[repr(C)]
@@ -22,6 +33,15 @@ pub struct VerticeCara {
 pub struct VerticeLinea {
     pub posicion: [f32; 3],
     pub color: Color,
+    /// Entrada de la tabla de colores, o [`SIN_PIEZA`].
+    pub pieza: u32,
+}
+
+/// Colores de una pieza en la tabla de la GPU.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ColoresPieza {
+    pub cara: Color,
+    pub arista: Color,
 }
 
 /// Lo que hay en el modelo: caras (triángulos) y aristas (segmentos).
@@ -32,8 +52,9 @@ pub struct Escena {
     /// Triángulos de los herrajes (tarugos, tornillos…). Van aparte porque en rayos X se
     /// dibujan opacos mientras las piezas se vuelven transparentes.
     pub herrajes: Vec<VerticeCara>,
-    /// Rayos X: las caras de las piezas se dibujan transparentes y sin tapar lo de atrás.
-    pub rayos_x: bool,
+    /// Entrada de la tabla de colores de lo que se agrega ahora (caras y aristas; los
+    /// herrajes van siempre con su color). Con [`SIN_PIEZA`], cada vértice lleva el suyo.
+    pub pieza: u32,
     /// Caja que envuelve la escena (mínimo, máximo), para "zoom a todo".
     pub caja: Option<(Vec3, Vec3)>,
 }
@@ -69,6 +90,7 @@ impl Escena {
                     posicion: esquina(i).to_array(),
                     normal: normal.to_array(),
                     color: color_cara,
+                    pieza: self.pieza,
                 });
             }
         }
@@ -91,6 +113,7 @@ impl Escena {
                 self.aristas.push(VerticeLinea {
                     posicion: esquina(i).to_array(),
                     color: color_arista,
+                    pieza: self.pieza,
                 });
             }
         }
@@ -109,6 +132,7 @@ impl Escena {
                 posicion: v.to_array(),
                 normal: normal.to_array(),
                 color,
+                pieza: self.pieza,
             });
         }
         for v in esquinas {
@@ -119,7 +143,7 @@ impl Escena {
     /// Agrega un triángulo de pieza con normal plana. Los vértices van en sentido
     /// antihorario visto desde afuera. Los triángulos degenerados se descartan.
     pub fn agregar_triangulo(&mut self, vertices: [Vec3; 3], color: Color) {
-        if empujar_triangulo(&mut self.caras, vertices, color) {
+        if empujar_triangulo(&mut self.caras, vertices, color, self.pieza) {
             let [a, b, c] = vertices;
             self.ampliar_caja(a.min(b).min(c), a.max(b).max(c));
         }
@@ -127,7 +151,7 @@ impl Escena {
 
     /// Como [`Self::agregar_triangulo`], pero para un herraje.
     pub fn agregar_triangulo_herraje(&mut self, vertices: [Vec3; 3], color: Color) {
-        empujar_triangulo(&mut self.herrajes, vertices, color);
+        empujar_triangulo(&mut self.herrajes, vertices, color, SIN_PIEZA);
     }
 
     pub fn agregar_linea(&mut self, a: Vec3, b: Vec3, color: Color) {
@@ -135,6 +159,7 @@ impl Escena {
             self.aristas.push(VerticeLinea {
                 posicion: v.to_array(),
                 color,
+                pieza: self.pieza,
             });
         }
         self.ampliar_caja(a.min(b), a.max(b));
@@ -160,7 +185,12 @@ impl Escena {
 }
 
 /// Agrega un triángulo con su normal geométrica. Devuelve `false` si era degenerado.
-fn empujar_triangulo(destino: &mut Vec<VerticeCara>, v: [Vec3; 3], color: Color) -> bool {
+fn empujar_triangulo(
+    destino: &mut Vec<VerticeCara>,
+    v: [Vec3; 3],
+    color: Color,
+    pieza: u32,
+) -> bool {
     let normal = (v[1] - v[0]).cross(v[2] - v[0]);
     if normal.length_squared() <= f32::EPSILON * f32::EPSILON {
         return false;
@@ -171,6 +201,7 @@ fn empujar_triangulo(destino: &mut Vec<VerticeCara>, v: [Vec3; 3], color: Color)
             posicion: p.to_array(),
             normal,
             color,
+            pieza,
         });
     }
     true
@@ -211,8 +242,13 @@ pub fn lineas_grilla(estilo: &EstiloVisor) -> Vec<VerticeLinea> {
         };
         let c = i as f32 * PASO_GRILLA;
         for (a, b) in [([c, -l, 0.0], [c, l, 0.0]), ([-l, c, 0.0], [l, c, 0.0])] {
-            v.push(VerticeLinea { posicion: a, color });
-            v.push(VerticeLinea { posicion: b, color });
+            for posicion in [a, b] {
+                v.push(VerticeLinea {
+                    posicion,
+                    color,
+                    pieza: SIN_PIEZA,
+                });
+            }
         }
     }
     v
@@ -229,22 +265,18 @@ pub fn lineas_ejes(estilo: &EstiloVisor) -> Vec<VerticeLinea> {
     ] {
         let positivo = (eje * LARGO_EJES).to_array();
         let negativo = (-eje * LARGO_EJES).to_array();
-        v.push(VerticeLinea {
-            posicion: [0.0; 3],
-            color,
-        });
-        v.push(VerticeLinea {
-            posicion: positivo,
-            color,
-        });
-        v.push(VerticeLinea {
-            posicion: [0.0; 3],
-            color: tenue(color),
-        });
-        v.push(VerticeLinea {
-            posicion: negativo,
-            color: tenue(color),
-        });
+        for (posicion, color) in [
+            ([0.0; 3], color),
+            (positivo, color),
+            ([0.0; 3], tenue(color)),
+            (negativo, tenue(color)),
+        ] {
+            v.push(VerticeLinea {
+                posicion,
+                color,
+                pieza: SIN_PIEZA,
+            });
+        }
     }
     v
 }
@@ -287,6 +319,19 @@ mod tests {
         assert_eq!(e.caras.len(), 3);
         e.agregar_triangulo_herraje([Vec3::ZERO, Vec3::Y, Vec3::Z], NEGRO);
         assert_eq!(e.herrajes[0].normal, [1.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn las_piezas_llevan_su_numero_y_los_herrajes_no() {
+        let mut e = Escena {
+            pieza: 7,
+            ..Escena::default()
+        };
+        e.agregar_caja(Vec3::ZERO, Vec3::ONE, BLANCO, NEGRO);
+        e.agregar_triangulo_herraje([Vec3::ZERO, Vec3::Y, Vec3::Z], NEGRO);
+        assert!(e.caras.iter().all(|v| v.pieza == 7));
+        assert!(e.aristas.iter().all(|v| v.pieza == 7));
+        assert!(e.herrajes.iter().all(|v| v.pieza == SIN_PIEZA));
     }
 
     #[test]

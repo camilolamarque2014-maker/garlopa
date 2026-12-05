@@ -5,5 +5,5 @@ pub mod escena;
 pub mod renderer;
 
 pub use camara::{Camara, Proyeccion, Vista};
-pub use escena::{Escena, EstiloVisor};
+pub use escena::{ColoresPieza, Escena, EstiloVisor};
 pub use renderer::RendererVisor;

@@ -801,6 +801,7 @@ impl AppGarlopa {
                                 fila(t::REND_CUADRO, format!("{:.2} ms", r.ms_cuadro));
                                 fila(t::REND_RENDER_3D, format!("{:.2} ms", info.ms_render));
                                 fila(t::REND_ESCENA, format!("{:.2} ms", info.ms_escena));
+                                fila(t::REND_COLORES, format!("{:.2} ms", info.ms_colores));
                                 fila(t::REND_CSG, format!("{:.1} ms", info.ms_csg));
                                 fila(
                                     t::REND_PIEZAS,

@@ -20,16 +20,39 @@ pub struct IdUnion(pub u64);
 pub enum TipoUnion {
     Tarugos,
     Tornillos,
+    /// Ranura para el fondo: una pieza (el fondo) entra en una canaleta de la otra.
+    Ranura,
+    /// Rebaje: como la ranura, pero abierta hacia un borde de la pieza que recibe.
+    Rebaje,
+    /// Minifix: excéntrica en la cara de una pieza y perno en la cara de la otra.
+    Minifix,
+    /// Tornillo oculto (pocket): agujero inclinado en la pieza que topa.
+    TornilloOculto,
+    /// Soportes de estante en agujeros del sistema 32.
+    Sistema32,
 }
 
 impl TipoUnion {
-    pub const TODAS: [TipoUnion; 2] = [TipoUnion::Tarugos, TipoUnion::Tornillos];
+    pub const TODAS: [TipoUnion; 7] = [
+        TipoUnion::Tarugos,
+        TipoUnion::Tornillos,
+        TipoUnion::Minifix,
+        TipoUnion::TornilloOculto,
+        TipoUnion::Sistema32,
+        TipoUnion::Ranura,
+        TipoUnion::Rebaje,
+    ];
 
     /// El `id` en `data/ensambles.json` y `data/herramientas.json`.
     pub fn clave(self) -> &'static str {
         match self {
             TipoUnion::Tarugos => "tarugos",
             TipoUnion::Tornillos => "tornillos",
+            TipoUnion::Ranura => "ranura_fondo",
+            TipoUnion::Rebaje => "rebaje",
+            TipoUnion::Minifix => "minifix",
+            TipoUnion::TornilloOculto => "tornillo_oculto",
+            TipoUnion::Sistema32 => "sistema_32",
         }
     }
 }
@@ -64,6 +87,61 @@ pub enum Parametros {
         /// Diámetro del avellanado para la cabeza fresada (0 = sin avellanar).
         avellanado: f64,
     },
+    /// La canaleta es la parte de la entrante que está metida en la base: su profundidad
+    /// y su largo salen de cómo están ubicadas las piezas.
+    Ranura {
+        /// Lo que se agranda el ancho de la canaleta (en total, mitad a cada lado) para
+        /// que la pieza entre sin forzar. 0 = justa.
+        holgura: f64,
+    },
+    Rebaje {
+        /// Como en la ranura: lo que se agranda el ancho del rebaje.
+        holgura: f64,
+    },
+    /// La excéntrica va en la cara de la pieza que apoya el canto, a `centro_al_canto` del
+    /// contacto; un agujero en su canto lleva el perno hasta la excéntrica, y el perno se
+    /// atornilla en la cara de la otra pieza.
+    Minifix {
+        cantidad: u32,
+        margen: f64,
+        diametro_excentrica: f64,
+        profundidad_excentrica: f64,
+        /// Del centro de la excéntrica al canto que apoya (la cota B).
+        centro_al_canto: f64,
+        /// Agujero del canto, por donde pasa el perno.
+        diametro_canto: f64,
+        diametro_perno: f64,
+        profundidad_perno: f64,
+        /// La excéntrica en la otra cara de la pieza.
+        otro_lado: bool,
+    },
+    /// Tornillo inclinado que sale por el medio del canto de la pieza que topa y muerde en
+    /// la otra. Va en una cajera, del lado de una cara.
+    TornilloOculto {
+        cantidad: u32,
+        margen: f64,
+        diametro: f64,
+        largo: f64,
+        /// Ángulo del tornillo con la cara de la pieza, en radianes.
+        angulo: f64,
+        /// Cuánto del tornillo entra en la pieza que recibe, medido sobre el tornillo.
+        penetracion: f64,
+        diametro_cajera: f64,
+        /// La cajera en la otra cara de la pieza.
+        otro_lado: bool,
+    },
+    /// Agujeros en la cara de la pieza que recibe, justo debajo de la que apoya (el
+    /// estante), con un perno soporte en cada uno. `hilera` suma esa cantidad de agujeros
+    /// arriba y abajo de cada soporte, cada `paso`, para poder mover el estante.
+    Sistema32 {
+        cantidad: u32,
+        margen: f64,
+        diametro: f64,
+        profundidad: f64,
+        largo_soporte: f64,
+        hilera: u32,
+        paso: f64,
+    },
 }
 
 impl Parametros {
@@ -71,20 +149,40 @@ impl Parametros {
         match self {
             Parametros::Tarugos { .. } => TipoUnion::Tarugos,
             Parametros::Tornillos { .. } => TipoUnion::Tornillos,
+            Parametros::Ranura { .. } => TipoUnion::Ranura,
+            Parametros::Rebaje { .. } => TipoUnion::Rebaje,
+            Parametros::Minifix { .. } => TipoUnion::Minifix,
+            Parametros::TornilloOculto { .. } => TipoUnion::TornilloOculto,
+            Parametros::Sistema32 { .. } => TipoUnion::Sistema32,
         }
     }
 
+    /// Si la unión lleva elementos repartidos a lo largo del contacto (tarugos,
+    /// tornillos…). Una ranura o un rebaje es un solo corte.
+    pub fn tiene_elementos(&self) -> bool {
+        !matches!(self, Parametros::Ranura { .. } | Parametros::Rebaje { .. })
+    }
+
+    /// Cuántos elementos lleva (1 en una unión sin elementos: el corte).
     pub fn cantidad(&self) -> u32 {
         match self {
-            Parametros::Tarugos { cantidad, .. } | Parametros::Tornillos { cantidad, .. } => {
-                *cantidad
-            }
+            Parametros::Tarugos { cantidad, .. }
+            | Parametros::Tornillos { cantidad, .. }
+            | Parametros::Minifix { cantidad, .. }
+            | Parametros::TornilloOculto { cantidad, .. }
+            | Parametros::Sistema32 { cantidad, .. } => *cantidad,
+            Parametros::Ranura { .. } | Parametros::Rebaje { .. } => 1,
         }
     }
 
     pub fn margen(&self) -> f64 {
         match self {
-            Parametros::Tarugos { margen, .. } | Parametros::Tornillos { margen, .. } => *margen,
+            Parametros::Tarugos { margen, .. }
+            | Parametros::Tornillos { margen, .. }
+            | Parametros::Minifix { margen, .. }
+            | Parametros::TornilloOculto { margen, .. }
+            | Parametros::Sistema32 { margen, .. } => *margen,
+            Parametros::Ranura { .. } | Parametros::Rebaje { .. } => 0.0,
         }
     }
 
@@ -128,6 +226,63 @@ impl Parametros {
                     && no_negativo(avellanado)
                     && (avellanado == 0.0 || avellanado > agujero_paso)
             }
+            Parametros::Ranura { holgura } | Parametros::Rebaje { holgura } => no_negativo(holgura),
+            Parametros::Minifix {
+                cantidad,
+                margen,
+                diametro_excentrica,
+                profundidad_excentrica,
+                centro_al_canto,
+                diametro_canto,
+                diametro_perno,
+                profundidad_perno,
+                ..
+            } => {
+                cantidad > 0
+                    && no_negativo(margen)
+                    && positivo(diametro_excentrica)
+                    && positivo(profundidad_excentrica)
+                    && positivo(centro_al_canto)
+                    && positivo(diametro_canto)
+                    && positivo(diametro_perno)
+                    && positivo(profundidad_perno)
+            }
+            Parametros::TornilloOculto {
+                cantidad,
+                margen,
+                diametro,
+                largo,
+                angulo,
+                penetracion,
+                diametro_cajera,
+                ..
+            } => {
+                cantidad > 0
+                    && no_negativo(margen)
+                    && positivo(diametro)
+                    && positivo(largo)
+                    && positivo(angulo)
+                    && angulo < std::f64::consts::FRAC_PI_2
+                    && positivo(penetracion)
+                    && penetracion < largo
+                    && diametro_cajera > diametro
+            }
+            Parametros::Sistema32 {
+                cantidad,
+                margen,
+                diametro,
+                profundidad,
+                largo_soporte,
+                hilera,
+                paso,
+            } => {
+                cantidad > 0
+                    && no_negativo(margen)
+                    && positivo(diametro)
+                    && positivo(profundidad)
+                    && positivo(largo_soporte)
+                    && (hilera == 0 || positivo(paso))
+            }
         }
     }
 }
@@ -165,11 +320,15 @@ impl Union {
     /// Las medidas son válidas y, si hay posiciones a mano, son números no negativos y
     /// hay al menos una.
     pub fn es_valida(&self) -> bool {
-        self.parametros.son_validos()
-            && self
-                .posiciones
-                .as_ref()
-                .is_none_or(|p| !p.is_empty() && p.iter().all(|x| x.is_finite() && *x >= 0.0))
+        let posiciones_bien = match &self.posiciones {
+            None => true,
+            Some(p) => {
+                self.parametros.tiene_elementos()
+                    && !p.is_empty()
+                    && p.iter().all(|x| x.is_finite() && *x >= 0.0)
+            }
+        };
+        self.parametros.son_validos() && posiciones_bien
     }
 
     /// La otra pieza de la unión.
@@ -203,6 +362,9 @@ pub enum Operacion {
         diametro: f64,
         diametro_fondo: f64,
     },
+    /// Un prisma alineado con los ejes de la pieza que se saca entero (ranura, rebaje,
+    /// caja): de la esquina `min` a la `max`.
+    Caja { min: DVec3, max: DVec3 },
 }
 
 impl Operacion {
@@ -241,6 +403,7 @@ impl Operacion {
                 *diametro,
                 *diametro_fondo,
             ],
+            Operacion::Caja { min, max } => vec![2.0, min.x, min.y, min.z, max.x, max.y, max.z],
         }
     }
 }
@@ -257,6 +420,16 @@ pub enum TipoHerraje {
         diametro: f64,
         largo: f64,
         cabeza: f64,
+    },
+    /// Cilindro de metal: el perno del minifix, el soporte de estante.
+    Perno {
+        diametro: f64,
+        largo: f64,
+    },
+    /// La excéntrica del minifix: un disco de `alto` mm.
+    Excentrica {
+        diametro: f64,
+        alto: f64,
     },
 }
 

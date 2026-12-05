@@ -6,6 +6,8 @@
 mod app;
 mod archivo;
 mod arrastre;
+mod asistente_taller;
+mod bienvenida;
 mod cadenas;
 mod caja_medidas;
 mod captura;

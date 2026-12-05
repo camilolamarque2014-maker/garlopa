@@ -29,11 +29,23 @@ pub enum TipoContacto {
     ATopeL,
     /// Canto contra canto.
     CantoCanto,
+    /// Una pieza está metida en la otra, lejos de sus bordes, con todo su espesor
+    /// adentro: un fondo en su ranura, un estante en su canaleta.
+    Encastrada,
+    /// Como `Encastrada`, pero al ras de un borde de la pieza que recibe: un rebaje.
+    EncastradaAlBorde,
 }
 
 impl TipoContacto {
     pub fn es_a_tope(self) -> bool {
         matches!(self, TipoContacto::ATopeT | TipoContacto::ATopeL)
+    }
+
+    pub fn es_encastre(self) -> bool {
+        matches!(
+            self,
+            TipoContacto::Encastrada | TipoContacto::EncastradaAlBorde
+        )
     }
 }
 
@@ -56,6 +68,9 @@ pub struct Contacto {
     pub ancho: f64,
     /// Normal de la cara de la base, hacia afuera: apunta hacia la entrante.
     pub normal: DVec3,
+    /// En un encastre, cuánto entra la entrante en la base desde esa cara (la
+    /// profundidad de la ranura o del rebaje). 0 en los demás contactos.
+    pub profundidad: f64,
 }
 
 impl Contacto {
@@ -69,9 +84,13 @@ impl Contacto {
     }
 }
 
-/// Busca el contacto entre dos piezas. Si se tocan por más de un par de caras, gana el
-/// contacto a tope y, entre iguales, el de más área.
+/// Busca el contacto entre dos piezas. Si una está metida en la otra, es un encastre. Si
+/// no, y se tocan por más de un par de caras, gana el contacto a tope y, entre iguales, el
+/// de más área.
 pub fn contacto(a: &Pieza, b: &Pieza) -> Option<Contacto> {
+    if let Some(c) = encastre(a, b).or_else(|| encastre(b, a)) {
+        return Some(c);
+    }
     let mut mejor: Option<Contacto> = None;
     for ca in Cara::TODAS {
         for cb in Cara::TODAS {
@@ -172,7 +191,112 @@ fn contacto_de_caras(a: &Pieza, ca: Cara, b: &Pieza, cb: Cara) -> Option<Contact
         largo,
         ancho,
         normal: n,
+        profundidad: 0.0,
     })
+}
+
+/// `entrante` metida en `base` con todo su espesor adentro, y entrando por una sola cara
+/// de la base sin atravesarla. Las dos piezas tienen que tener los ejes paralelos.
+fn encastre(base: &Pieza, entrante: &Pieza) -> Option<Contacto> {
+    let t = &base.transformacion;
+    // Ejes de la entrante vistos desde la base: tienen que coincidir con alguno.
+    let giro = t.rotacion.inverse() * entrante.transformacion.rotacion;
+    let mut eje_espesor = 0;
+    for (i, e) in [giro * DVec3::X, giro * DVec3::Y, giro * DVec3::Z]
+        .into_iter()
+        .enumerate()
+    {
+        let a = e.abs();
+        let k = indice_mayor(a);
+        if a[k] < 1.0 - PARALELO {
+            return None;
+        }
+        if i == 2 {
+            eje_espesor = k;
+        }
+    }
+    // Caja de la entrante en coordenadas de la base, y lo que se superpone.
+    let (mut emin, mut emax) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
+    for p in entrante.esquinas() {
+        let l = t.invertir(p);
+        emin = emin.min(l);
+        emax = emax.max(l);
+    }
+    let m = base.medidas.como_vector();
+    let (omin, omax) = (emin.max(DVec3::ZERO), emax.min(m));
+    let o = omax - omin;
+    if o.min_element() <= TOLERANCIA_MM {
+        return None;
+    }
+    // Todo el espesor de la entrante adentro.
+    let k = eje_espesor;
+    if o[k] < entrante.medidas.espesor - TOLERANCIA_MM {
+        return None;
+    }
+    // La cara por la que entra: la entrante sobresale de ese lado, y no llega a la cara de
+    // enfrente (no atraviesa). Si sobresale por más de una, la que más.
+    let mut entrada: Option<(usize, bool, f64)> = None;
+    for j in (0..3).filter(|&j| j != k) {
+        let atraviesa = omin[j] <= TOLERANCIA_MM && omax[j] >= m[j] - TOLERANCIA_MM;
+        if atraviesa {
+            continue;
+        }
+        for (positiva, sobra) in [(true, emax[j] - m[j]), (false, -emin[j])] {
+            if sobra > TOLERANCIA_MM && entrada.is_none_or(|(_, _, s)| sobra > s) {
+                entrada = Some((j, positiva, sobra));
+            }
+        }
+    }
+    let (j, positiva, _) = entrada?;
+    let l = 3 - j - k;
+    let al_borde = omin[k] <= TOLERANCIA_MM || omax[k] >= m[k] - TOLERANCIA_MM;
+    let eje = |i: usize| t.rotacion * DVec3::from(unitario(i));
+    let mut origen = omin;
+    origen[j] = if positiva { m[j] } else { 0.0 };
+    let normal = if positiva { eje(j) } else { -eje(j) };
+    Some(Contacto {
+        tipo: if al_borde {
+            TipoContacto::EncastradaAlBorde
+        } else {
+            TipoContacto::Encastrada
+        },
+        base: base.id,
+        cara_base: Cara { eje: j, positiva },
+        entrante: entrante.id,
+        // La cara de la entrante que queda en el fondo de la ranura.
+        cara_entrante: Cara {
+            eje: indice_mayor(
+                (t.rotacion.inverse() * entrante.transformacion.rotacion)
+                    .inverse()
+                    .mul_vec3(DVec3::from(unitario(j)))
+                    .abs(),
+            ),
+            positiva: false,
+        },
+        origen: t.aplicar(origen),
+        u: eje(l),
+        v: eje(k),
+        largo: o[l],
+        ancho: o[k],
+        normal,
+        profundidad: o[j],
+    })
+}
+
+fn indice_mayor(v: DVec3) -> usize {
+    if v.x >= v.y && v.x >= v.z {
+        0
+    } else if v.y >= v.z {
+        1
+    } else {
+        2
+    }
+}
+
+fn unitario(i: usize) -> [f64; 3] {
+    let mut e = [0.0; 3];
+    e[i] = 1.0;
+    e
 }
 
 #[cfg(test)]
@@ -233,6 +357,37 @@ pub(crate) mod tests {
         let c = contacto(&a, &b).unwrap_or_else(|| panic!("se tocan"));
         assert_eq!(c.tipo, TipoContacto::CaraCara);
         assert!((c.area() - 300.0 * 200.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fondo_metido_en_el_lateral_es_ranura() {
+        // Fondo de 3 mm parado detrás (plano XZ), a 10 mm del borde de atrás del lateral
+        // (y = 400) y metido 8 mm en él (de x = 10 a 18).
+        let fondo = caja(4, [10.0, 387.0, 0.0], [580.0, 3.0, 700.0]);
+        let c = contacto(&lateral(), &fondo).unwrap_or_else(|| panic!("se tocan"));
+        assert_eq!(c.tipo, TipoContacto::Encastrada);
+        assert_eq!((c.base, c.entrante), (IdPieza(1), IdPieza(4)));
+        // Entra por la cara de adentro del lateral (x = 18, normal +X), 8 mm.
+        assert!((c.normal - DVec3::X).length() < 1e-9);
+        assert!((c.profundidad - 8.0).abs() < 1e-9);
+        // La canaleta: 700 de largo (en Z) por 3 de ancho (en Y).
+        assert!((c.largo - 700.0).abs() < 1e-9 && (c.ancho - 3.0).abs() < 1e-9);
+        assert!(c.u.dot(DVec3::Z).abs() > 0.999 && c.v.dot(DVec3::Y).abs() > 0.999);
+        assert!((c.origen - DVec3::new(18.0, 387.0, 0.0)).length() < 1e-9);
+        // En el otro orden da lo mismo.
+        let c2 = contacto(&fondo, &lateral()).unwrap_or_else(|| panic!("se tocan"));
+        assert_eq!((c2.base, c2.tipo), (IdPieza(1), TipoContacto::Encastrada));
+    }
+
+    #[test]
+    fn fondo_al_ras_de_atras_es_rebaje() {
+        let fondo = caja(4, [12.0, 397.0, 0.0], [576.0, 3.0, 700.0]);
+        let c = contacto(&lateral(), &fondo).unwrap_or_else(|| panic!("se tocan"));
+        assert_eq!(c.tipo, TipoContacto::EncastradaAlBorde);
+        assert!((c.profundidad - 6.0).abs() < 1e-9);
+        // Si atraviesa el lateral entero ya no es ni ranura ni rebaje.
+        let pasante = caja(4, [-5.0, 397.0, 0.0], [600.0, 3.0, 700.0]);
+        assert!(contacto(&lateral(), &pasante).is_none_or(|c| !c.tipo.es_encastre()));
     }
 
     #[test]

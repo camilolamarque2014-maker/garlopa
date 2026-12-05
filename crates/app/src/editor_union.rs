@@ -46,6 +46,10 @@ struct Linea {
 
 impl Linea {
     fn de(union: &Union, doc: &Documento) -> Option<Self> {
+        // Una ranura o un rebaje no tiene elementos que ubicar.
+        if !union.parametros.tiene_elementos() {
+            return None;
+        }
         let c: Contacto = calcular_en(union, &doc.proyecto).contacto?;
         let posiciones = match &union.posiciones {
             Some(p) => p.clone(),

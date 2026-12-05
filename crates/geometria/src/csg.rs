@@ -55,8 +55,9 @@ pub fn cilindro(
     ])
 }
 
-/// La herramienta que saca una operación, en coordenadas de la pieza.
-pub fn herramienta(op: &Operacion) -> Manifold {
+/// La herramienta que saca una operación, en coordenadas de la pieza (de medidas
+/// `medidas`).
+pub fn herramienta(op: &Operacion, medidas: &Medidas) -> Manifold {
     match *op {
         Operacion::Agujero {
             boca,
@@ -89,6 +90,21 @@ pub fn herramienta(op: &Operacion) -> Manifold {
                 segmentos_para(diametro),
             )
         }
+        Operacion::Caja { min, max } => {
+            // Los lados que llegan a una cara de la pieza se estiran hacia afuera.
+            let m = medidas.como_vector();
+            let (mut a, mut b) = (min, max);
+            for i in 0..3 {
+                if a[i] <= 1e-6 {
+                    a[i] -= SOBRANTE_MM;
+                }
+                if b[i] >= m[i] - 1e-6 {
+                    b[i] += SOBRANTE_MM;
+                }
+            }
+            let t = b - a;
+            caja(a.to_array(), t.to_array())
+        }
     }
 }
 
@@ -99,7 +115,10 @@ pub fn pieza_con_cortes(medidas: &Medidas, operaciones: &[Operacion]) -> Malla {
     if operaciones.is_empty() {
         return a_malla(&bloque);
     }
-    let herramientas: Vec<Manifold> = operaciones.iter().map(herramienta).collect();
+    let herramientas: Vec<Manifold> = operaciones
+        .iter()
+        .map(|op| herramienta(op, medidas))
+        .collect();
     a_malla(&bloque.difference(&unir(&herramientas)))
 }
 
@@ -198,6 +217,35 @@ mod tests {
         assert!(malla.esta_cerrada());
         let esperado = 400.0 * 300.0 * 18.0 - area_poligono_inscripto(4.0, 16) * 37.0;
         assert!((malla.volumen() - esperado).abs() / esperado < 1e-9);
+    }
+
+    #[test]
+    fn ranura_y_rebaje_como_cajas_volumen_a_mano() {
+        // Lateral de 700 × 400 × 18 con una ranura de 700 × 4 × 8 (de y = 386 a 390, desde
+        // la cara z = 0) y un rebaje de 700 × 3 × 6 al ras del borde y = 400:
+        // 5 040 000 - 22 400 - 12 600 = 5 005 000 mm³.
+        let medidas = Medidas {
+            largo: 700.0,
+            ancho: 400.0,
+            espesor: 18.0,
+        };
+        let ops = [
+            Operacion::Caja {
+                min: DVec3::new(0.0, 386.0, 0.0),
+                max: DVec3::new(700.0, 390.0, 8.0),
+            },
+            Operacion::Caja {
+                min: DVec3::new(0.0, 397.0, 12.0),
+                max: DVec3::new(700.0, 400.0, 18.0),
+            },
+        ];
+        let malla = pieza_con_cortes(&medidas, &ops);
+        assert!(malla.esta_cerrada());
+        assert!(
+            (malla.volumen() - 5_005_000.0).abs() < 1e-6,
+            "{}",
+            malla.volumen()
+        );
     }
 
     #[test]

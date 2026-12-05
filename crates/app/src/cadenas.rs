@@ -139,11 +139,15 @@ pub const UNIONES_VACIO: &str =
 pub const UNIONES_CONTACTO: &str = "Contacto:";
 pub const CONTACTO_NINGUNO: &str = "no se tocan";
 pub const CONTACTO_NINGUNO_AYUDA: &str = "Para unirlas, una tiene que apoyar contra la otra \
-     (con medio milímetro de tolerancia) y con los bordes paralelos.";
+     (con medio milímetro de tolerancia) o estar metida en ella (para una ranura o un \
+     rebaje), y con los bordes paralelos.";
 pub const CONTACTO_CARA_CARA: &str = "cara contra cara";
 pub const CONTACTO_A_TOPE_T: &str = "a tope en T (el canto de una contra la cara de la otra)";
 pub const CONTACTO_A_TOPE_L: &str = "a tope en L (esquina, al ras del borde)";
 pub const CONTACTO_CANTO_CANTO: &str = "canto contra canto";
+pub const CONTACTO_ENCASTRADA: &str = "metida en la otra (para una ranura)";
+pub const CONTACTO_ENCASTRADA_AL_BORDE: &str =
+    "metida en la otra, al ras de un borde (para un rebaje)";
 pub const UNIONES_EXISTENTES: &str = "Uniones";
 pub const UNIONES_AGREGAR: &str = "Agregar una unión";
 pub const UNIONES_SIN_DATOS: &str = "No hay datos para estas piezas (por ejemplo, ningún tarugo de la tabla sirve para este espesor).";
@@ -153,6 +157,10 @@ pub const UNIONES_SIN_PRE_AGUJERO: &str = "Sin pre-agujero: ninguna fuente da el
 pub const UNIONES_SIN_AVELLANADO: &str = "Sin avellanado: falta el diámetro de la cabeza de este tornillo. Si es fresado, medilo y cargalo.";
 pub const UNIONES_NO_SIRVE_A_TOPE: &str =
     "Esta unión es para piezas a tope: el canto de una contra la cara de la otra.";
+pub const UNIONES_NO_SIRVE_RANURA: &str = "Para una ranura, meté una pieza en la otra lo que \
+     tiene que entrar (por ejemplo, el fondo 8 mm en el lateral), lejos de los bordes.";
+pub const UNIONES_NO_SIRVE_REBAJE: &str = "Para un rebaje, meté una pieza en la otra lo que \
+     tiene que entrar, al ras de un borde (por ejemplo, el fondo en el borde de atrás del lateral).";
 pub const UNIONES_EDITAR: &str = "Editar";
 pub const UNIONES_BORRAR: &str = "Borrar";
 pub const UNIONES_NUEVA: &str = "Unión nueva";
@@ -185,6 +193,61 @@ pub const ERROR_MEDIDA_DISTANCIA: &str =
     "Escribí una sola distancia, en mm desde el extremo inicial del contacto (por ejemplo, 64).";
 pub const UNION_TARUGOS: &str = "Tarugos";
 pub const UNION_TORNILLOS: &str = "Tornillos";
+pub const UNION_RANURA: &str = "Ranura";
+pub const UNION_REBAJE: &str = "Rebaje";
+pub const UNION_RANURA_AYUDA: &str = "Canaleta en la pieza que recibe, donde entra la otra: \
+     típica para el fondo de un mueble. Su profundidad es lo que la pieza está metida.";
+pub const UNION_REBAJE_AYUDA: &str = "Escalón en el borde de la pieza que recibe, donde apoya \
+     la otra. Fine Woodworking recomienda entre 1/3 y 2/3 del espesor.";
+pub const CANALETA_MEDIDAS: &str = "Corte:";
+pub const CANALETA_PROFUNDIDAD: &str = "de";
+pub const CANALETA_AYUDA: &str = "El largo, el ancho y la profundidad salen de cuánto está \
+     metida una pieza en la otra: para cambiarlos, mové o cambiá la pieza.";
+pub const PARAM_HOLGURA_CANALETA: &str = "Holgura";
+pub const PARAM_HOLGURA_CANALETA_AYUDA: &str = "Cuánto más ancho que la pieza se corta \
+     (en total, mitad a cada lado), para que entre sin forzar. 0 = justo.";
+pub const UNION_MINIFIX: &str = "Minifix";
+pub const UNION_TORNILLO_OCULTO: &str = "Tornillo oculto";
+pub const UNION_SISTEMA_32: &str = "Soportes de estante (sistema 32)";
+pub const UNION_MINIFIX_CORTO: &str = "minifix Ø";
+pub const UNION_TORNILLO_OCULTO_CORTO: &str = "tornillos ocultos";
+pub const UNION_SISTEMA_32_CORTO: &str = "soportes de estante (sistema 32)";
+pub const UNION_MINIFIX_AYUDA: &str = "Excéntrica de Ø 15 en la cara de la pieza que apoya \
+     el canto y perno en la cara de la otra: se arma y se desarma con un destornillador.";
+pub const UNION_TORNILLO_OCULTO_AYUDA: &str = "Tornillo inclinado desde una cajera en la cara \
+     de la pieza que topa (con plantilla tipo pocket). No se ve desde afuera.";
+pub const UNION_SISTEMA_32_AYUDA: &str = "Agujeros de Ø 5 en el lateral, debajo del estante, \
+     con un perno soporte en cada uno: el estante queda apoyado y se puede mover.";
+pub const UNIONES_NO_SIRVE_SISTEMA_32: &str = "Los soportes son para un estante a tope entre \
+     laterales (en T), apoyado en la cara del lateral.";
+pub const UNIONES_SIN_PILOTO_POCKET: &str = "Sin agujero piloto: ninguna fuente da su diámetro. \
+     Se dibuja la cajera; el tornillo atraviesa el resto de la pieza sin agujero.";
+pub const PARAM_DIAMETRO_EXCENTRICA: &str = "Diámetro de la excéntrica";
+pub const PARAM_PROFUNDIDAD_EXCENTRICA: &str = "Profundidad de la excéntrica";
+pub const PARAM_CENTRO_AL_CANTO: &str = "Del centro al canto";
+pub const PARAM_CENTRO_AL_CANTO_AYUDA: &str =
+    "Del centro de la excéntrica al canto que apoya (cota B: 24 o 34 mm según el perno).";
+pub const PARAM_DIAMETRO_CANTO: &str = "Agujero del canto";
+pub const PARAM_DIAMETRO_CANTO_AYUDA: &str = "Por donde pasa el perno, desde el canto hasta la \
+     excéntrica (Häfele no le da largo: llega hasta el centro de la excéntrica).";
+pub const PARAM_DIAMETRO_PERNO: &str = "Agujero del perno";
+pub const PARAM_PROFUNDIDAD_PERNO: &str = "Profundidad del perno";
+pub const PARAM_OTRO_LADO_EXCENTRICA: &str = "Excéntrica en la otra cara";
+pub const PARAM_OTRO_LADO_CAJERA: &str = "Cajera en la otra cara";
+pub const PARAM_ANGULO: &str = "Ángulo";
+pub const PARAM_ANGULO_AYUDA: &str = "Ángulo del tornillo con la cara de la pieza (Kreg: 15°).";
+pub const PARAM_PENETRACION: &str = "Entra en la otra pieza";
+pub const PARAM_PENETRACION_AYUDA: &str = "Cuánto del tornillo entra en la pieza que recibe, \
+     medido sobre el tornillo. Kreg pide por lo menos 1/2\" (12,7 mm).";
+pub const PARAM_DIAMETRO_CAJERA: &str = "Diámetro de la cajera";
+pub const PARAM_PROFUNDIDAD: &str = "Profundidad";
+pub const PARAM_PROFUNDIDAD_SISTEMA_32_AYUDA: &str = "Ninguna fuente da la profundidad del \
+     agujero: arranca con lo que entra el perno soporte (8 mm), lo mínimo que lo aloja.";
+pub const PARAM_LARGO_SOPORTE: &str = "Largo del soporte";
+pub const PARAM_HILERA: &str = "Agujeros extra";
+pub const PARAM_HILERA_AYUDA: &str = "Cuántos agujeros más arriba y abajo de cada soporte, \
+     para poder subir o bajar el estante.";
+pub const PARAM_PASO: &str = "Cada";
 pub const UNION_TARUGOS_CORTO: &str = "tarugos";
 pub const UNION_TORNILLOS_CORTO: &str = "tornillos";
 pub const UNION_TARUGOS_AYUDA: &str =
@@ -217,6 +280,81 @@ pub const PARAM_AVELLANADO_AYUDA: &str =
 
 pub const PROPIEDADES_VACIO: &str = "Seleccioná una pieza para ver y editar sus propiedades.";
 pub const ARBOL_VACIO: &str = "Todavía no hay piezas en el proyecto.";
+
+// --- Bienvenida y tour ---
+pub const AYUDA_TOUR: &str = "Tour de la app";
+pub const BIENVENIDA_TITULO: &str = "¡Te damos la bienvenida a Garlopa!";
+pub const BIENVENIDA_TEXTO: &str = "Garlopa sirve para diseñar muebles como se hacen en el taller: \
+     piezas de madera maciza y de placa, uniones que se ven en la geometría (tarugos, minifix, \
+     ranuras…) y, más adelante, despiece y planos. Si venís de SketchUp, muchas cosas te van a \
+     resultar conocidas.";
+pub const BIENVENIDA_PASOS: &str = "Antes de empezar, en un minuto:";
+pub const BIENVENIDA_PASO_TALLER: &str =
+    "nos contás qué herramientas tenés, para saber qué uniones podés hacer;";
+pub const BIENVENIDA_PASO_TOUR: &str = "te mostramos dónde está cada cosa.";
+pub const BIENVENIDA_EMPEZAR: &str = "Empezar";
+pub const BIENVENIDA_AHORA_NO: &str = "Ahora no";
+pub const BIENVENIDA_DESPUES: &str = "Las dos cosas quedan para después en Herramientas → \
+     Perfil de taller y en Ayuda → Tour de la app.";
+pub const TOUR_PASO: &str = "Paso";
+pub const TOUR_DE: &str = "de";
+pub const TOUR_ANTERIOR: &str = "Anterior";
+pub const TOUR_SIGUIENTE: &str = "Siguiente";
+pub const TOUR_TERMINAR: &str = "Terminar";
+pub const TOUR_SALTEAR: &str = "Saltear el tour";
+pub const TOUR_VISOR: &str = "El visor 3D";
+pub const TOUR_VISOR_TEXTO: &str = "Acá se ve tu mueble. Como en SketchUp: con el botón del \
+     medio (la rueda) apretado girás la vista, con Shift + botón del medio la desplazás y con \
+     la rueda acercás y alejás. Shift + Z encuadra todo.";
+pub const TOUR_HERRAMIENTAS: &str = "Las herramientas";
+pub const TOUR_HERRAMIENTAS_TEXTO: &str = "Seleccionar (Espacio), Pieza nueva (P), Mover (M) y \
+     Rotar (Q). Con Pieza nueva marcás dos esquinas y le das espesor. Más a la derecha están \
+     las vistas y Rayos X, para ver los agujeros y los herrajes por dentro.";
+pub const TOUR_PANELES: &str = "Los paneles";
+pub const TOUR_PANELES_TEXTO: &str = "Propiedades muestra las medidas y el material de lo que \
+     seleccionaste. En Herrajes y ensambles se unen las piezas. También están el Árbol de \
+     piezas y los Materiales. Las pestañas se pueden arrastrar para acomodarlas a tu gusto.";
+pub const TOUR_ESTADO: &str = "Instrucciones y medidas";
+pub const TOUR_ESTADO_TEXTO: &str = "Abajo, la app te dice qué hacer con la herramienta que \
+     estás usando. Mientras dibujás o movés, escribí una medida y apretá Enter, como en \
+     SketchUp: aparece en la caja de Medidas, a la derecha.";
+pub const TOUR_MENU: &str = "Los menús";
+pub const TOUR_MENU_TEXTO: &str = "En Archivo abrís y guardás, y en Editar deshacés (Ctrl + Z). \
+     En Herramientas → Perfil de taller cambiás tus herramientas, y en Ayuda → Tour de la app \
+     volvés a ver este recorrido.";
+pub const TOUR_LISTO: &str = "¡Listo para arrancar!";
+pub const TOUR_LISTO_TEXTO: &str = "Un consejo para la primera unión: seleccioná dos piezas \
+     que se toquen con Ctrl + clic y abrí Herrajes y ensambles. Ahí te propone las uniones \
+     que podés hacer con tu taller. ¡Que lo disfrutes!";
+
+// --- Perfil de taller ---
+pub const MENU_PERFIL_TALLER: &str = "Perfil de taller…";
+pub const TALLER_TITULO: &str = "Tu taller";
+pub const TALLER_INTRO_PRIMER_USO: &str = "Paso 1 de 2. Marcá las herramientas que tenés: con eso \
+     la app te dice qué uniones podés hacer y cuáles necesitan algo más. Lo podés cambiar \
+     cuando quieras en Herramientas → Perfil de taller.";
+pub const TALLER_INTRO: &str = "Marcá las herramientas que tenés. Podés guardar varios perfiles, \
+     por ejemplo «Mi casa» y «Taller de la escuela».";
+pub const TALLER_PERFIL: &str = "Perfil:";
+pub const TALLER_NOMBRE: &str = "Nombre:";
+pub const TALLER_NOMBRE_INICIAL: &str = "Mi taller";
+pub const TALLER_NOMBRE_NUEVO: &str = "Taller";
+pub const TALLER_NUEVO_PERFIL: &str = "Nuevo perfil";
+pub const TALLER_BORRAR_PERFIL: &str = "Borrar este perfil";
+pub const TALLER_GUARDAR: &str = "Guardar";
+pub const TALLER_MAS_TARDE: &str = "Más tarde";
+pub const TALLER_SIN_DATOS: &str =
+    "No se pudo leer la lista de herramientas (data/herramientas.json).";
+pub const TALLER_LO_PODES_HACER: &str = "Lo podés hacer";
+pub const TALLER_NECESITAS: &str = "Necesitás:";
+pub const TALLER_NECESITAS_AYUDA: &str = "Es lo que le falta a tu perfil de taller para hacer esta unión de la forma más cercana a \
+     lo que ya tenés. Igual la podés agregar al proyecto.";
+pub const TALLER_Y: &str = " y ";
+pub const TALLER_SIN_PERFIL: &str = "Sin perfil de taller: armalo en Herramientas → Perfil de \
+     taller para ver qué uniones podés hacer.";
+pub const TALLER_EN_PANEL: &str = "Taller:";
+pub const TALLER_ORDEN_AYUDA: &str = "Primero las que podés hacer con tu taller; después, de la \
+     más resistente a la menos, y a igual resistencia, la más fácil.";
 
 // --- Barra de herramientas ---
 pub const HERRAMIENTAS_VISTAS: &str = "Vistas:";
@@ -379,6 +517,7 @@ WGPU_BACKEND=gl para usar el modo de compatibilidad.";
 pub const ERROR_DETALLE: &str = "Detalle técnico:";
 pub const ERROR_VISOR_SIN_GPU: &str = "No se pudo usar la placa de video para el visor 3D.";
 pub const ERROR_CATALOGO: &str = "No se pudo cargar el catálogo de materiales:";
+pub const ERROR_PERFIL_TALLER: &str = "No se pudo leer el perfil de taller guardado; armalo de nuevo en Herramientas → Perfil de taller.";
 pub const ERROR_DATOS_HERRAJES: &str =
     "No se pudieron cargar los datos de herrajes y ensambles (no habrá medidas propuestas):";
 pub const ERROR_COMANDO: &str = "No se pudo hacer el cambio:";

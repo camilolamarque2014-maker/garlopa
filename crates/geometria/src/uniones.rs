@@ -84,6 +84,10 @@ pub fn posiciones_de(union: &Union, largo: f64) -> (Vec<f64>, usize) {
 pub fn admite(parametros: &Parametros, tipo: TipoContacto) -> bool {
     match parametros {
         Parametros::Tarugos { .. } | Parametros::Tornillos { .. } => tipo.es_a_tope(),
+        Parametros::Minifix { .. } | Parametros::TornilloOculto { .. } => tipo.es_a_tope(),
+        Parametros::Sistema32 { .. } => tipo == TipoContacto::ATopeT,
+        Parametros::Ranura { .. } => tipo == TipoContacto::Encastrada,
+        Parametros::Rebaje { .. } => tipo == TipoContacto::EncastradaAlBorde,
     }
 }
 
@@ -108,6 +112,11 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
     }
     let (base, entrante) = if c.base == a.id { (a, b) } else { (b, a) };
     let mut r = Resultado::sin_cortes(Estado::Bien, None);
+    if let Parametros::Ranura { holgura } | Parametros::Rebaje { holgura } = union.parametros {
+        r.operaciones.push(canaleta(base, &c, holgura));
+        r.contacto = Some(c);
+        return r;
+    }
     // Los elementos van por el medio del ancho del contacto (del espesor de la entrante).
     let (a_lo_largo, fuera) = posiciones_de(union, c.largo);
     r.fuera = fuera;
@@ -188,9 +197,183 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
                 });
             }
         }
+        Parametros::Minifix {
+            diametro_excentrica,
+            profundidad_excentrica,
+            centro_al_canto,
+            diametro_canto,
+            diametro_perno,
+            profundidad_perno,
+            otro_lado,
+            ..
+        } => {
+            // Hacia la cara de la entrante donde va la excéntrica.
+            let lado = lado_de_la_cara(base, &c, otro_lado);
+            for &p in &puntos {
+                r.operaciones
+                    .push(agujero(base, p, -n, diametro_perno, profundidad_perno));
+                r.operaciones
+                    .push(agujero(entrante, p, n, diametro_canto, centro_al_canto));
+                let centro = p + n * centro_al_canto + lado * (c.ancho / 2.0);
+                r.operaciones.push(agujero(
+                    entrante,
+                    centro,
+                    -lado,
+                    diametro_excentrica,
+                    profundidad_excentrica,
+                ));
+                r.herrajes.push(Herraje {
+                    union: union.id,
+                    tipo: TipoHerraje::Perno {
+                        diametro: diametro_perno,
+                        largo: profundidad_perno + centro_al_canto,
+                    },
+                    inicio: p - n * profundidad_perno,
+                    eje: n,
+                });
+                r.herrajes.push(Herraje {
+                    union: union.id,
+                    tipo: TipoHerraje::Excentrica {
+                        diametro: diametro_excentrica,
+                        alto: profundidad_excentrica,
+                    },
+                    inicio: centro,
+                    eje: -lado,
+                });
+            }
+        }
+        Parametros::TornilloOculto {
+            diametro,
+            largo,
+            angulo,
+            penetracion,
+            diametro_cajera,
+            otro_lado,
+            ..
+        } => {
+            let lado = lado_de_la_cara(base, &c, otro_lado);
+            let (sen, cos) = angulo.sin_cos();
+            // De la cabeza a la punta: hacia la base y hacia el medio del espesor.
+            let d = -n * cos - lado * sen;
+            for &p in &puntos {
+                // Sale por el medio del canto (`p`) y entra `penetracion` en la base.
+                let cabeza = p - d * (largo - penetracion);
+                // La cajera va de la cabeza hacia atrás hasta salir por la cara: lo que
+                // falta hasta la cara, más lo que necesita el borde de abajo del cilindro
+                // (radio / tan del ángulo) para salir entero.
+                let falta = (c.ancho / 2.0 - (largo - penetracion) * sen).max(0.0) / sen;
+                let cajera = falta + diametro_cajera / 2.0 * cos / sen;
+                r.operaciones.push(agujero(
+                    entrante,
+                    cabeza - d * cajera,
+                    d,
+                    diametro_cajera,
+                    cajera,
+                ));
+                r.herrajes.push(Herraje {
+                    union: union.id,
+                    tipo: TipoHerraje::Tornillo {
+                        diametro,
+                        largo,
+                        cabeza: 0.0,
+                    },
+                    inicio: cabeza,
+                    eje: d,
+                });
+            }
+        }
+        Parametros::Sistema32 {
+            diametro,
+            profundidad,
+            largo_soporte,
+            hilera,
+            paso,
+            ..
+        } => {
+            // Los soportes van debajo de la entrante (el estante): del lado de su cara de
+            // abajo, tangentes a ella.
+            let (abajo, borde) = if c.v.z >= 0.0 {
+                (-c.v, 0.0)
+            } else {
+                (c.v, c.ancho)
+            };
+            for t in a_lo_largo_de(&puntos, &c) {
+                let centro = c.punto(t, borde) + abajo * (diametro / 2.0);
+                r.operaciones
+                    .push(agujero(base, centro, -n, diametro, profundidad));
+                for k in 1..=hilera {
+                    for signo in [1.0, -1.0] {
+                        let otro = centro + abajo * (signo * f64::from(k) * paso);
+                        r.operaciones
+                            .push(agujero(base, otro, -n, diametro, profundidad));
+                    }
+                }
+                r.herrajes.push(Herraje {
+                    union: union.id,
+                    tipo: TipoHerraje::Perno {
+                        diametro,
+                        largo: largo_soporte,
+                    },
+                    inicio: centro - n * profundidad,
+                    eje: n,
+                });
+            }
+        }
+        Parametros::Ranura { .. } | Parametros::Rebaje { .. } => {}
     }
     r.contacto = Some(c);
     r
+}
+
+/// Hacia qué cara de la entrante va un herraje que se pone de un lado (la excéntrica del
+/// minifix, la cajera del tornillo oculto): la que mira al centro de la base, que suele
+/// ser la de adentro del mueble; con `otro_lado`, la opuesta. Es `±c.v`.
+fn lado_de_la_cara(base: &Pieza, c: &Contacto, otro_lado: bool) -> DVec3 {
+    let centro_base = base
+        .transformacion
+        .aplicar(base.medidas.como_vector() / 2.0);
+    let centro_contacto = c.punto(c.largo / 2.0, c.ancho / 2.0);
+    let hacia = if (centro_base - centro_contacto).dot(c.v) >= 0.0 {
+        c.v
+    } else {
+        -c.v
+    };
+    if otro_lado { -hacia } else { hacia }
+}
+
+/// La distancia a lo largo del contacto de cada punto (que está a lo ancho en el medio).
+fn a_lo_largo_de(puntos: &[DVec3], c: &Contacto) -> Vec<f64> {
+    puntos.iter().map(|p| (*p - c.origen).dot(c.u)).collect()
+}
+
+/// La canaleta de una ranura o un rebaje: el rectángulo del contacto hundido su
+/// profundidad, con el ancho agrandado `holgura` (mitad a cada lado), en la base.
+fn canaleta(base: &Pieza, c: &Contacto, holgura: f64) -> (IdPieza, Operacion) {
+    let inicio = c.origen - c.v * (holgura / 2.0);
+    let ancho = c.ancho + holgura;
+    let (mut min, mut max) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
+    for (a, b, p) in [
+        (0.0, 0.0, 0.0),
+        (1.0, 0.0, 0.0),
+        (0.0, 1.0, 0.0),
+        (0.0, 0.0, 1.0),
+        (1.0, 1.0, 1.0),
+    ] {
+        let mundo =
+            inicio + c.u * (a * c.largo) + c.v * (b * ancho) - c.normal * (p * c.profundidad);
+        let local = base.transformacion.invertir(mundo);
+        min = min.min(local);
+        max = max.max(local);
+    }
+    // Lo que se va de la pieza por la holgura no hace falta cortarlo.
+    let m = base.medidas.como_vector();
+    (
+        base.id,
+        Operacion::Caja {
+            min: min.max(DVec3::ZERO),
+            max: max.min(m),
+        },
+    )
 }
 
 /// Un agujero en `pieza`, con la boca en `boca` (modelo) hacia `eje` (modelo).
@@ -277,7 +460,236 @@ mod tests {
                 p.transformacion.rotacion * *eje,
                 0.0,
             ),
+            Operacion::Caja { .. } => unreachable!("las uniones con agujeros no hacen cajas"),
         }
+    }
+
+    /// Estante de 564 × 400 × 18 a 300 mm, a tope contra la cara del lateral (x = 18).
+    fn estante() -> Pieza {
+        caja(2, [18.0, 0.0, 300.0], [564.0, 400.0, 18.0])
+    }
+
+    fn agujeros_en_modelo(r: &Resultado, pieza: &Pieza) -> Vec<(DVec3, DVec3, f64, f64)> {
+        r.operaciones
+            .iter()
+            .filter(|(id, _)| *id == pieza.id)
+            .filter_map(|(_, op)| match op {
+                Operacion::Agujero {
+                    boca,
+                    eje,
+                    diametro,
+                    profundidad,
+                } => Some((
+                    pieza.transformacion.aplicar(*boca),
+                    pieza.transformacion.rotacion * *eje,
+                    *diametro,
+                    *profundidad,
+                )),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn cerca(a: DVec3, b: DVec3) -> bool {
+        (a - b).length() < 1e-6
+    }
+
+    #[test]
+    fn minifix_de_un_estante_resuelto_a_mano() {
+        // Dos minifix a 37 de cada punta del canto (y = 37 y 363), a media altura del
+        // estante (z = 309):
+        // - perno: agujero de Ø 5 × 12 en la cara del lateral, boca en x = 18 hacia -X;
+        // - canto: Ø 8 × 24 desde x = 18 hacia +X;
+        // - excéntrica: en la cara del estante que mira al centro del lateral (arriba,
+        //   z = 318), a 24 del canto (x = 42), Ø 15 × 13,5 hacia -Z.
+        let u = union(Parametros::Minifix {
+            cantidad: 2,
+            margen: 37.0,
+            diametro_excentrica: 15.0,
+            profundidad_excentrica: 13.5,
+            centro_al_canto: 24.0,
+            diametro_canto: 8.0,
+            diametro_perno: 5.0,
+            profundidad_perno: 12.0,
+            otro_lado: false,
+        });
+        let (lat, est) = (lateral(), estante());
+        let r = calcular(&u, &lat, &est);
+        assert_eq!(r.estado, Estado::Bien);
+        let en_lateral = agujeros_en_modelo(&r, &lat);
+        let en_estante = agujeros_en_modelo(&r, &est);
+        assert_eq!((en_lateral.len(), en_estante.len()), (2, 4));
+        let (boca, eje, d, prof) = en_lateral[0];
+        assert!(cerca(boca, DVec3::new(18.0, 37.0, 309.0)), "{boca}");
+        assert!(cerca(eje, -DVec3::X) && d == 5.0 && prof == 12.0);
+        let (boca, eje, d, prof) = en_estante[0];
+        assert!(cerca(boca, DVec3::new(18.0, 37.0, 309.0)) && cerca(eje, DVec3::X));
+        assert_eq!((d, prof), (8.0, 24.0));
+        let (boca, eje, d, prof) = en_estante[1];
+        assert!(cerca(boca, DVec3::new(42.0, 37.0, 318.0)), "{boca}");
+        assert!(cerca(eje, -DVec3::Z) && d == 15.0 && prof == 13.5);
+        // Del otro lado, la excéntrica va en la cara de abajo (z = 300) hacia +Z.
+        let mut otro = u.clone();
+        if let Parametros::Minifix { otro_lado, .. } = &mut otro.parametros {
+            *otro_lado = true;
+        }
+        let r = calcular(&otro, &lat, &est);
+        let (boca, eje, ..) = agujeros_en_modelo(&r, &est)[1];
+        assert!(cerca(boca, DVec3::new(42.0, 37.0, 300.0)) && cerca(eje, DVec3::Z));
+        // Herrajes: perno y excéntrica por cada uno.
+        assert_eq!(calcular(&u, &lat, &est).herrajes.len(), 4);
+    }
+
+    #[test]
+    fn tornillo_oculto_resuelto_a_mano() {
+        // Tornillo de 32 a 15°, que sale por el medio del canto del estante
+        // (x = 18, z = 309) y entra 12,7 en el lateral. La cajera va del lado de arriba.
+        // Dirección de la cabeza a la punta: d = (-cos 15°, 0, -sen 15°).
+        // - cabeza: salida - d · (32 - 12,7) = (18 + 19,3 · 0,965926, y, 309 + 19,3 · 0,258819)
+        //   = (36,6424, y, 313,9952);
+        // - punta: salida + d · 12,7 = (5,7327, y, 305,7130).
+        // La cabeza queda a 4,9952 del medio: le faltan 9 - 4,9952 = 4,0048 mm hasta la cara
+        // de arriba, que sobre el tornillo son 4,0048 / 0,258819 = 15,4734; más el radio de
+        // la cajera sobre la tangente (4,75 · 0,965926 / 0,258819 = 17,7272): 33,2006.
+        let angulo = 15f64.to_radians();
+        let u = union(Parametros::TornilloOculto {
+            cantidad: 1,
+            margen: 51.0,
+            diametro: 4.17,
+            largo: 32.0,
+            angulo,
+            penetracion: 12.7,
+            diametro_cajera: 9.5,
+            otro_lado: false,
+        });
+        let (lat, est) = (lateral(), estante());
+        let r = calcular(&u, &lat, &est);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(agujeros_en_modelo(&r, &lat).is_empty());
+        let h = &r.herrajes[0];
+        let d = DVec3::new(-angulo.cos(), 0.0, -angulo.sin());
+        assert!(cerca(h.eje, d));
+        assert!(
+            (h.inicio - DVec3::new(36.6424, 200.0, 313.9952)).length() < 1e-3,
+            "{}",
+            h.inicio
+        );
+        let punta = h.inicio + h.eje * 32.0;
+        assert!(
+            (punta - DVec3::new(5.7327, 200.0, 305.7130)).length() < 1e-3,
+            "{punta}"
+        );
+        let (boca, eje, diametro, prof) = agujeros_en_modelo(&r, &est)[0];
+        assert!((prof - 33.2006).abs() < 1e-3, "{prof}");
+        assert!(cerca(eje, d) && diametro == 9.5);
+        assert!(cerca(boca + eje * prof, h.inicio));
+    }
+
+    #[test]
+    fn soportes_del_sistema_32_resueltos_a_mano() {
+        // Los soportes van debajo del estante (su cara de abajo está en z = 300), tangentes:
+        // centro en z = 300 - 2,5 = 297,5, en la cara del lateral (x = 18), Ø 5 × 8.
+        // Con una hilera de 1, otro agujero 32 más abajo (265,5) y otro más arriba (329,5).
+        let u = union(Parametros::Sistema32 {
+            cantidad: 2,
+            margen: 37.0,
+            diametro: 5.0,
+            profundidad: 8.0,
+            largo_soporte: 23.0,
+            hilera: 1,
+            paso: 32.0,
+        });
+        let (lat, est) = (lateral(), estante());
+        let r = calcular(&u, &lat, &est);
+        assert_eq!(r.estado, Estado::Bien);
+        assert!(agujeros_en_modelo(&r, &est).is_empty());
+        let en_lateral = agujeros_en_modelo(&r, &lat);
+        assert_eq!(en_lateral.len(), 6);
+        let alturas: Vec<f64> = en_lateral.iter().take(3).map(|a| a.0.z).collect();
+        for (z, esperada) in alturas.iter().zip([297.5, 265.5, 329.5]) {
+            assert!((z - esperada).abs() < 1e-9, "{alturas:?}");
+        }
+        assert!(
+            en_lateral
+                .iter()
+                .all(|a| a.0.x == 18.0 && cerca(a.1, -DVec3::X))
+        );
+        assert!((en_lateral[0].0.y - 37.0).abs() < 1e-9);
+        // El soporte arranca en el fondo del agujero y asoma 23 - 8 = 15 mm.
+        let h = &r.herrajes[0];
+        assert!(cerca(h.inicio, DVec3::new(10.0, 37.0, 297.5)) && cerca(h.eje, DVec3::X));
+        // Para el techo en L no sirve: el sistema 32 es para estantes en T.
+        let techo = caja(2, [0.0, 0.0, 700.0], [600.0, 400.0, 18.0]);
+        assert_eq!(
+            calcular(&u, &lat, &techo).estado,
+            Estado::NoCompatible(TipoContacto::ATopeL)
+        );
+    }
+
+    #[test]
+    fn ranura_del_fondo_resuelta_a_mano() {
+        // Fondo de 3 mm metido 8 mm en el lateral (de x = 10 a 18), a 10 mm del borde de
+        // atrás. En coordenadas del lateral el largo (700) va en Z del modelo, el ancho
+        // (400) en Y y el espesor (18) en X, medido desde x = 18 hacia x = 0. La canaleta:
+        // todo el largo, y = 387 a 390 más 1 mm de holgura (medio a cada lado: 386,5 a
+        // 390,5) y los primeros 8 mm del espesor.
+        let fondo = caja(2, [10.0, 387.0, 0.0], [580.0, 3.0, 700.0]);
+        let u = union(Parametros::Ranura { holgura: 1.0 });
+        let r = calcular(&u, &lateral(), &fondo);
+        assert_eq!(r.estado, Estado::Bien);
+        assert_eq!(r.operaciones.len(), 1);
+        let (id, op) = &r.operaciones[0];
+        assert_eq!(*id, IdPieza(1));
+        let Operacion::Caja { min, max } = op else {
+            panic!("tiene que ser una caja: {op:?}")
+        };
+        assert!(
+            (*min - DVec3::new(0.0, 386.5, 0.0)).length() < 1e-9,
+            "{min}"
+        );
+        assert!(
+            (*max - DVec3::new(700.0, 390.5, 8.0)).length() < 1e-9,
+            "{max}"
+        );
+        assert!(r.herrajes.is_empty());
+        // Un rebaje no sirve para esta posición; los tarugos tampoco.
+        let rebaje = calcular(
+            &union(Parametros::Rebaje { holgura: 0.0 }),
+            &lateral(),
+            &fondo,
+        );
+        assert_eq!(
+            rebaje.estado,
+            Estado::NoCompatible(TipoContacto::Encastrada)
+        );
+        assert_eq!(
+            calcular(&union(tarugos()), &lateral(), &fondo).estado,
+            Estado::NoCompatible(TipoContacto::Encastrada)
+        );
+    }
+
+    #[test]
+    fn rebaje_al_borde_no_corta_fuera_de_la_pieza() {
+        // Al ras de atrás (y = 397 a 400) y 6 mm adentro: con 2 mm de holgura la caja
+        // se recorta en el borde (ancho 400). Ejes del lateral como en la ranura.
+        let fondo = caja(2, [12.0, 397.0, 0.0], [576.0, 3.0, 700.0]);
+        let r = calcular(
+            &union(Parametros::Rebaje { holgura: 2.0 }),
+            &lateral(),
+            &fondo,
+        );
+        assert_eq!(r.estado, Estado::Bien);
+        let Some((_, Operacion::Caja { min, max })) = r.operaciones.first() else {
+            panic!("tiene que haber una caja")
+        };
+        assert!(
+            (*min - DVec3::new(0.0, 396.0, 0.0)).length() < 1e-9,
+            "{min}"
+        );
+        assert!(
+            (*max - DVec3::new(700.0, 400.0, 6.0)).length() < 1e-9,
+            "{max}"
+        );
     }
 
     #[test]

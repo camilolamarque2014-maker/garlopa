@@ -14,6 +14,7 @@ use exportar::archivo::Manifiesto;
 
 use nucleo::herrajes::DatosHerrajes;
 use nucleo::material::MATERIAL_POR_DEFECTO;
+use nucleo::taller::Taller;
 use nucleo::{
     Catalogo, Comando, Grupo, Historial, IdGrupo, IdMaterial, IdPieza, Material, Pieza, Proyecto,
     Union,
@@ -42,6 +43,9 @@ pub struct Documento {
     pub catalogo: Catalogo,
     /// Herrajes y reglas de ensambles, con fuentes.
     pub herrajes: DatosHerrajes,
+    /// El perfil de taller del usuario. Es una preferencia de la app, no del proyecto:
+    /// no se guarda en el archivo ni cambia al abrir otro.
+    pub taller: Taller,
     seleccion: BTreeSet<IdPieza>,
     /// Grupo que se está editando por dentro (doble clic). Las demás piezas se ven
     /// atenuadas y no se pueden señalar.
@@ -67,6 +71,7 @@ impl Documento {
             historial: Historial::default(),
             catalogo,
             herrajes: DatosHerrajes::default(),
+            taller: Taller::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,
             material_actual: IdMaterial::from(MATERIAL_POR_DEFECTO),

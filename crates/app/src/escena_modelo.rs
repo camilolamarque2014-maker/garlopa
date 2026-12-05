@@ -28,6 +28,8 @@ const ATENUADO: f32 = 0.65;
 const OPACIDAD_RAYOS_X: f32 = 0.25;
 /// Colores de los herrajes en el visor (solo para dibujar, no son datos técnicos).
 const COLOR_TARUGO: [u8; 3] = [214, 178, 120];
+/// La excéntrica del minifix suele ser de zamak, más clara que los tornillos.
+const COLOR_EXCENTRICA: [u8; 3] = [190, 192, 196];
 const COLOR_METAL: [u8; 3] = [150, 154, 160];
 /// Lados de los cilindros de los herrajes: son chicos y hay muchos, alcanza con pocos.
 const LADOS_HERRAJE: u32 = 12;
@@ -194,6 +196,16 @@ fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
             if resto > 0.0 {
                 agregar_cilindro(e, inicio + eje * alto_cabeza, eje, r, r, resto, metal);
             }
+        }
+        TipoHerraje::Perno { diametro, largo } => {
+            let r = (diametro / 2.0) as f32;
+            let metal = color.unwrap_or(srgb(COLOR_METAL));
+            agregar_cilindro(e, inicio, eje, r, r, largo as f32, metal);
+        }
+        TipoHerraje::Excentrica { diametro, alto } => {
+            let r = (diametro / 2.0) as f32;
+            let c = color.unwrap_or(srgb(COLOR_EXCENTRICA));
+            agregar_cilindro(e, inicio, eje, r, r, alto as f32, c);
         }
     }
 }

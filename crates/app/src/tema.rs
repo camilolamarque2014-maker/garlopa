@@ -72,6 +72,8 @@ pub struct Paleta {
     pub enlace: Color32,
     pub aviso: Color32,
     pub error: Color32,
+    /// Algo que está bien o se puede hacer («Lo podés hacer»).
+    pub bien: Color32,
     pub sombra: Color32,
 
     // --- Visor 3D ---
@@ -119,6 +121,7 @@ impl Paleta {
             enlace: Color32::from_rgb(232, 186, 118),
             aviso: Color32::from_rgb(232, 176, 64),
             error: Color32::from_rgb(236, 100, 92),
+            bien: Color32::from_rgb(120, 200, 120),
             sombra: Color32::from_black_alpha(90),
 
             fondo_visor: Color32::from_rgb(40, 42, 46),
@@ -161,6 +164,7 @@ impl Paleta {
             enlace: Color32::from_rgb(0, 100, 200),
             aviso: Color32::from_rgb(170, 100, 0),
             error: Color32::from_rgb(200, 30, 30),
+            bien: Color32::from_rgb(20, 130, 50),
             sombra: Color32::from_black_alpha(30),
 
             fondo_visor: Color32::from_rgb(248, 248, 246),

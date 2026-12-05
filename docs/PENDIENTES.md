@@ -47,7 +47,9 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 ## Geometría
 - **Probar la feature `parallel` de Manifold (TBB)** (Fase 0 → Fase 6). Hoy está apagada para no compilar ni empaquetar TBB. Medir si acelera los ensambles de piezas con muchos agujeros antes de prenderla.
 - **Uniones con piezas giradas en ángulos raros** (Fase 2 → Fase 6). La detección de contacto pide caras enfrentadas y bordes paralelos o perpendiculares.
-- **Datos que faltan en herrajes.json** (Fase 2 → cuando aparezca la fuente). Diámetro de raíz y pre-agujero en mm de los tornillos fresados, diámetro de la cabeza para el avellanado, profundidad del agujero de sistema 32, distancia mínima de un tarugo al canto y separación máxima entre tarugos. El detalle está en `docs/FUENTES_HERRAJES.md`.
+- **Datos que faltan en herrajes.json** (Fase 2 → cuando aparezca la fuente). Diámetro de raíz y pre-agujero en mm de los tornillos fresados, diámetro de la cabeza para el avellanado, profundidad del agujero de sistema 32 (hoy, lo que entra el perno: 8 mm), distancia mínima de un tarugo al canto, separación máxima entre tarugos, diámetro del piloto del tornillo oculto (hoy no se dibuja) y largo del agujero del canto del minifix (hoy, hasta el centro de la excéntrica). El detalle está en `docs/FUENTES_HERRAJES.md`.
+- **Rebaje fuera de 1/3 a 2/3 del espesor** (Fase 2, entrega 3, validaciones). El dato está en `ensambles.json` (Fine Woodworking); falta el aviso.
+- **Rebaje desde un contacto a tope en L** (Fase 2 → Fase 6). `ensambles.json` dice que el rebaje también sirve en L; hoy hay que meter una pieza en la otra. Se podría ofrecer correr la pieza y cortar el rebaje en un paso.
 - **Los herrajes no acompañan el arrastre** (Fase 2 → Fase 6). Mientras se mueve una pieza con Mover, sus agujeros la siguen pero sus herrajes se ocultan hasta soltarla.
 
 ## Distribución

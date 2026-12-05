@@ -1410,6 +1410,7 @@ dependencies = [
  "nucleo",
  "render",
  "rfd",
+ "serde_json",
  "wgpu",
 ]
 

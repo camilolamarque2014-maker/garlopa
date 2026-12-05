@@ -12,6 +12,8 @@ use nucleo::{Catalogo, Comando, IdMaterial, Material, Pieza, Union};
 use render::{Proyeccion, Vista};
 
 use crate::archivo::{Archivo, Pedido};
+use crate::asistente_taller::{AsistenteTaller, Resultado as ResultadoAsistente};
+use crate::bienvenida::{Bienvenida, Evento as EventoBienvenida, Zonas};
 use crate::cadenas as t;
 use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
@@ -23,6 +25,8 @@ use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
 const CLAVE_TEMA: &str = "tema";
+/// Clave de los perfiles de taller (JSON). Si no está, es la primera vez que se abre la app.
+const CLAVE_TALLER: &str = "taller";
 /// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
 const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
 
@@ -70,6 +74,14 @@ pub struct AppGarlopa {
     rendimiento: Rendimiento,
     /// Solo para desarrollo: ver `captura.rs`.
     captura: Option<Captura>,
+    asistente_taller: Option<AsistenteTaller>,
+    /// Saludo, perfil de taller y tour del primer uso, o el tour solo (Ayuda).
+    bienvenida: Option<Bienvenida>,
+    /// Dónde quedó cada parte de la interfaz en el último cuadro, para el tour.
+    zonas: Zonas,
+    /// Si el perfil de taller ya se guardó o se mostró el asistente alguna vez: si no, al
+    /// salir no se guarda nada y el asistente vuelve a aparecer la próxima vez.
+    taller_visto: bool,
 }
 
 /// Diálogo "Pieza con medidas…".
@@ -139,9 +151,28 @@ impl AppGarlopa {
             Ok(d) => doc.herrajes = d,
             Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_DATOS_HERRAJES)),
         }
+        let taller_guardado = cc.storage.and_then(|s| s.get_string(CLAVE_TALLER));
+        let taller_visto = taller_guardado.is_some();
+        if let Some(json) = taller_guardado {
+            match serde_json::from_str(&json) {
+                Ok(taller) => doc.taller = taller,
+                Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_PERFIL_TALLER)),
+            }
+        }
+        let de_prueba = std::env::var_os("GARLOPA_DEMO").is_some()
+            || std::env::var_os("GARLOPA_CAPTURA").is_some();
         if std::env::var_os("GARLOPA_DEMO").is_some() {
             cargar_demo(&mut doc);
         }
+        // Primer uso: el asistente del perfil de taller (no en las corridas de prueba).
+        // `GARLOPA_BIENVENIDA` la abre siempre y `GARLOPA_TOUR=n` abre el tour en el paso n
+        // (para probarlos y capturarlos).
+        let bienvenida = match std::env::var("GARLOPA_TOUR").ok().map(|n| n.parse()) {
+            Some(Ok(paso)) => Some(Bienvenida::tour_desde(paso)),
+            _ => ((!taller_visto && !de_prueba)
+                || std::env::var_os("GARLOPA_BIENVENIDA").is_some())
+            .then(Bienvenida::primer_uso),
+        };
 
         let mut app = Self {
             tema,
@@ -160,6 +191,10 @@ impl AppGarlopa {
             mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
             rendimiento: Rendimiento::default(),
             captura: Captura::desde_entorno(),
+            taller_visto: taller_visto || bienvenida.is_some(),
+            asistente_taller: None,
+            bienvenida,
+            zonas: Zonas::default(),
         };
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
@@ -372,6 +407,9 @@ impl AppGarlopa {
             ui.menu_button(t::MENU_HERRAMIENTAS, |ui| self.menu_herramientas(ui));
             ui.menu_button(t::MENU_VER, |ui| self.menu_ver(ui));
             ui.menu_button(t::MENU_AYUDA, |ui| {
+                if ui.button(t::AYUDA_TOUR).clicked() {
+                    self.bienvenida = Some(Bienvenida::tour());
+                }
                 if ui.button(t::AYUDA_ACERCA_DE).clicked() {
                     self.mostrar_acerca_de = true;
                 }
@@ -555,6 +593,10 @@ impl AppGarlopa {
         ui.separator();
         if ui.button(t::HERRAMIENTA_PIEZA_CON_MEDIDAS).clicked() {
             self.abrir_dialogo_pieza();
+        }
+        ui.separator();
+        if ui.button(t::MENU_PERFIL_TALLER).clicked() {
+            self.asistente_taller = Some(AsistenteTaller::new(&self.doc.taller, false));
         }
     }
 
@@ -976,13 +1018,25 @@ impl eframe::App for AppGarlopa {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.rendimiento.registrar_cuadro();
-        self.atajos(&ctx);
+        // Con una ventana de bienvenida o del taller abierta, las teclas son de ella.
+        if self.bienvenida.is_none() && self.asistente_taller.is_none() {
+            self.atajos(&ctx);
+        }
 
-        egui::Panel::top("menu").show(ui, |ui| self.menu(ui));
-        egui::Panel::top("herramientas").show(ui, |ui| self.barra_herramientas(ui));
-        egui::Panel::bottom("estado").show(ui, |ui| self.barra_estado(ui));
+        self.zonas.menu = egui::Panel::top("menu")
+            .show(ui, |ui| self.menu(ui))
+            .response
+            .rect;
+        self.zonas.herramientas = egui::Panel::top("herramientas")
+            .show(ui, |ui| self.barra_herramientas(ui))
+            .response
+            .rect;
+        self.zonas.estado = egui::Panel::bottom("estado")
+            .show(ui, |ui| self.barra_estado(ui))
+            .response
+            .rect;
 
-        egui::CentralPanel::default()
+        let central = egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
                 let estilo = self.paleta.estilo_dock(ui.style());
@@ -1000,7 +1054,19 @@ impl eframe::App for AppGarlopa {
                     .show_leaf_close_all_buttons(false)
                     .show_leaf_collapse_buttons(false)
                     .show_inside(ui, &mut visor);
-            });
+            })
+            .response
+            .rect;
+        self.zonas.visor = self.visor.rect().unwrap_or(egui::Rect::NOTHING);
+        // Los paneles acoplados, a la derecha del visor.
+        self.zonas.paneles = if self.zonas.visor.is_positive() {
+            egui::Rect::from_min_max(
+                egui::pos2(self.zonas.visor.max.x, central.min.y),
+                central.max,
+            )
+        } else {
+            egui::Rect::NOTHING
+        };
 
         if self
             .archivo
@@ -1031,6 +1097,29 @@ impl eframe::App for AppGarlopa {
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
+        if let Some(b) = &mut self.bienvenida {
+            match b.mostrar(
+                &ctx,
+                &self.zonas,
+                &self.doc.herrajes,
+                &self.doc.taller,
+                &self.paleta,
+            ) {
+                EventoBienvenida::Nada => {}
+                EventoBienvenida::GuardarTaller(taller) => self.doc.taller = taller,
+                EventoBienvenida::Cerrar => self.bienvenida = None,
+            }
+        }
+        if let Some(asistente) = &mut self.asistente_taller {
+            match asistente.mostrar(&ctx, &self.doc.herrajes, &self.paleta) {
+                ResultadoAsistente::Sigue => {}
+                ResultadoAsistente::Guardar(taller) => {
+                    self.doc.taller = taller;
+                    self.asistente_taller = None;
+                }
+                ResultadoAsistente::Cerrar => self.asistente_taller = None,
+            }
+        }
         if self.doc.mensaje().is_some() {
             // Para que el mensaje desaparezca a tiempo aunque no se mueva el mouse.
             ctx.request_repaint_after(std::time::Duration::from_millis(500));
@@ -1046,6 +1135,12 @@ impl eframe::App for AppGarlopa {
             return;
         }
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
+        if self.taller_visto {
+            match serde_json::to_string(&self.doc.taller) {
+                Ok(json) => storage.set_string(CLAVE_TALLER, json),
+                Err(e) => log::warn!("no se pudo guardar el perfil de taller: {e}"),
+            }
+        }
     }
 
     fn on_exit(&mut self) {
@@ -1097,16 +1192,20 @@ fn cargar_demo(doc: &mut Documento) {
     doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
 }
 
-/// Módulo de 600 × 400 × 718: dos laterales, piso y estante con tarugos y techo con
-/// tornillos (confirmat), con las medidas que proponen los datos.
+/// Módulo de 600 × 400 × 718: dos laterales, piso con tarugos, estante regulable sobre
+/// soportes del sistema 32, techo con minifix y fondo en ranuras, con las medidas que
+/// proponen los datos.
 fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
     let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
-    let cajas: [(&str, [f64; 3], [f64; 3]); 5] = [
+    // El fondo de 3 mm va metido 8 mm en ranuras de los laterales, el piso y el techo, a
+    // 10 mm del borde de atrás; el estante es menos profundo para no tocarlo.
+    let cajas: [(&str, [f64; 3], [f64; 3]); 6] = [
         ("Lateral izquierdo", [0.0, 0.0, 0.0], [18.0, 400.0, 700.0]),
         ("Lateral derecho", [582.0, 0.0, 0.0], [18.0, 400.0, 700.0]),
         ("Piso", [18.0, 0.0, 0.0], [564.0, 400.0, 18.0]),
-        ("Estante", [18.0, 0.0, 340.0], [564.0, 400.0, 18.0]),
+        ("Estante", [18.0, 0.0, 340.0], [564.0, 380.0, 18.0]),
         ("Techo", [0.0, 0.0, 700.0], [600.0, 400.0, 18.0]),
+        ("Fondo", [10.0, 387.0, 10.0], [580.0, 3.0, 698.0]),
     ];
     let mut piezas = Vec::new();
     let mut ids = Vec::new();
@@ -1128,19 +1227,46 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         material_base: TipoMaterial::Tablero,
         material_entrante: TipoMaterial::Tablero,
     };
-    let (Some(tarugos), Some(tornillos)) = (
+    let (Some(tarugos), Some(minifix), Some(sistema_32)) = (
         doc.herrajes.propuesta(TipoUnion::Tarugos, &melamina),
-        doc.herrajes.propuesta(TipoUnion::Tornillos, &melamina),
+        doc.herrajes.propuesta(TipoUnion::Minifix, &melamina),
+        doc.herrajes.propuesta(TipoUnion::Sistema32, &melamina),
     ) else {
         return;
     };
-    let pares: [(usize, usize, &nucleo::union::Parametros); 6] = [
+    // Estante regulable: dos agujeros más arriba y abajo de cada soporte.
+    let sistema_32 = match sistema_32 {
+        nucleo::union::Parametros::Sistema32 {
+            cantidad,
+            margen,
+            diametro,
+            profundidad,
+            largo_soporte,
+            paso,
+            ..
+        } => nucleo::union::Parametros::Sistema32 {
+            cantidad,
+            margen,
+            diametro,
+            profundidad,
+            largo_soporte,
+            hilera: 2,
+            paso,
+        },
+        otro => otro,
+    };
+    let ranura = nucleo::union::Parametros::Ranura { holgura: 0.0 };
+    let pares: [(usize, usize, &nucleo::union::Parametros); 10] = [
         (2, 0, &tarugos),
         (2, 1, &tarugos),
-        (3, 0, &tarugos),
-        (3, 1, &tarugos),
-        (4, 0, &tornillos),
-        (4, 1, &tornillos),
+        (3, 0, &sistema_32),
+        (3, 1, &sistema_32),
+        (4, 0, &minifix),
+        (4, 1, &minifix),
+        (5, 0, &ranura),
+        (5, 1, &ranura),
+        (5, 2, &ranura),
+        (5, 4, &ranura),
     ];
     let mut uniones = Vec::new();
     for (a, b, parametros) in pares {

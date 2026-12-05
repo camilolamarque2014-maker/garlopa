@@ -13,6 +13,7 @@ pub mod material;
 pub mod medida;
 pub mod pieza;
 pub mod proyecto;
+pub mod taller;
 pub mod union;
 
 pub use comando::{Comando, ErrorModelo};

@@ -21,6 +21,10 @@ Bibliografía de `data/herrajes.json`, `data/ensambles.json` y `data/herramienta
 | USDA FPL, *Wood Handbook* FPL-GTR-190 (2010), cap. 8 *Fastenings* (Rammer). El servidor del USDA rechazó la descarga; se leyó la copia textual en https://www.cedengineering.com/userfiles/S03-019%20-%20Wood%20as%20An%20Engineering%20Material%20-%20Fastenings%20-%20US.pdf | Pre-agujero 70 % (blandas) / 90 % (duras) del diámetro de raíz; aglomerado 50–90 %; distancias al extremo y al borde; penetración 7 diámetros; testa 75 %; K del aglomerado; tirafondos; tabla 8–9 (calibre #8 = 4,17 mm). |
 | Kreg Tool, manual *Kreg Jig K5* (NK8814 v3, 2018). https://www.kregtool.com/on/demandware.static/-/Library-Sites-RefArchSharedLibrary/default/dwbda477b7/manuals/K5_NA.pdf | Largo de tornillo por espesor; rosca gruesa #8 / fina #7; sin pre-agujero; primer agujero a 51 mm y luego cada 152–203 mm. |
 | Kreg Tool, *Easy-Set Pocket-Hole Drill Bit* KPHA300. https://kregtool.com/store/c22/kreg-jigreg-accessories/p519/kreg-easy-set-pocket-hole-drill-bit | Mecha escalonada de 3/8". |
+| Häfele U.K., catálogo *TCH Technology* 2023, sección 7: p. 7.18 «Ixconnect Minifix C100 spreading bolts» (https://files.hafele.co.uk/CatalogFiles/www/23T7-18.pdf) y p. 7.21 «Minifix standard S200 bolts» (https://files.hafele.co.uk/CatalogFiles/www/23T7-21.pdf) | Minifix: agujero del perno en la cara con 12 mm de profundidad (cota del dibujo de perforación; Ø 5, 8 o 10 según el perno); agujero del canto Ø 8; «Distance A = 1/2 wood thickness»; B 24 o 34. Perno S200: para agujero Ø 5, cabeza Ø 6,5, camisa Ø 7,5 (262.27.670 / 262.28.670). |
+| Kreg Tool, *How Pocket Holes Work - A Visual Guide* (https://learn.kregtool.com/?p=1269) | Tornillo oculto: la mecha entra a 15°; el piloto llega casi hasta el extremo de la tabla, sin salir. |
+| Kreg Tool, manual *Kreg Pocket-Hole Jig K4* (2023). https://www.kregtool.com/on/demandware.static/-/Library-Sites-RefArchSharedLibrary/default/dw9c8fc95d/manuals/K4_NA_2023.pdf | El tornillo debe salir cerca del centro del espesor de la pieza perforada. |
+| Kreg Tool, *How To Use a Kreg Pocket Hole Jig* (https://learn.kregtool.com/learn/how-to-use-kreg-pocket-hole-jig/) | El tornillo entra por lo menos 1/2" (12,7 mm) en la segunda pieza; se perfora hasta que el tope de la mecha toca la guía. |
 | wolfcraft GmbH, *ABC für Holzverbindungen* (2014). https://www.wolfcraft.com/fileadmin/users/redakteur/redakteur_upload/Projekte/Holverbindungen/Holzverbinden.pdf | Tarugos: Ø de 2/5 a 3/5 del espesor, tabla 6/8/10 mm por espesor, profundidad máx. 2/3 en la cara, 2–3 mm de luz para cola, ejemplo 18 mm / 40 mm, centrado. Galletas 0/10/20 por espesor. Undercover Jig: tornillos 4 × 25/30/40/60. Hileras de 32 mm. |
 | wolfcraft GmbH, hoja *Dübel-Set Ø 10 mm* (2022). https://www.globus-baumarkt.de/media/40/82/98/1665231784/4006885291805_b3e7ee1a69e84cb1c64aa99495f8489c__109009219.pdf | Mecha de 10 mm para tarugos de 10. |
 | Lamello AG, folleto *Lamello System* (EN), pp. 8–9. https://lamello.com/fileadmin/Downloads/Broschueren/Lamello_System/PDF/Lamello_System_Broschuere_EN.pdf | Galletas 0, 10 y 20: medidas, ranura de 4 mm, profundidad 8 / 10 / 12,3 mm, espesor mínimo 9 / 11 / 13 mm. |
@@ -31,6 +35,7 @@ Bibliografía de `data/herrajes.json`, `data/ensambles.json` y `data/herramienta
 | Fuente | Qué se tomó |
 |---|---|
 | Datos de Häfele reproducidos en la tienda HWT-Pro (hwt-pro.com): carcasa Minifix 15 (262.26.033), perno S100 (262.28.920), Confirmat 7 × 50 (264.43.111). El sitio de Häfele rechazó las descargas (HTTP 403). | Minifix: Ø 15, profundidad y cota A por espesor, cota B de 24 o 34 mm, agujero de canto Ø 8, perno en Ø 5 con rosca de 8/11/15 mm. Confirmat: agujero Ø 5. La página de la carcasa se contradice (Ø 8 y Ø 7) en el agujero del perno: se tomó 8, que confirma la del perno. |
+| Datos de Häfele reproducidos en la tienda Home Decor Hardware (homedecorhardware.com): soportes de estante 282.04.711 y 282.38.502 | Soporte de estante: agujero Ø 5, perno de 8 mm de largo; el 282.38.502 mide 23 mm de largo y asoma 3,5 mm para apoyar. |
 | SPAX, mecha para confirmat FWF004427 (tienda Hranipex) y QuickScrews, mecha escalonada (tienda HardwareHut) | Piloto de 5 mm; escalones 5 / 7 / 10 mm (la tienda no dice cuál es cuál). |
 | Frid, T., *Mortise and tenon*, Fine Woodworking n.º 3 (1976); Rodriguez, M., *11 Mortise-and-Tenon Variations* (FWW 2019), *All About Rabbet and Dado Joints*, *All About Box Joints*, *All About Spline Joints* (FWW 2005), *A Lesson in Basic Joinery* (FWW 2005) | Espiga 1/3 (refuerzo de Fairham); rebaje ~1/3; ranura para estante 1/3, nunca más de 1/2; dedos de la mitad del espesor; lengüeta de 1/4" en 3/4". |
 | Caspar, T., *Haunched Mortise & Tenon*, Popular Woodworking | Luz de 1/16" a 1/8" en el fondo de la caja; diente a 1/2" de la punta. |
@@ -40,10 +45,10 @@ Bibliografía de `data/herrajes.json`, `data/ensambles.json` y `data/herramienta
 ## Qué quedó en `null`
 - Pre-agujero en mm de los tornillos de 3,5 y 4 mm: solo hay fracciones del diámetro de raíz (Wood Handbook) y no se encontró el diámetro de raíz con fuente. Diámetro de cabeza y avellanado.
 - Confirmat: diámetro de cabeza y distancia mínima al canto.
-- Tornillo pocket: ángulo del agujero y diámetro del piloto.
-- Minifix: profundidad del agujero del perno (cara y canto) y largo total del perno.
+- Tornillo pocket: diámetro del piloto de la mecha escalonada (una tienda daría 3/16", sin verificar) y profundidad de perforación en mm (Kreg la regula con el bloque según el largo del tornillo, sin dar mm).
+- Minifix: largo del agujero del perno en el canto (el dibujo de Häfele lo muestra llegando hasta el agujero de la excéntrica, sin cota propia) y largo total del perno.
 - Bisagra: profundidad de los agujeros de Ø 8; la apertura de 165° de la especificación (Blum tiene 155° y 170°).
-- Sistema 32: profundidad del agujero.
+- Sistema 32: profundidad del agujero. Solo se sabe que el perno soporte de Häfele mete 8 mm (dato de tienda).
 - Correderas: largos intermedios de las de rueditas, posición de sus agujeros, y las de cierre suave.
 - Ensambles: distancia mínima del tarugo al canto y separación máxima en placas, distancia de la caja al extremo, ranura del fondo (profundidad, retiro, ancho), espesor de la lengüeta en ranura y lengüeta, profundidad de la cola deslizante, estaquillas, separación de galletas.
 

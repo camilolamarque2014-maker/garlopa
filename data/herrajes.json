@@ -926,7 +926,7 @@
           "max": null,
           "fuente": null,
           "tipo_fuente": null,
-          "nota": "Sin fuente primaria legible."
+          "nota": "Sin fuente legible. Kreg dice que la punta chica hace el agujero guía del tornillo, sin dar su diámetro. Una tienda (Lee Valley) lo daría como 3/16\", pero la página no se pudo leer."
         }
       },
       "avellanado_diametro_mm": {
@@ -938,12 +938,12 @@
         "nota": "No aplica: la cabeza se apoya en el fondo de la cajera de 3/8\"."
       },
       "angulo_grados": {
-        "valor": null,
+        "valor": 15,
         "min": null,
         "max": null,
-        "fuente": null,
-        "tipo_fuente": null,
-        "nota": "Sin fuente: el manual del K5 no da el ángulo del agujero."
+        "fuente": "Kreg Tool, «How Pocket Holes Work - A Visual Guide» (learn.kregtool.com/?p=1269)",
+        "tipo_fuente": "primaria",
+        "nota": "«the stepped drill bit enters the wood at a 15° angle». Es el ángulo de las plantillas; Wikipedia aclara que algunas máquinas usan ángulos menores."
       },
       "alternativa_metrica": {
         "nota": "wolfcraft (Undercover Jig) usa tornillos de aglomerado comunes: 4 × 25 desde 12 mm, 4 × 30 desde 19 mm, 4 × 40 desde 27 mm y 4 × 60 desde 38 mm de espesor.",
@@ -986,7 +986,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1012,7 +1012,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1038,7 +1038,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1064,7 +1064,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1090,7 +1090,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1116,7 +1116,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1142,7 +1142,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1168,7 +1168,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       },
       {
@@ -1194,7 +1194,7 @@
           "max": null,
           "fuente": "Häfele, carcasa Minifix 15 (datos de Häfele reproducidos en la tienda HWT-Pro, hwt-pro.com, art. 262.26.033)",
           "tipo_fuente": "secundaria",
-          "nota": "La página no define la cota A. Por los valores es la mitad del espesor: la altura del eje del perno medida desde la cara (lectura nuestra)."
+          "nota": "Altura del eje del perno medida desde la cara. Häfele U.K. (TCH Technology 2023, p. 7.18) lo confirma: «Distance A = 1/2 wood thickness»."
         }
       }
     ],
@@ -1228,17 +1228,25 @@
       "valor": 8,
       "min": null,
       "max": null,
-      "fuente": "Häfele, perno Minifix S100 262.28.920 (datos de Häfele reproducidos en HWT-Pro, hwt-pro.com)",
-      "tipo_fuente": "secundaria",
-      "nota": "Agujero en el canto de la pieza con la excéntrica, por donde pasa el perno: «Bolt hole: 8 mm». La página de la carcasa dice «pin bore Ø 8 mm» y, más abajo, «Diameter 7 mm»: se contradice; se tomó 8 mm, que coincide con la del perno."
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix C100 spreading bolts», sección 7, p. 18 (dibujo de perforación del sistema Minifix)",
+      "tipo_fuente": "primaria",
+      "nota": "Agujero en el canto de la pieza con la excéntrica, por donde pasa el perno: «Bolt hole = Ø 8 mm». Coincide con la ficha del perno S100 (HWT-Pro: «Bolt hole: 8 mm»)."
     },
     "agujero_canto_profundidad_mm": {
       "valor": null,
       "min": null,
       "max": null,
-      "fuente": null,
-      "tipo_fuente": null,
-      "nota": "Sin fuente explícita. El agujero llega hasta la excéntrica, así que su largo depende de la cota B (24 o 34 mm)."
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix C100 spreading bolts», sección 7, p. 18 (dibujo de perforación del sistema Minifix)",
+      "tipo_fuente": "primaria",
+      "nota": "Häfele no le da una cota propia. El dibujo muestra el agujero del perno («Bolt hole = Ø 8 mm») desde el canto hasta el agujero de la excéntrica; la cota B (24 o 34) va del centro de la excéntrica de Ø 15 al canto, así que el agujero del canto tiene que llegar hasta ese agujero; el largo exacto queda sin cota."
+    },
+    "cota_a_regla": {
+      "valor": 0.5,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix C100 spreading bolts», sección 7, p. 18 (dibujo de perforación del sistema Minifix)",
+      "tipo_fuente": "primaria",
+      "nota": "«Distance A = 1/2 wood thickness»: confirma que la cota A de la tabla es la mitad del espesor."
     },
     "perno_agujero_cara_diametro_mm": {
       "valor": 5,
@@ -1249,12 +1257,56 @@
       "nota": "Perno S100 de rosca especial, en la cara de la otra pieza: «for borehole diameter Ø 5 mm»."
     },
     "perno_agujero_cara_profundidad_mm": {
-      "valor": null,
+      "valor": 12,
       "min": null,
       "max": null,
-      "fuente": null,
-      "tipo_fuente": null,
-      "nota": "Sin fuente. Tiene que alojar el largo de rosca L del perno (8, 11 o 15 mm)."
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix C100 spreading bolts», sección 7, p. 18 (dibujo de perforación del sistema Minifix)",
+      "tipo_fuente": "primaria",
+      "nota": "Cota 12 del agujero del perno en la cara del lateral, en el dibujo de perforación del sistema Minifix («Drill Ø = Ø 5 mm, Ø 8 mm or Ø 10 mm depending on type of bolt»). El dibujo es el mismo para los pernos de rosca en Ø 5."
+    },
+    "perno_s200": {
+      "agujero_diametro_mm": {
+        "valor": 5,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix standard S200 bolts», sección 7, p. 21",
+        "tipo_fuente": "primaria",
+        "nota": "«For screw-in installation in Ø 5 mm holes»."
+      },
+      "cabeza_diametro_mm": {
+        "valor": 6.5,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix standard S200 bolts», sección 7, p. 21",
+        "tipo_fuente": "primaria",
+        "nota": "«Ø 6.5 mm bolt head»."
+      },
+      "camisa_diametro_mm": {
+        "valor": 7.5,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix standard S200 bolts», sección 7, p. 21",
+        "tipo_fuente": "primaria",
+        "nota": "Camisa plástica de Ø 7,5 que entra en el agujero de Ø 8 del canto."
+      },
+      "cota_b_opciones_mm": [
+        {
+          "valor": 24,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix standard S200 bolts», sección 7, p. 21",
+          "tipo_fuente": "primaria",
+          "nota": "262.27.670."
+        },
+        {
+          "valor": 34,
+          "min": null,
+          "max": null,
+          "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, «Ixconnect Minifix standard S200 bolts», sección 7, p. 21",
+          "tipo_fuente": "primaria",
+          "nota": "262.28.670."
+        }
+      ]
     },
     "perno_largo_rosca_opciones_mm": [
       {
@@ -2022,7 +2074,7 @@
       "max": null,
       "fuente": null,
       "tipo_fuente": null,
-      "nota": "Sin fuente: ningún catálogo legible da la profundidad del agujero de sistema."
+      "nota": "Sin fuente: ningún catálogo ni ficha legible (Häfele, Blum, Hettich, Würth) da la profundidad del agujero de sistema. El perno soporte de Häfele mete 8 mm en el agujero (ver «soporte_estante»), pero eso es el largo del perno, no la profundidad de perforación."
     },
     "retiro_desde_frente_mm": {
       "valor": 37,
@@ -2040,5 +2092,41 @@
       "tipo_fuente": "primaria",
       "nota": "Plantilla con agujeros a 32 mm. wolfcraft también arma las hileras «im Raster von 32 mm»."
     }
+  },
+  "soporte_estante": {
+    "nombre": "Perno soporte de estante para agujero de Ø 5 (tipo Häfele 282.04)",
+    "agujero_diametro_mm": {
+      "valor": 5,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, soportes de estante 282.04.711 y 282.38.502 (datos de Häfele reproducidos en la tienda Home Decor Hardware, homedecorhardware.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "«For drill hole : 5.00 mm» (282.04.711 y 282.38.502)."
+    },
+    "perno_largo_mm": {
+      "valor": 8,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, soportes de estante 282.04.711 y 282.38.502 (datos de Häfele reproducidos en la tienda Home Decor Hardware, homedecorhardware.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "«Pin length : 8.00 mm» (282.04.711 y 282.38.502): la parte que entra en el agujero."
+    },
+    "largo_total_mm": {
+      "valor": 23,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, soportes de estante 282.04.711 y 282.38.502 (datos de Häfele reproducidos en la tienda Home Decor Hardware, homedecorhardware.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "282.38.502: «Length : 23.00 mm»."
+    },
+    "apoyo_mm": {
+      "valor": 3.5,
+      "min": null,
+      "max": null,
+      "fuente": "Häfele, soportes de estante 282.04.711 y 282.38.502 (datos de Häfele reproducidos en la tienda Home Decor Hardware, homedecorhardware.com)",
+      "tipo_fuente": "secundaria",
+      "nota": "282.38.502: «Support size : 3.50 mm», lo que asoma para apoyar el estante."
+    },
+    "nota": "Datos de Häfele vistos en una tienda (secundaria): la página de Häfele rechazó la descarga. La profundidad del agujero no figura; tiene que alojar por lo menos el largo del perno (8 mm)."
   }
 }

@@ -503,6 +503,46 @@
         },
         "rosca_gruesa_para": "madera blanda, aglomerado, MDF, melamina y multilaminado (Kreg #8)",
         "rosca_fina_para": "madera dura (Kreg #7)",
+        "angulo_grados": {
+          "valor": 15,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, «How Pocket Holes Work - A Visual Guide» (learn.kregtool.com/?p=1269)",
+          "tipo_fuente": "primaria",
+          "nota": "«the stepped drill bit enters the wood at a 15° angle»."
+        },
+        "salida_en_canto_fraccion_espesor": {
+          "valor": 0.5,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Pocket-Hole Jig K4» (K4_NA_2023)",
+          "tipo_fuente": "primaria",
+          "nota": "«the screw should exit close to the center of the drilled workpiece»: el tornillo sale cerca de la mitad del espesor de la pieza perforada. Se regula poniendo la guía en la marca del espesor."
+        },
+        "piloto_no_atraviesa": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, «How Pocket Holes Work - A Visual Guide» (learn.kregtool.com/?p=1269)",
+          "tipo_fuente": "primaria",
+          "nota": "«The pilot hole continues almost—but not quite all the way—to the end of the board», para que no se astille al salir. No da cuánto queda sin perforar."
+        },
+        "tope_mecha": {
+          "valor": null,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, manual «Kreg Jig K5» (NK8814 v3, 01/2018)",
+          "tipo_fuente": "primaria",
+          "nota": "El tope (stop collar) se fija con el bloque de regulación según el largo del tornillo (1\", 1 1/4\", 1 1/2\", 2\", 2 1/2\") y se perfora hasta que el tope toca la guía. Kreg no da la profundidad en mm."
+        },
+        "penetracion_min_segunda_pieza_mm": {
+          "valor": 12.7,
+          "min": null,
+          "max": null,
+          "fuente": "Kreg Tool, «How To Use a Kreg Pocket Hole Jig» (learn.kregtool.com)",
+          "tipo_fuente": "primaria",
+          "nota": "El tornillo «should penetrate the second piece of wood by at least 1/2″»."
+        },
         "agujero_solo_en_pieza_que_topa": {
           "valor": null,
           "min": null,

@@ -127,7 +127,7 @@ Cada fase termina con algo que se puede abrir y probar. Pegale a Claude Code el 
 ## Fase 8: Extras y distribución
 
 **Prompt:**
-> Hacé la Fase 8 de docs/FASES.md. Secciones relevantes: 7.5, 7.6, 8, 9 y 10.
+> Hacé la Fase 8 de docs/FASES.md. Secciones relevantes: 7.4.1, 7.5, 7.6, 8, 9 y 10.
 > 1. Optimizador de cortes (guillotina para placas, 1D para tablas) con diagramas PDF.
 > 2. Editor de instrucciones de armado con vistas explosionadas y PDF.
 > 3. Historial de versiones; "exportar paquete enriquecido"; importar OBJ/STL como referencia.
@@ -136,7 +136,8 @@ Cada fase termina con algo que se puede abrir y probar. Pegale a Claude Code el 
 >    - Flatpak publicado en Flathub, con sus dos archivos: el manifiesto (`<id>.yml`, que compila sin red usando las fuentes de Cargo generadas con flatpak-cargo-generator) y el metainfo de AppStream (`<id>.metainfo.xml`: descripción, capturas, licencia y versiones);
 >    - en los tres, `.garlopa` asociado con su ícono, y doble clic que abre la app;
 >    - releases automáticos en GitHub.
-> 5. Manual de usuario corto en español (docs/MANUAL.md) y licencia open source (consultar cuál antes de elegir).
+> 5. Render opcional con el Blender instalado (Cycles), según 7.4.1: exportar la escena, script de materiales de madera, render en segundo plano y "Exportar para Blender". Probarlo también dentro del Flatpak.
+> 6. Manual de usuario corto en español (docs/MANUAL.md) y licencia open source (consultar cuál antes de elegir).
 
 ---
 

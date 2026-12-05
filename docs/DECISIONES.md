@@ -4,6 +4,13 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Render fotorrealista: con el Blender instalado, no adentro de la app
+**Qué:** Camilo propuso usar Cycles (el motor de Blender) para ver la madera realista en PCs potentes. Se hace como opción aparte en la Fase 8 (especificación 7.4.1): Garlopa exporta la escena y le pasa a Blender un script que arma los materiales de madera. Blender, el que tenga instalado el usuario, renderiza en segundo plano con Cycles. El modo realista en tiempo real de la Fase 6 sigue igual: es para trabajar, y Cycles para la imagen final.
+
+**Por qué no Cycles adentro:** Cycles se puede usar como biblioteca (licencia Apache 2.0), pero es C++ con muchas dependencias (OpenImageIO, OpenColorIO, Embree, TBB, y CUDA/OptiX/HIP para la placa de video), y no tiene bindings mantenidos para Rust. Haría el instalador varios cientos de MB más pesado para todos, incluidas las PCs de escuela que nunca lo usarían, y complicaría mucho el CI y los paquetes. Usar el Blender instalado da el mismo resultado, aprovecha su soporte de placas y se mantiene al día solo.
+
+**A revisar en la Fase 8:** dentro del Flatpak, llamar al Blender del sistema necesita un permiso que Flathub revisa. Ahí puede bastar "Exportar para Blender".
+
 ## 2026-12-05 · Distribución: `.exe`, `.deb` y Flatpak en Flathub
 **Qué:** Camilo eligió distribuir un instalador `.exe` para Windows, un `.deb` para Ubuntu y un Flatpak publicado en Flathub. Reemplaza a la AppImage del plan original.
 - El `.exe` y el `.deb` salen de cargo-packager.

@@ -270,6 +270,14 @@ Elementos finitos (FEA) para piezas complejas. Movimiento estacional de la mader
 - **DXF por pieza** (contorno + agujeros + ranuras en capas separadas, con profundidad en el nombre de capa) para CNC; DXF de las vistas.
 - **STL** (impresión 3D de maquetas) y **OBJ** (con materiales).
 
+### 7.4.1 Render fotorrealista con Blender (Cycles) (opcional)
+Para quien tenga una PC potente y Blender instalado: "Render con Blender (Cycles)" genera una imagen fotorrealista del mueble.
+- Garlopa exporta la escena y le pasa a Blender un script que arma los materiales de madera con nodos, con los mismos datos de veta que el modo realista (`color_base`, `color_veta`, `escala_veta_mm`, `figura`) y orientados según la veta de cada pieza.
+- Blender renderiza en segundo plano, con la placa de video si la tiene (CUDA, OptiX, HIP…), y Garlopa muestra y guarda la imagen.
+- Opciones: tamaño de la imagen, calidad (muestras), fondo y cámara actual del visor.
+- Si Blender no está instalado, la opción lo dice y explica cómo conseguirlo. También se puede "Exportar para Blender" y abrir la escena a mano para retocarla.
+- Garlopa no incluye Cycles: la app sigue liviana para las PCs que no lo usan.
+
 ### 7.5 Optimizador de cortes ("estaría bueno")
 - **Placas:** cortes en guillotina, con espesor de hoja de sierra, respetando la veta si la placa tiene dirección, y con piezas rotables si el material lo permite.
 - **Tablas y listones:** optimización 1D.
@@ -315,4 +323,4 @@ OBJ y STL como referencia (malla no editable, para calcar). El SketchUp .skp que
 ---
 
 ## 12. Fuera de alcance por ahora
-Precios, nube y colaboración en línea, móvil, paramétrico en vivo, push/pull libre estilo SketchUp, FEA, movimiento por humedad, render fotorrealista con trazado de rayos.
+Precios, nube y colaboración en línea, móvil, paramétrico en vivo, push/pull libre estilo SketchUp, FEA, movimiento por humedad, render fotorrealista con trazado de rayos dentro de la app (sí se puede renderizar con el Blender instalado, ver 7.4.1).

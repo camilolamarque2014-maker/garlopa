@@ -309,6 +309,7 @@ impl Documento {
                         id: self.proyecto.reservar_id_union(),
                         piezas: [a, b],
                         parametros: u.parametros.clone(),
+                        posiciones: None,
                     });
                 }
             }

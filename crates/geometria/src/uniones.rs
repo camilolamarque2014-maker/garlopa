@@ -22,6 +22,9 @@ pub enum Estado {
 pub struct Resultado {
     pub estado: Estado,
     pub contacto: Option<Contacto>,
+    /// Elementos ubicados a mano que quedaron fuera del contacto (por ejemplo, porque la
+    /// pieza se achicó). No se dibujan ni cortan, pero se conservan.
+    pub fuera: usize,
     pub operaciones: Vec<(IdPieza, Operacion)>,
     pub herrajes: Vec<Herraje>,
 }
@@ -31,6 +34,7 @@ impl Resultado {
         Self {
             estado,
             contacto,
+            fuera: 0,
             operaciones: Vec::new(),
             herrajes: Vec::new(),
         }
@@ -49,6 +53,30 @@ pub fn posiciones(largo: f64, cantidad: u32, margen: f64) -> Vec<f64> {
             let paso = (largo - 2.0 * margen) / f64::from(n - 1);
             (0..n).map(|i| margen + paso * f64::from(i)).collect()
         }
+    }
+}
+
+/// Dónde van los elementos a lo largo de un contacto de `largo` mm: los ubicados a mano
+/// que entran en el contacto, o repartidos parejo. También cuántos quedaron afuera.
+pub fn posiciones_de(union: &Union, largo: f64) -> (Vec<f64>, usize) {
+    match &union.posiciones {
+        Some(lista) => {
+            let dentro: Vec<f64> = lista
+                .iter()
+                .copied()
+                .filter(|t| (0.0..=largo).contains(t))
+                .collect();
+            let fuera = lista.len() - dentro.len();
+            (dentro, fuera)
+        }
+        None => (
+            posiciones(
+                largo,
+                union.parametros.cantidad(),
+                union.parametros.margen(),
+            ),
+            0,
+        ),
     }
 }
 
@@ -81,13 +109,12 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
     let (base, entrante) = if c.base == a.id { (a, b) } else { (b, a) };
     let mut r = Resultado::sin_cortes(Estado::Bien, None);
     // Los elementos van por el medio del ancho del contacto (del espesor de la entrante).
-    let puntos = posiciones(
-        c.largo,
-        union.parametros.cantidad(),
-        union.parametros.margen(),
-    )
-    .into_iter()
-    .map(|t| c.punto(t, c.ancho / 2.0));
+    let (a_lo_largo, fuera) = posiciones_de(union, c.largo);
+    r.fuera = fuera;
+    let puntos: Vec<DVec3> = a_lo_largo
+        .into_iter()
+        .map(|t| c.punto(t, c.ancho / 2.0))
+        .collect();
     let n = c.normal;
     match union.parametros {
         Parametros::Tarugos {
@@ -97,7 +124,7 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
             holgura,
             ..
         } => {
-            for p in puntos {
+            for &p in &puntos {
                 // En la cara, justo lo que entra el tarugo; la luz para la cola va en el
                 // agujero del canto (wolfcraft, «ABC für Holzverbindungen», p. 6).
                 r.operaciones
@@ -128,7 +155,7 @@ pub fn calcular(union: &Union, a: &Pieza, b: &Pieza) -> Resultado {
             // El tornillo entra por la cara de afuera de la base, la atraviesa y muerde en
             // el canto de la entrante.
             let espesor = espesor_segun(base, n);
-            for p in puntos {
+            for &p in &puntos {
                 let cabeza = p - n * espesor;
                 r.operaciones
                     .push(agujero(base, cabeza, n, agujero_paso, espesor));
@@ -229,6 +256,7 @@ mod tests {
             id: IdUnion(1),
             piezas: [IdPieza(1), IdPieza(2)],
             parametros,
+            posiciones: None,
         }
     }
 
@@ -315,6 +343,7 @@ mod tests {
                 agujero_guia: 2.5,
                 avellanado: 8.0,
             },
+            posiciones: None,
         };
         let r = calcular(&u, &lat, &techo);
         assert_eq!(r.estado, Estado::Bien);
@@ -344,5 +373,21 @@ mod tests {
         let b = caja(2, [0.0, 0.0, 18.0], [600.0, 400.0, 18.0]);
         let r = calcular(&union(tarugos()), &a, &b);
         assert_eq!(r.estado, Estado::NoCompatible(TipoContacto::CaraCara));
+    }
+
+    #[test]
+    fn a_mano_usa_las_posiciones_y_cuenta_las_de_afuera() {
+        // Estante de 400 de fondo: el contacto mide 400. 50 entra; 500 queda afuera.
+        let lat = lateral();
+        let estante = caja(2, [18.0, 0.0, 300.0], [564.0, 400.0, 18.0]);
+        let mut u = union(tarugos());
+        u.posiciones = Some(vec![50.0, 500.0]);
+        let r = calcular(&u, &lat, &estante);
+        assert_eq!((r.herrajes.len(), r.fuera), (1, 1));
+        // El que entra está a 50 mm del extremo inicial del contacto.
+        let c = r.contacto.unwrap_or_else(|| panic!("hay contacto"));
+        let esperado = c.punto(50.0, c.ancho / 2.0);
+        let h = &r.herrajes[0];
+        assert!((h.inicio + h.eje * 12.0 - esperado).length() < 1e-9);
     }
 }

@@ -474,6 +474,7 @@ mod tests {
                 profundidad_base: 12.0,
                 holgura: 1.0,
             },
+            posiciones: None,
         };
         Comando::CrearUniones(vec![union])
             .aplicar(&mut p)

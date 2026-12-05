@@ -139,6 +139,10 @@ pub struct Union {
     pub id: IdUnion,
     pub piezas: [IdPieza; 2],
     pub parametros: Parametros,
+    /// Dónde va cada elemento, ubicado a mano: mm a lo largo del contacto, desde su
+    /// extremo inicial. `None`: se reparten parejo según la cantidad y el margen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub posiciones: Option<Vec<f64>>,
 }
 
 impl Union {
@@ -148,6 +152,24 @@ impl Union {
 
     pub fn une(&self, pieza: IdPieza) -> bool {
         self.piezas.contains(&pieza)
+    }
+
+    /// Cuántos elementos tiene: los ubicados a mano o la cantidad pedida.
+    pub fn cantidad(&self) -> u32 {
+        match &self.posiciones {
+            Some(p) => u32::try_from(p.len()).unwrap_or(u32::MAX),
+            None => self.parametros.cantidad(),
+        }
+    }
+
+    /// Las medidas son válidas y, si hay posiciones a mano, son números no negativos y
+    /// hay al menos una.
+    pub fn es_valida(&self) -> bool {
+        self.parametros.son_validos()
+            && self
+                .posiciones
+                .as_ref()
+                .is_none_or(|p| !p.is_empty() && p.iter().all(|x| x.is_finite() && *x >= 0.0))
     }
 
     /// La otra pieza de la unión.
@@ -300,15 +322,26 @@ mod tests {
 
     #[test]
     fn la_union_se_guarda_y_se_lee_igual() {
-        let u = Union {
+        let mut u = Union {
             id: IdUnion(4),
             piezas: [IdPieza(1), IdPieza(2)],
             parametros: tarugos(),
+            posiciones: None,
         };
         let json = serde_json::to_string(&u).unwrap_or_else(|e| panic!("{e}"));
         assert!(json.contains("\"tipo\":\"tarugos\""));
+        // Repartidas parejo no se escribe la lista.
+        assert!(!json.contains("posiciones"));
         let leida: Union = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(leida, u);
+        u.posiciones = Some(vec![20.0, 150.5]);
+        assert_eq!(u.cantidad(), 2);
+        assert!(u.es_valida());
+        let json = serde_json::to_string(&u).unwrap_or_else(|e| panic!("{e}"));
+        let leida: Union = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(leida, u);
+        u.posiciones = Some(Vec::new());
+        assert!(!u.es_valida());
         assert_eq!(leida.otra(IdPieza(2)), Some(IdPieza(1)));
         assert_eq!(leida.otra(IdPieza(9)), None);
     }

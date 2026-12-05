@@ -10,6 +10,7 @@ mod cadenas;
 mod caja_medidas;
 mod captura;
 mod documento;
+mod editor_union;
 mod escena_modelo;
 mod herramientas;
 mod paneles;

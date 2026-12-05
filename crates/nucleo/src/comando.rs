@@ -313,7 +313,7 @@ fn validar_union(proyecto: &Proyecto, u: &Union) -> Result<(), ErrorModelo> {
     if let Some(id) = u.piezas.iter().find(|id| !proyecto.piezas.contains_key(id)) {
         return Err(ErrorModelo::PiezaInexistente(*id));
     }
-    if u.piezas[0] == u.piezas[1] || !u.parametros.son_validos() {
+    if u.piezas[0] == u.piezas[1] || !u.es_valida() {
         return Err(ErrorModelo::UnionInvalida(u.id));
     }
     Ok(())
@@ -601,6 +601,7 @@ mod tests {
                 profundidad_base: 12.0,
                 holgura: 1.0,
             },
+            posiciones: None,
         }
     }
 

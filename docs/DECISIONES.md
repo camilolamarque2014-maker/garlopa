@@ -311,3 +311,9 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Lo que no tiene dato no se inventa:** el pre-agujero en mm y el avellanado de los fresados quedan en 0 y el panel explica qué medir. La cantidad inicial (2) es un criterio del proyecto, no un dato: ninguna fuente da una separación máxima para muebles de placa.
 - Las semiduras se tratan como duras para elegir el pre-agujero.
 - Un test recorre los tres JSON: todo número tiene fuente, o su nota dice que es un criterio del proyecto (las escalas de resistencia y facilidad de 1 a 5).
+
+## 2026-12-05 · Elementos de una unión ubicados a mano
+**Qué:** `Union.posiciones: Option<Vec<f64>>`. `None` reparte parejo (cantidad y margen); una lista ubica cada elemento a mano, en mm a lo largo del contacto desde su extremo inicial. Un elemento que queda fuera del contacto (porque una pieza se achicó) no se borra: no corta y el panel avisa cuántos quedaron afuera. El campo es opcional y no se escribe cuando es `None`, así que el formato sigue en 2 (no había archivos con uniones fuera de esta PC).
+- **Panel:** "Repartir parejo" o "A mano", con la lista de distancias, sacar y agregar (en el medio del hueco más grande).
+- **Visor** (`editor_union`, mientras se edita una unión en el panel): se dibuja la línea del contacto con un punto verde en el extremo inicial. Se arrastra un elemento, con imanes cada 32 mm desde los dos extremos, al retiro del sistema 32 y a los extremos; si no hay imán cerca, va al milímetro. Un clic sobre la línea agrega uno. Un clic sobre un elemento lo elige: Supr lo saca, Esc lo suelta y la caja de Medidas le da la distancia exacta. Tiene prioridad sobre la herramienta activa solo cuando el mouse está sobre un elemento o la línea.
+- Lo arrastrado vive en la vista previa del documento hasta que se aplica desde el panel, así deshacer no se llena de pasos intermedios.

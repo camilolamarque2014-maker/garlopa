@@ -166,6 +166,23 @@ pub const UNIONES_CANCELAR: &str = "Cancelar";
 pub const UNIONES_DE_LA_PIEZA: &str = "Uniones de esta pieza";
 pub const UNIONES_PIEZA_SIN_UNIONES: &str = "Esta pieza no tiene uniones.";
 pub const UNIONES_PARA_EDITAR: &str = "Para cambiar una unión, seleccioná las dos piezas que une.";
+pub const UBICACION: &str = "Ubicación:";
+pub const UBICACION_PAREJO: &str = "Repartir parejo";
+pub const UBICACION_A_MANO: &str = "A mano";
+pub const UBICACION_A_MANO_AYUDA: &str = "Ubicás cada elemento: acá con su distancia, o en el visor \
+     arrastrándolo. Un clic sobre la línea del contacto agrega uno y Supr saca el elegido.";
+pub const UBICACION_SIN_CONTACTO: &str = "Las piezas no se tocan: no hay dónde ubicarlos.";
+pub const UBICACION_DESDE: &str =
+    "Distancia desde el extremo inicial del contacto (el del punto verde en el visor):";
+pub const UBICACION_SACAR: &str = "Sacar este";
+pub const UBICACION_AGREGAR: &str = "Agregar uno";
+pub const UNIONES_FUERA_DEL_CONTACTO: &str = "quedaron fuera del contacto (¿se achicó una pieza?): no se agujerean hasta que los vuelvas a ubicar.";
+pub const UNION_A_MANO_CORTO: &str = " (a mano)";
+pub const ERROR_FUERA_DEL_CONTACTO: &str = "Esa distancia queda fuera del contacto, que mide";
+pub const MENSAJE_QUEDA_UNO: &str =
+    "Una unión necesita al menos un elemento: para sacarla entera, usá Borrar en el panel.";
+pub const ERROR_MEDIDA_DISTANCIA: &str =
+    "Escribí una sola distancia, en mm desde el extremo inicial del contacto (por ejemplo, 64).";
 pub const UNION_TARUGOS: &str = "Tarugos";
 pub const UNION_TORNILLOS: &str = "Tornillos";
 pub const UNION_TARUGOS_CORTO: &str = "tarugos";

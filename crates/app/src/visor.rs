@@ -12,6 +12,7 @@ use render::{Camara, Escena, EstiloVisor, RendererVisor, Vista};
 use crate::arrastre::ArrastreContinuo;
 use crate::cadenas as t;
 use crate::documento::Documento;
+use crate::editor_union::EditorUnion;
 use crate::escena_modelo::{self, color};
 use crate::herramientas::{EntradaVisor, Herramienta, Proyector, TeclaEje};
 use crate::tema::Paleta;
@@ -62,6 +63,8 @@ pub struct Visor {
     version_escena: Option<(u64, (u8, u64), bool)>,
     /// Mallas cortadas de las piezas con uniones.
     cache: CacheMallas,
+    /// Ubicar a mano los elementos de la unión que se edita.
+    editor: EditorUnion,
     /// Llegaron mallas cortadas que todavía no están en la escena.
     mallas_nuevas: bool,
     /// Cuándo se armó la escena por última vez.
@@ -92,6 +95,7 @@ impl Visor {
             escena: Escena::default(),
             version_escena: None,
             cache: CacheMallas::new(),
+            editor: EditorUnion::default(),
             mallas_nuevas: false,
             armada: Instant::now(),
             rayos_x: false,
@@ -118,6 +122,14 @@ impl Visor {
 
     pub fn rect(&self) -> Option<Rect> {
         self.rect
+    }
+
+    pub fn editor(&mut self) -> &mut EditorUnion {
+        &mut self.editor
+    }
+
+    pub fn editor_ref(&self) -> &EditorUnion {
+        &self.editor
     }
 
     pub fn rayos_x(&self) -> bool {
@@ -294,6 +306,8 @@ impl Visor {
         }
         let painter = ui.painter_at(rect);
         herramienta.dibujar_encima(&painter, paleta, &proyector);
+        self.editor
+            .dibujar_encima(&painter, paleta, &proyector, doc);
     }
 
     /// Rayo del modelo que pasa por un punto de la pantalla.
@@ -365,9 +379,18 @@ impl Visor {
             tecla_eje,
             proyector,
         };
-        herramienta.manejar(&entrada, doc);
+        // Si se está editando una unión, el editor tiene prioridad sobre sus elementos.
+        let usado = self.editor.manejar(&entrada, doc);
+        if !usado {
+            herramienta.manejar(&entrada, doc);
+        }
         if respuesta.hovered() && !self.arrastre.activo() {
-            ui.ctx().set_cursor_icon(herramienta.cursor());
+            let cursor = if self.editor.ofrece_algo() {
+                CursorIcon::Grab
+            } else {
+                herramienta.cursor()
+            };
+            ui.ctx().set_cursor_icon(cursor);
         }
     }
 

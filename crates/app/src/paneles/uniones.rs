@@ -4,7 +4,7 @@
 
 use egui::{DragValue, RichText};
 use geometria::contacto::{Contacto, TipoContacto, contacto};
-use geometria::uniones::{Estado as EstadoUnion, admite, calcular_en};
+use geometria::uniones::{Estado as EstadoUnion, admite, calcular_en, posiciones};
 use nucleo::herrajes::{PiezasDeLaUnion, TipoMaterial};
 use nucleo::material::Categoria;
 use nucleo::union::{Parametros, TipoUnion};
@@ -18,13 +18,13 @@ use crate::tema::Paleta;
 /// Id de la vista previa de una unión nueva (los ids de verdad empiezan en 1).
 const ID_PREVIA: IdUnion = IdUnion(0);
 
-/// La unión que se está armando o editando.
+/// La unión que se está armando o editando. Es también la vista previa del documento:
+/// el visor puede cambiarle las posiciones (arrastrando) y el panel lo toma de ahí.
 #[derive(Clone, Debug)]
 struct Propuesta {
-    piezas: [IdPieza; 2],
     /// `None` si es nueva.
     editando: Option<IdUnion>,
-    parametros: Parametros,
+    union: Union,
 }
 
 #[derive(Default)]
@@ -43,15 +43,24 @@ pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut 
     };
     // La propuesta solo vale mientras estén seleccionadas sus dos piezas.
     if let Some(p) = &estado.propuesta {
+        let piezas = p.union.piezas;
         let mismas = par
             .as_ref()
-            .is_some_and(|(a, b)| p.piezas.contains(&a.id) && p.piezas.contains(&b.id));
+            .is_some_and(|(a, b)| piezas.contains(&a.id) && piezas.contains(&b.id));
         let existe = p
             .editando
             .is_none_or(|id| doc.proyecto.uniones.contains_key(&id));
         if !mismas || !existe {
             estado.propuesta = None;
         }
+    }
+    // Lo que cambió el visor (elementos arrastrados, agregados o sacados).
+    if let Some(p) = &mut estado.propuesta
+        && let Some(u) = doc.previa_union()
+        && u.id == p.union.id
+        && u.piezas == p.union.piezas
+    {
+        p.union = u.clone();
     }
 
     match (&par, ids.len()) {
@@ -60,11 +69,7 @@ pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut 
         _ => texto_vacio(ui, paleta, t::UNIONES_VACIO),
     }
 
-    let previa = estado.propuesta.as_ref().map(|p| Union {
-        id: p.editando.unwrap_or(ID_PREVIA),
-        piezas: p.piezas,
-        parametros: p.parametros.clone(),
-    });
+    let previa = estado.propuesta.as_ref().map(|p| p.union.clone());
     doc.poner_previa_union(previa);
 }
 
@@ -114,9 +119,8 @@ fn dos_piezas(
                         .clicked()
                     {
                         estado.propuesta = Some(Propuesta {
-                            piezas: u.piezas,
                             editando: Some(u.id),
-                            parametros: u.parametros.clone(),
+                            union: u.clone(),
                         });
                     }
                 });
@@ -143,9 +147,13 @@ fn dos_piezas(
                 && let Some(parametros) = parametros
             {
                 estado.propuesta = Some(Propuesta {
-                    piezas: [a.id, b.id],
                     editando: None,
-                    parametros,
+                    union: Union {
+                        id: ID_PREVIA,
+                        piezas: [a.id, b.id],
+                        parametros,
+                        posiciones: None,
+                    },
                 });
             }
         }
@@ -159,17 +167,26 @@ fn dos_piezas(
         } else {
             t::UNIONES_NUEVA
         };
-        ui.label(
-            RichText::new(format!("{titulo}: {}", nombre_union(p.parametros.tipo()))).strong(),
-        );
+        ui.label(RichText::new(format!("{titulo}: {}", nombre_union(p.union.tipo()))).strong());
         ui.label(RichText::new(t::UNIONES_VISTA_PREVIA).color(paleta.texto_tenue));
         ui.add_space(4.0);
-        editar_parametros(ui, &mut p.parametros);
+        let a_mano = p.union.posiciones.is_some();
+        editar_parametros(ui, &mut p.union.parametros, a_mano);
+        ui.add_space(4.0);
+        let resultado = calcular_en(&p.union, &doc.proyecto);
+        let largo = resultado.contacto.as_ref().map(|c| c.largo);
+        ubicacion(ui, paleta, &mut p.union, largo);
+        if resultado.fuera > 0 {
+            ui.colored_label(
+                paleta.aviso,
+                format!("{} {}", resultado.fuera, t::UNIONES_FUERA_DEL_CONTACTO),
+            );
+        }
         if let Parametros::Tornillos {
             agujero_guia,
             avellanado,
             ..
-        } = p.parametros
+        } = p.union.parametros
         {
             if agujero_guia == 0.0 {
                 ui.colored_label(paleta.aviso, t::UNIONES_SIN_PRE_AGUJERO);
@@ -178,7 +195,7 @@ fn dos_piezas(
                 ui.colored_label(paleta.aviso, t::UNIONES_SIN_AVELLANADO);
             }
         }
-        let validos = p.parametros.son_validos();
+        let validos = p.union.es_valida();
         if !validos {
             ui.colored_label(paleta.error, t::UNIONES_MEDIDAS_INVALIDAS);
         }
@@ -188,9 +205,10 @@ fn dos_piezas(
                 .add_enabled(validos, egui::Button::new(t::UNIONES_APLICAR))
                 .clicked()
             {
+                let u = &p.union;
                 let hecho = match p.editando {
-                    Some(id) => doc.editar_union(id, p.parametros.clone()),
-                    None => doc.crear_union(p.piezas, p.parametros.clone()),
+                    Some(id) => doc.editar_union(id, u.parametros.clone(), u.posiciones.clone()),
+                    None => doc.crear_union(u.piezas, u.parametros.clone(), u.posiciones.clone()),
                 };
                 cerrar = hecho;
             }
@@ -246,7 +264,9 @@ fn estado_union(ui: &mut egui::Ui, doc: &Documento, paleta: &Paleta, u: &Union) 
     }
 }
 
-fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros) {
+/// Las medidas de la unión. Con los elementos ubicados a mano, la cantidad y el margen no
+/// se usan y no se muestran.
+fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros, a_mano: bool) {
     egui::Grid::new("parametros_union")
         .num_columns(2)
         .spacing([10.0, 6.0])
@@ -259,10 +279,14 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros) {
                 profundidad_base,
                 holgura,
             } => {
-                campo_cantidad(ui, cantidad);
+                if !a_mano {
+                    campo_cantidad(ui, cantidad);
+                }
                 campo_mm(ui, t::PARAM_DIAMETRO, diametro, None);
                 campo_mm(ui, t::PARAM_LARGO, largo, None);
-                campo_mm(ui, t::PARAM_MARGEN, margen, Some(t::PARAM_MARGEN_AYUDA));
+                if !a_mano {
+                    campo_mm(ui, t::PARAM_MARGEN, margen, Some(t::PARAM_MARGEN_AYUDA));
+                }
                 campo_mm(
                     ui,
                     t::PARAM_PROFUNDIDAD_BASE,
@@ -280,10 +304,14 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros) {
                 agujero_guia,
                 avellanado,
             } => {
-                campo_cantidad(ui, cantidad);
+                if !a_mano {
+                    campo_cantidad(ui, cantidad);
+                }
                 campo_mm(ui, t::PARAM_DIAMETRO, diametro, None);
                 campo_mm(ui, t::PARAM_LARGO, largo, None);
-                campo_mm(ui, t::PARAM_MARGEN, margen, Some(t::PARAM_MARGEN_AYUDA));
+                if !a_mano {
+                    campo_mm(ui, t::PARAM_MARGEN, margen, Some(t::PARAM_MARGEN_AYUDA));
+                }
                 campo_mm(
                     ui,
                     t::PARAM_AGUJERO_PASO,
@@ -304,6 +332,98 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros) {
                 );
             }
         });
+}
+
+/// Repartir parejo o ubicar a mano, y la lista de posiciones.
+fn ubicacion(ui: &mut egui::Ui, paleta: &Paleta, u: &mut Union, largo: Option<f64>) {
+    ui.horizontal(|ui| {
+        ui.label(t::UBICACION);
+        let a_mano = u.posiciones.is_some();
+        if ui.radio(!a_mano, t::UBICACION_PAREJO).clicked() && a_mano {
+            // Vuelve a repartir parejo la misma cantidad.
+            let n = u.cantidad();
+            poner_cantidad(&mut u.parametros, n);
+            u.posiciones = None;
+        }
+        let r = ui
+            .add_enabled(
+                largo.is_some(),
+                egui::RadioButton::new(a_mano, t::UBICACION_A_MANO),
+            )
+            .on_hover_text(t::UBICACION_A_MANO_AYUDA)
+            .on_disabled_hover_text(t::UBICACION_SIN_CONTACTO);
+        if r.clicked()
+            && !a_mano
+            && let Some(largo) = largo
+        {
+            // Arranca desde donde estaban repartidos.
+            u.posiciones = Some(posiciones(
+                largo,
+                u.parametros.cantidad(),
+                u.parametros.margen(),
+            ));
+        }
+    });
+    let Some(lista) = &mut u.posiciones else {
+        return;
+    };
+    let tope = largo.unwrap_or(f64::MAX);
+    ui.label(RichText::new(t::UBICACION_DESDE).color(paleta.texto_tenue));
+    let mut sacar = None;
+    egui::Grid::new("posiciones_union")
+        .num_columns(3)
+        .spacing([10.0, 4.0])
+        .show(ui, |ui| {
+            for (i, x) in lista.iter_mut().enumerate() {
+                ui.label(format!("{}", i + 1));
+                ui.add(
+                    DragValue::new(x)
+                        .range(0.0..=tope)
+                        .speed(0.5)
+                        .max_decimals(1)
+                        .suffix(" mm"),
+                );
+                if ui
+                    .small_button("✕")
+                    .on_hover_text(t::UBICACION_SACAR)
+                    .clicked()
+                {
+                    sacar = Some(i);
+                }
+                ui.end_row();
+            }
+        });
+    if let Some(i) = sacar
+        && lista.len() > 1
+    {
+        lista.remove(i);
+    }
+    if ui.button(t::UBICACION_AGREGAR).clicked() {
+        lista.push(lugar_libre(lista, largo.unwrap_or(0.0)));
+    }
+    let n = u32::try_from(lista.len()).unwrap_or(u32::MAX);
+    poner_cantidad(&mut u.parametros, n);
+}
+
+/// Dónde agregar un elemento: en el medio del hueco más grande (contando los extremos).
+fn lugar_libre(lista: &[f64], largo: f64) -> f64 {
+    let mut puntos: Vec<f64> = lista.to_vec();
+    puntos.extend([0.0, largo]);
+    puntos.sort_by(f64::total_cmp);
+    puntos
+        .windows(2)
+        .map(|w| (w[1] - w[0], (w[0] + w[1]) / 2.0))
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map_or(largo / 2.0, |(_, medio)| (medio * 2.0).round() / 2.0)
+}
+
+/// Mantiene la cantidad de los parámetros igual a la de elementos ubicados.
+fn poner_cantidad(parametros: &mut Parametros, n: u32) {
+    match parametros {
+        Parametros::Tarugos { cantidad, .. } | Parametros::Tornillos { cantidad, .. } => {
+            *cantidad = n.max(1);
+        }
+    }
 }
 
 fn campo_cantidad(ui: &mut egui::Ui, cantidad: &mut u32) {
@@ -328,24 +448,21 @@ fn campo_mm(ui: &mut egui::Ui, rotulo: &str, valor: &mut f64, ayuda: Option<&str
 }
 
 fn descripcion_union(u: &Union) -> String {
-    let p = &u.parametros;
-    match *p {
+    let cantidad = u.cantidad();
+    let a_mano = if u.posiciones.is_some() {
+        t::UNION_A_MANO_CORTO
+    } else {
+        ""
+    };
+    let (nombre, diametro, largo) = match u.parametros {
         Parametros::Tarugos {
-            cantidad,
-            diametro,
-            largo,
-            ..
-        } => format!("{cantidad} {} {diametro} × {largo}", t::UNION_TARUGOS_CORTO),
+            diametro, largo, ..
+        } => (t::UNION_TARUGOS_CORTO, diametro, largo),
         Parametros::Tornillos {
-            cantidad,
-            diametro,
-            largo,
-            ..
-        } => format!(
-            "{cantidad} {} {diametro} × {largo}",
-            t::UNION_TORNILLOS_CORTO
-        ),
-    }
+            diametro, largo, ..
+        } => (t::UNION_TORNILLOS_CORTO, diametro, largo),
+    };
+    format!("{cantidad} {nombre} {diametro} × {largo}{a_mano}")
 }
 
 pub fn nombre_contacto(tipo: TipoContacto) -> &'static str {
@@ -393,5 +510,19 @@ fn tipo_material(doc: &Documento, p: &Pieza) -> TipoMaterial {
         Some(Categoria::Tablero) => TipoMaterial::Tablero,
         Some(Categoria::Blanda) => TipoMaterial::MaderaBlanda,
         Some(Categoria::Dura | Categoria::Semidura) | None => TipoMaterial::MaderaDura,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn se_agrega_en_el_hueco_mas_grande() {
+        // Contacto de 400 con elementos en 37 y 363: el hueco grande es el del medio.
+        assert_eq!(lugar_libre(&[37.0, 363.0], 400.0), 200.0);
+        // Con uno solo en 100, el hueco más grande va de 100 a 400.
+        assert_eq!(lugar_libre(&[100.0], 400.0), 250.0);
+        assert_eq!(lugar_libre(&[], 400.0), 200.0);
     }
 }

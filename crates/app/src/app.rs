@@ -208,11 +208,24 @@ impl AppGarlopa {
         }
         // Primero la caja de medidas: si se está escribiendo un número, se lleva las teclas.
         match self.caja.leer_teclado(ctx) {
+            EventoCaja::Aplicar(texto) if self.visor.editor_ref().elegido().is_some() => {
+                // Con un elemento de una unión elegido, el número es su distancia.
+                match nucleo::medida::leer(&texto) {
+                    Ok(nucleo::medida::Entrada::Valores(v)) if v.len() == 1 => {
+                        self.visor.editor().poner_distancia(&mut self.doc, v[0]);
+                    }
+                    _ => self.doc.avisar_error(t::ERROR_MEDIDA_DISTANCIA.to_owned()),
+                }
+            }
             EventoCaja::Aplicar(texto) => self.herramienta.aplicar_medida(&texto, &mut self.doc),
             EventoCaja::Cancelar => {
-                // Esc: primero cancela lo que está a medio hacer, después sale del grupo
-                // abierto, después vuelve a Seleccionar y por último deselecciona.
-                if !self.herramienta.cancelar() && !self.doc.cerrar_grupo() {
+                // Esc: primero suelta el elemento de unión elegido, después cancela lo que
+                // está a medio hacer, después sale del grupo abierto, después vuelve a
+                // Seleccionar y por último deselecciona.
+                if !self.visor.editor().soltar()
+                    && !self.herramienta.cancelar()
+                    && !self.doc.cerrar_grupo()
+                {
                     if self.herramienta.es_seleccionar() {
                         self.doc.deseleccionar_todo();
                     } else {
@@ -325,7 +338,8 @@ impl AppGarlopa {
         if seleccionar {
             self.elegir_herramienta(Herramienta::seleccionar());
         }
-        if borrar {
+        // Supr con un elemento de unión elegido saca ese elemento, no las piezas.
+        if borrar && !self.visor.editor().sacar_elegido(&mut self.doc) {
             self.herramienta.cancelar();
             self.doc.borrar_seleccion();
         }
@@ -772,7 +786,10 @@ impl AppGarlopa {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 // Caja de medidas (como el VCB de SketchUp): muestra lo que se escribe o, si
                 // no se escribe nada, las medidas que da el mouse.
-                let (rotulo, valor) = self.herramienta.medidas();
+                let (rotulo, valor) = match self.visor.editor_ref().medida(&self.doc) {
+                    Some(valor) => (t::MEDIDAS_DISTANCIA, valor),
+                    None => self.herramienta.medidas(),
+                };
                 let escribiendo = self.caja.escribiendo();
                 let texto = if escribiendo {
                     self.caja.texto().to_owned()
@@ -1134,6 +1151,7 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
             id: doc.proyecto.reservar_id_union(),
             piezas: [a, b],
             parametros: parametros.clone(),
+            posiciones: None,
         });
     }
     doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);

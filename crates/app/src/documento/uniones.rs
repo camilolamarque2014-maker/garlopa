@@ -11,7 +11,13 @@ use crate::cadenas as t;
 
 impl Documento {
     /// Une dos piezas (y sus pares en las otras copias, si están en un componente).
-    pub fn crear_union(&mut self, piezas: [IdPieza; 2], parametros: Parametros) -> bool {
+    /// `posiciones`: los elementos ubicados a mano, o `None` para repartirlos parejo.
+    pub fn crear_union(
+        &mut self,
+        piezas: [IdPieza; 2],
+        parametros: Parametros,
+        posiciones: Option<Vec<f64>>,
+    ) -> bool {
         let uniones: Vec<Union> = self
             .pares_en_copias(piezas)
             .into_iter()
@@ -19,18 +25,26 @@ impl Documento {
                 id: self.proyecto.reservar_id_union(),
                 piezas: par,
                 parametros: parametros.clone(),
+                posiciones: posiciones.clone(),
             })
             .collect();
         self.ejecutar(Comando::CrearUniones(uniones), t::ACCION_CREAR_UNION)
     }
 
-    /// Cambia las medidas de una unión (y de sus pares en las otras copias).
-    pub fn editar_union(&mut self, id: IdUnion, parametros: Parametros) -> bool {
+    /// Cambia las medidas y la ubicación de los elementos de una unión (y de sus pares en
+    /// las otras copias).
+    pub fn editar_union(
+        &mut self,
+        id: IdUnion,
+        parametros: Parametros,
+        posiciones: Option<Vec<f64>>,
+    ) -> bool {
         let editadas: Vec<Union> = self
             .correspondientes(id)
             .into_iter()
             .map(|u| Union {
                 parametros: parametros.clone(),
+                posiciones: posiciones.clone(),
                 ..u
             })
             .collect();
@@ -164,12 +178,12 @@ mod tests {
     fn crear_editar_borrar_y_deshacer_una_union() {
         let mut doc = documento();
         let par = lateral_y_estante(&mut doc);
-        assert!(doc.crear_union(par, tarugos(3)));
+        assert!(doc.crear_union(par, tarugos(3), None));
         let id = doc.uniones_entre(par[0], par[1]).map(|u| u.id).next();
         let Some(id) = id else {
             panic!("se creó la unión");
         };
-        assert!(doc.editar_union(id, tarugos(4)));
+        assert!(doc.editar_union(id, tarugos(4), None));
         assert_eq!(
             doc.proyecto
                 .uniones
@@ -192,10 +206,34 @@ mod tests {
     }
 
     #[test]
+    fn ubicar_a_mano_y_volver_a_repartir_parejo() {
+        let mut doc = documento();
+        let par = lateral_y_estante(&mut doc);
+        assert!(doc.crear_union(par, tarugos(3), Some(vec![50.0, 120.0])));
+        let id = doc.uniones_entre(par[0], par[1]).map(|u| u.id).next();
+        let Some(id) = id else {
+            panic!("se creó la unión");
+        };
+        assert_eq!(doc.proyecto.uniones.get(&id).map(Union::cantidad), Some(2));
+        assert!(doc.editar_union(id, tarugos(3), None));
+        assert_eq!(doc.proyecto.uniones.get(&id).map(Union::cantidad), Some(3));
+        doc.deshacer();
+        assert_eq!(
+            doc.proyecto
+                .uniones
+                .get(&id)
+                .and_then(|u| u.posiciones.clone()),
+            Some(vec![50.0, 120.0])
+        );
+        // Una lista vacía no es una unión válida.
+        assert!(!doc.editar_union(id, tarugos(3), Some(Vec::new())));
+    }
+
+    #[test]
     fn borrar_una_pieza_borra_sus_uniones_y_deshacer_las_trae() {
         let mut doc = documento();
         let par = lateral_y_estante(&mut doc);
-        assert!(doc.crear_union(par, tarugos(3)));
+        assert!(doc.crear_union(par, tarugos(3), None));
         doc.seleccionar([par[1]], false);
         doc.borrar_seleccion();
         assert!(doc.proyecto.pieza(par[1]).is_none());
@@ -209,7 +247,7 @@ mod tests {
     fn copiar_las_dos_piezas_copia_la_union() {
         let mut doc = documento();
         let par = lateral_y_estante(&mut doc);
-        assert!(doc.crear_union(par, tarugos(3)));
+        assert!(doc.crear_union(par, tarugos(3), None));
         let mov = Movimiento::traslacion(DVec3::new(1000.0, 0.0, 0.0));
         let nuevas = doc
             .copiar(&par, &[mov], "Copiar")
@@ -235,7 +273,7 @@ mod tests {
             .copiar(&par, &[mov], "Copiar")
             .unwrap_or_else(|| panic!("se copió"));
         assert!(doc.abrir_grupo_de(par[0]));
-        assert!(doc.crear_union(par, tarugos(3)));
+        assert!(doc.crear_union(par, tarugos(3), None));
         assert_eq!(doc.proyecto.uniones.len(), 2);
         assert_eq!(doc.uniones_entre(copia[0], copia[1]).count(), 1);
         // Cambiar una cambia la otra, y borrar una borra las dos.
@@ -243,7 +281,7 @@ mod tests {
         let Some(id) = id else {
             panic!("está la unión");
         };
-        assert!(doc.editar_union(id, tarugos(5)));
+        assert!(doc.editar_union(id, tarugos(5), None));
         assert!(
             doc.uniones_entre(copia[0], copia[1])
                 .all(|u| u.parametros.cantidad() == 5)
@@ -262,6 +300,7 @@ mod tests {
             id: IdUnion(0),
             piezas: par,
             parametros: tarugos(2),
+            posiciones: None,
         }));
         assert!(doc.version() > v);
         assert!(doc.previa_union().is_some());

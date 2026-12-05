@@ -14,9 +14,9 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Editor completo de materiales propios** (Fase 1 → Fase 6). Hoy se cambian nombre, color, densidad y notas. Faltan los datos mecánicos, la veta para el shader, e importar y exportar un material suelto.
 - **Archivos recientes y autor/escuela del manifiesto** (Fase 1 → Fase 6). El manifiesto ya tiene `autor` y `escuela`, pero no hay dónde cargarlos; tampoco hay "Abrir reciente".
 - **Asociar `.garlopa` en los instaladores** (Fase 1 → Fase 8). Ya están el ícono provisorio (`empaquetado/icono`), el `.desktop` y el tipo MIME (`empaquetado/linux`), y la app abre el archivo que recibe al arrancar. En Ubuntu se puede probar con `empaquetado/linux/instalar-local.sh`. Falta:
-  - en el `.deb` y la AppImage, instalar esos mismos archivos (cargo-packager);
-  - en Windows, que el instalador registre `.garlopa` con el ícono y "abrir con Garlopa" (`file_associations` de cargo-packager) y meter `garlopa.ico` adentro del `.exe` (por ejemplo con `winresource`), para que el ejecutable y los accesos directos tengan ícono.
-- **Logo definitivo** (Fase 1 → Fase 8). El ícono actual es provisorio. Al tener el logo, reemplazar los PNG y el ICO de `empaquetado/icono` con los mismos nombres.
+  - en el `.deb` y el Flatpak, instalar esos mismos archivos (en el Flatpak, renombrados con el id de la app);
+  - en Windows, que el instalador `.exe` registre `.garlopa` con el ícono y "abrir con Garlopa" (`file_associations` de cargo-packager) y meter `garlopa.ico` adentro del `.exe` (por ejemplo con `winresource`), para que el ejecutable y los accesos directos tengan ícono.
+- **Logo definitivo** (Fase 1 → Fase 8). Camilo lo diseña. Formato pedido: **SVG cuadrado** (lienzo de 512 × 512 o 1024 × 1024), con los textos pasados a curvas, sin imágenes incrustadas y con fondo transparente donde no haya dibujo. Si el diseño tiene detalles finos, conviene una versión simplificada para 16 a 32 px. De ahí se generan los PNG (Linux y Flathub) y el ICO (Windows) con los mismos nombres de `empaquetado/icono`.
 - **Miniatura del proyecto en el explorador de archivos** (Fase 1 → Fase 8). El `.garlopa` ya trae `miniatura.png`; un "thumbnailer" de GNOME (y un manejador de vistas previas en Windows) podría mostrarla en lugar del ícono.
 - **Intervalo del guardado automático en las preferencias** (Fase 1 → Fase 6). Hoy son 5 minutos fijos (o `GARLOPA_AUTOGUARDADO` para probar).
 
@@ -48,5 +48,8 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Mínimo de segmentos de los cilindros según el tamaño** (Fase 0 → Fase 2). La prueba usó 48 lados. Un agujero de Ø5 no necesita tantos; menos lados quiere decir menos triángulos con 500 piezas.
 
 ## Distribución
+- **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.
+- **Flatpak: permisos** (Fase 8). `--device=dri` (placa de video), `--socket=wayland` y `--socket=fallback-x11`, sin red. Los diálogos de Abrir y Guardar ya van por el portal xdg. La carpeta de recuperación queda en `~/.var/app/<id>/data` sin pedir nada.
+- **Flatpak: guardado seguro con el portal de documentos** (Fase 8). Un archivo abierto con doble clic o con el portal da acceso solo a ese archivo, así que no se puede crear `<archivo>.guardando` al lado. Opciones: si falla el temporal, escribir directo sobre el archivo, o pedir `--filesystem=home` (Flathub lo acepta con justificación en apps de diseño). Decidir y probar dentro del Flatpak.
 - **Compilar sin internet** (Fase 0 → Fase 8). El primer build de Manifold clona su código de GitHub. Para el empaquetado, o para un aula sin conexión, se puede compilar la biblioteca una vez y usar `MANIFOLD_CSG_LIB_DIR`.
 - **Licencia open source** (Fase 8). El campo `license` de los `Cargo.toml` queda sin poner hasta elegirla.

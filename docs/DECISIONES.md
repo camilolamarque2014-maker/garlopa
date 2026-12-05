@@ -4,11 +4,21 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 ---
 
+## 2026-12-05 · Distribución: `.exe`, `.deb` y Flatpak en Flathub
+**Qué:** Camilo eligió distribuir un instalador `.exe` para Windows, un `.deb` para Ubuntu y un Flatpak publicado en Flathub. Reemplaza a la AppImage del plan original.
+- El `.exe` y el `.deb` salen de cargo-packager.
+- El Flatpak se arma con flatpak-builder a partir de dos archivos: el manifiesto (`<id>.yml`) y el metainfo de AppStream (`<id>.metainfo.xml`), que Flathub exige. El manifiesto compila sin red con las fuentes de Cargo que genera flatpak-cargo-generator.
+- Todo se compila al final (Fase 8), cuando haya una versión usable.
+- **Id de la app:** se elige recién cuando el nombre sea definitivo, porque en Flathub no se puede cambiar. Para un proyecto en GitHub sería del estilo `io.github.<usuario>.<Nombre>`. Con el id se renombran el `.desktop`, el ícono y el metainfo.
+- **Logo:** Camilo lo va a diseñar en SVG cuadrado (ver PENDIENTES). De ahí salen los PNG para Linux y Flathub, y el ICO para Windows.
+
+**Por qué:** Flathub llega a casi todas las distribuciones Linux y actualiza solo. El `.deb` sirve para las PCs de escuela con Ubuntu sin Flathub configurado. La app ya usa diálogos por portal xdg (`rfd`), que es lo que pide un Flatpak.
+
 ## 2026-12-05 · Ícono provisorio y doble clic en los `.garlopa`
 **Qué:** la app y sus archivos usan el mismo ícono, que hoy es provisorio (un cepillo de carpintero sobre madera). Lo genera `empaquetado/icono/generar_icono.py` (Pillow) en PNG de 16 a 512 px y en ICO para Windows. La ventana lo carga con `eframe::icon_data::from_png_bytes`.
 - **Linux:** el `.desktop` (`empaquetado/linux/garlopa.desktop`, con el mismo id que la ventana: `garlopa`) declara `MimeType=application/x-garlopa`. El tipo MIME (`garlopa-mime.xml`) reconoce `*.garlopa`, desciende de `application/zip` y usa el ícono `garlopa`. El ícono también se instala como `application-x-garlopa`, por si el explorador busca el nombre estándar.
 - **Doble clic:** el sistema abre `garlopa <archivo>`, y la app abre el primer argumento al arrancar, pasando por la recuperación si hace falta.
-- **Instaladores:** registrar la extensión es tarea del instalador (`.deb`, AppImage, Windows), en la Fase 8. Para probar ya en Ubuntu, `empaquetado/linux/instalar-local.sh` instala los mismos archivos en `~/.local/share`, sin sudo, y `desinstalar-local.sh` los saca.
+- **Instaladores:** registrar la extensión es tarea del instalador (`.exe`, `.deb` y Flatpak), en la Fase 8. Para probar ya en Ubuntu, `empaquetado/linux/instalar-local.sh` instala los mismos archivos en `~/.local/share`, sin sudo, y `desinstalar-local.sh` los saca.
 
 **Por qué:** en Windows la asociación vive en el registro y la escribe el instalador. En Linux, los mismos archivos sirven para el paquete y para probar a mano. Que la app se registre sola al arrancar ensuciaría la PC de quien solo la prueba.
 

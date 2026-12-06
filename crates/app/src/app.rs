@@ -56,6 +56,7 @@ pub enum Pestana {
     Arbol,
     Materiales,
     Uniones,
+    Despiece,
 }
 
 pub struct AppGarlopa {
@@ -151,6 +152,10 @@ impl AppGarlopa {
             Ok(d) => doc.herrajes = d,
             Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_DATOS_HERRAJES)),
         }
+        match nucleo::insumos::Insumos::incluidos() {
+            Ok(i) => doc.insumos = i,
+            Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_DATOS_INSUMOS)),
+        }
         let taller_guardado = cc.storage.and_then(|s| s.get_string(CLAVE_TALLER));
         let taller_visto = taller_guardado.is_some();
         if let Some(json) = taller_guardado {
@@ -207,6 +212,14 @@ impl AppGarlopa {
                 .find(|v| nombre_corto_vista(*v) == nombre)
         {
             app.visor.aplicar(AccionCamara::Vista(vista), &app.doc);
+        }
+        // Solo para desarrollo: arrancar con la pestaña Despiece al frente
+        // (`GARLOPA_DESPIECE=1`, o `compras` para la lista de compras).
+        if let Ok(valor) = std::env::var("GARLOPA_DESPIECE") {
+            if let Some(lugar) = app.dock.find_tab(&Pestana::Despiece) {
+                app.dock.set_active_tab(lugar).ok();
+            }
+            app.paneles.despiece.ver_compras(valor == "compras");
         }
         if !app.doc.proyecto.piezas.is_empty() {
             app.visor.aplicar(AccionCamara::ZoomATodo, &app.doc);
@@ -1465,7 +1478,8 @@ fn cargar_demo_cajas(doc: &mut Documento) {
 
 /// Visor 3D al centro y, a la derecha, Propiedades, Árbol y Materiales como pestañas.
 fn disposicion_inicial() -> DockState<Pestana> {
-    let mut dock = DockState::new(vec![Pestana::Visor]);
+    // El despiece va junto al visor: su tabla necesita el ancho.
+    let mut dock = DockState::new(vec![Pestana::Visor, Pestana::Despiece]);
     dock.main_surface_mut().split_right(
         NodeIndex::root(),
         0.76,
@@ -1527,6 +1541,7 @@ impl TabViewer for VisorDePestanas<'_> {
             Pestana::Arbol => t::PESTANA_ARBOL,
             Pestana::Materiales => t::PESTANA_MATERIALES,
             Pestana::Uniones => t::PESTANA_UNIONES,
+            Pestana::Despiece => t::PESTANA_DESPIECE,
         }
         .into()
     }
@@ -1549,6 +1564,15 @@ impl TabViewer for VisorDePestanas<'_> {
             Pestana::Uniones => {
                 paneles::uniones::ui(ui, self.doc, self.paleta, &mut self.paneles.uniones);
             }
+            Pestana::Despiece => {
+                paneles::despiece::ui(
+                    ui,
+                    self.doc,
+                    self.paleta,
+                    &mut self.paneles.despiece,
+                    self.frame,
+                );
+            }
         }
     }
 
@@ -1567,7 +1591,8 @@ impl TabViewer for VisorDePestanas<'_> {
     }
 
     fn scroll_bars(&self, tab: &Self::Tab) -> [bool; 2] {
-        if *tab == Pestana::Visor {
+        // El visor no se desplaza; el despiece tiene su propio desplazamiento.
+        if matches!(tab, Pestana::Visor | Pestana::Despiece) {
             [false, false]
         } else {
             [false, true]
@@ -1579,6 +1604,78 @@ impl TabViewer for VisorDePestanas<'_> {
 mod tests {
     use super::*;
 
+    fn documento_con_datos() -> Documento {
+        let mut doc = Documento::new(Catalogo::incluido().unwrap_or_else(|e| panic!("{e}")));
+        doc.herrajes = DatosHerrajes::incluidos().unwrap_or_else(|e| panic!("{e}"));
+        doc.insumos = nucleo::insumos::Insumos::incluidos().unwrap_or_else(|e| panic!("{e}"));
+        doc
+    }
+
+    /// El módulo de demostración (minifix, tarugos, bisagras, correderas): el despiece
+    /// junta los laterales (en espejo), las puertas y los costados, y el informe se
+    /// exporta a PDF y CSV.
+    #[test]
+    fn despiece_de_la_mesa_de_demo() {
+        let mut doc = documento_con_datos();
+        cargar_demo(&mut doc);
+        let (d, c) = crate::informe_despiece::calcular(&doc);
+        assert!(!d.filas.is_empty());
+        // Todo sale de alguna tabla comercial y los datos de insumos están completos.
+        assert!(c.no_entran.is_empty());
+        assert!(!c.maderas.is_empty());
+        assert!(d.faltan.is_empty() && c.faltan.is_empty());
+        let informe = crate::informe_despiece::informe(&doc, &d, &c);
+        if let Some(dir) = std::env::var_os("GARLOPA_MUESTRAS") {
+            let dir = std::path::PathBuf::from(dir);
+            std::fs::write(
+                dir.join("despiece_mesa.csv"),
+                exportar::csv::informe_a_csv(&informe),
+            )
+            .ok();
+        }
+    }
+
+    #[test]
+    fn despiece_del_modulo_de_demo() {
+        let mut doc = documento_con_datos();
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        let (d, c) = crate::informe_despiece::calcular(&doc);
+        // 11 piezas en 8 filas: laterales, puertas y costados van de a dos.
+        assert_eq!(d.filas.len(), 8);
+        let laterales = d
+            .filas
+            .iter()
+            .find(|f| f.nombres.iter().any(|n| n == "Lateral izquierdo"))
+            .unwrap_or_else(|| panic!("no están los laterales"));
+        assert_eq!(laterales.cantidad(), 2);
+        assert_eq!(laterales.en_espejo, 1);
+        // Herrajes: 4 bisagras, 2 correderas, 4 minifix (perno y excéntrica).
+        let cantidad = |f: &dyn Fn(&nucleo::compras::ClaseHerraje) -> bool| -> u32 {
+            c.herrajes
+                .iter()
+                .filter(|i| f(&i.clase))
+                .map(|i| i.cantidad)
+                .sum()
+        };
+        use nucleo::compras::ClaseHerraje as H;
+        assert_eq!(cantidad(&|h| matches!(h, H::Bisagra { .. })), 4);
+        assert_eq!(cantidad(&|h| matches!(h, H::Corredera { .. })), 2);
+        assert_eq!(cantidad(&|h| matches!(h, H::Excentrica { .. })), 4);
+        let informe = crate::informe_despiece::informe(&doc, &d, &c);
+        let pdf = exportar::pdf::informe_a_pdf(&informe).unwrap_or_else(|e| panic!("{e}"));
+        assert!(pdf.starts_with(b"%PDF-"));
+        assert!(!exportar::csv::informe_a_csv(&informe).is_empty());
+        if let Some(dir) = std::env::var_os("GARLOPA_MUESTRAS") {
+            let dir = std::path::PathBuf::from(dir);
+            std::fs::write(dir.join("despiece_modulo.pdf"), &pdf).ok();
+            std::fs::write(
+                dir.join("despiece_modulo.csv"),
+                exportar::csv::informe_a_csv(&informe),
+            )
+            .ok();
+        }
+    }
+
     #[test]
     fn la_disposicion_inicial_tiene_todas_las_pestanas() {
         let dock = disposicion_inicial();
@@ -1589,6 +1686,7 @@ mod tests {
             Pestana::Arbol,
             Pestana::Materiales,
             Pestana::Uniones,
+            Pestana::Despiece,
         ] {
             assert!(pestanas.contains(&p), "falta la pestaña {p:?}");
         }

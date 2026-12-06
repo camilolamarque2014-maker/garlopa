@@ -2,6 +2,7 @@
 //! ensambles.
 
 pub mod arbol;
+pub mod despiece;
 pub mod materiales;
 pub mod propiedades;
 pub mod uniones;
@@ -21,6 +22,7 @@ pub struct EstadoPaneles {
     pub arbol: arbol::Estado,
     pub materiales: materiales::Estado,
     pub uniones: uniones::Estado,
+    pub despiece: despiece::Estado,
 }
 
 /// Contenido de un panel con su margen.

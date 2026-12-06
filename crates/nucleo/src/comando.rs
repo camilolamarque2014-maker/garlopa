@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::despiece::OpcionesDespiece;
 use crate::grupo::{Grupo, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdPieza, Pieza};
@@ -38,6 +39,8 @@ pub enum Comando {
     BorrarUniones(Vec<IdUnion>),
     /// Reemplaza uniones existentes (para cambiar sus medidas).
     ReemplazarUniones(Vec<Union>),
+    /// Cambia las opciones del despiece (sobremedidas, hoja de sierra).
+    CambiarOpcionesDespiece(OpcionesDespiece),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -75,6 +78,8 @@ pub enum ErrorModelo {
     UnionInvalida(IdUnion),
     #[error("la pieza {0:?} tiene uniones: primero hay que borrarlas")]
     PiezaConUniones(IdPieza),
+    #[error("las opciones del despiece tienen un valor negativo o inválido")]
+    OpcionesInvalidas,
 }
 
 impl Comando {
@@ -207,6 +212,23 @@ impl Comando {
                     validar_union(proyecto, u)?;
                 }
             }
+            Comando::CambiarOpcionesDespiece(o) => {
+                let valido = |v: Option<f64>| v.is_none_or(|x| x.is_finite() && x >= 0.0);
+                if ![
+                    o.sobremedida_largo_mm,
+                    o.sobremedida_ancho_mm,
+                    o.hoja_placa_mm,
+                    o.hoja_macizo_mm,
+                ]
+                .into_iter()
+                .all(valido)
+                {
+                    return Err(ErrorModelo::OpcionesInvalidas);
+                }
+                if *o == proyecto.opciones_despiece {
+                    return Err(ErrorModelo::Vacio);
+                }
+            }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -296,6 +318,9 @@ impl Comando {
                     .collect();
                 Comando::ReemplazarUniones(anteriores)
             }
+            Comando::CambiarOpcionesDespiece(o) => Comando::CambiarOpcionesDespiece(
+                std::mem::replace(&mut proyecto.opciones_despiece, o),
+            ),
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
                     .into_iter()
@@ -673,6 +698,35 @@ mod tests {
         assert_eq!(
             Comando::CrearUniones(vec![con_fantasma]).aplicar(&mut p),
             Err(ErrorModelo::PiezaInexistente(IdPieza(999)))
+        );
+    }
+
+    #[test]
+    fn cambiar_opciones_del_despiece_y_deshacer() {
+        let mut p = Proyecto::nuevo();
+        let nuevas = OpcionesDespiece {
+            sobremedida_largo_mm: Some(30.0),
+            ..OpcionesDespiece::default()
+        };
+        let inverso = Comando::CambiarOpcionesDespiece(nuevas.clone())
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.opciones_despiece, nuevas);
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.opciones_despiece, OpcionesDespiece::default());
+
+        // Las mismas que ya hay no cambian nada; una negativa no vale.
+        assert_eq!(
+            Comando::CambiarOpcionesDespiece(OpcionesDespiece::default()).aplicar(&mut p),
+            Err(ErrorModelo::Vacio)
+        );
+        let negativa = OpcionesDespiece {
+            hoja_placa_mm: Some(-1.0),
+            ..OpcionesDespiece::default()
+        };
+        assert_eq!(
+            Comando::CambiarOpcionesDespiece(negativa).aplicar(&mut p),
+            Err(ErrorModelo::OpcionesInvalidas)
         );
     }
 }

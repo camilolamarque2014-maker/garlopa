@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
+use crate::despiece::OpcionesDespiece;
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
@@ -39,6 +40,9 @@ pub struct Proyecto {
     /// Uniones entre piezas (ensambles y herrajes).
     #[serde(default)]
     pub uniones: BTreeMap<IdUnion, Union>,
+    /// Sobremedidas y hoja de sierra del despiece (lo demás sale de los datos).
+    #[serde(default)]
+    pub opciones_despiece: OpcionesDespiece,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,

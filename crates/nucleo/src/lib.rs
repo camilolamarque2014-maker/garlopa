@@ -6,9 +6,12 @@
 
 pub mod comando;
 pub mod comercial;
+pub mod compras;
+pub mod despiece;
 pub mod grupo;
 pub mod herrajes;
 pub mod historial;
+pub mod insumos;
 pub mod material;
 pub mod medida;
 pub mod pieza;

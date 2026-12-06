@@ -8,6 +8,7 @@ pub mod cache;
 pub mod contacto;
 pub mod csg;
 pub mod malla;
+pub mod mecanizados;
 pub mod picking;
 pub mod pieza;
 pub mod snaps;

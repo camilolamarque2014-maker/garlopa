@@ -15,6 +15,7 @@ mod documento;
 mod editor_union;
 mod escena_modelo;
 mod herramientas;
+mod informe_despiece;
 mod paneles;
 mod tema;
 mod visor;

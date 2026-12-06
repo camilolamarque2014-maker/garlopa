@@ -14,6 +14,7 @@ use exportar::archivo::Manifiesto;
 use geometria::validaciones::{Aviso, validar, validar_union};
 
 use nucleo::herrajes::DatosHerrajes;
+use nucleo::insumos::Insumos;
 use nucleo::material::MATERIAL_POR_DEFECTO;
 use nucleo::taller::Taller;
 use nucleo::{
@@ -44,6 +45,8 @@ pub struct Documento {
     pub catalogo: Catalogo,
     /// Herrajes y reglas de ensambles, con fuentes.
     pub herrajes: DatosHerrajes,
+    /// Cola, tapacantos, sobremedidas y hoja de sierra, con fuentes (para el despiece).
+    pub insumos: Insumos,
     /// El perfil de taller del usuario. Es una preferencia de la app, no del proyecto:
     /// no se guarda en el archivo ni cambia al abrir otro.
     pub taller: Taller,
@@ -78,6 +81,7 @@ impl Documento {
             historial: Historial::default(),
             catalogo,
             herrajes: DatosHerrajes::default(),
+            insumos: Insumos::default(),
             taller: Taller::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,

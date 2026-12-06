@@ -20,7 +20,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Versión del esquema que escribe esta app.
-pub const VERSION_FORMATO: u32 = 2;
+pub const VERSION_FORMATO: u32 = 3;
 /// Extensión de los archivos de proyecto, sin el punto.
 pub const EXTENSION: &str = "garlopa";
 
@@ -312,7 +312,7 @@ fn leer_parte(
 type Migracion = fn(&mut Value) -> Result<(), String>;
 
 /// `MIGRACIONES[n]` lleva `proyecto.json` del formato `n` al `n + 1`.
-const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [de_0_a_1, de_1_a_2];
+const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [de_0_a_1, de_1_a_2, de_2_a_3];
 
 fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
     for paso in MIGRACIONES.iter().skip(desde as usize) {
@@ -349,6 +349,13 @@ fn de_0_a_1(proyecto: &mut Value) -> Result<(), String> {
 /// para que una versión vieja de la app rechace el archivo nuevo con un aviso, en vez de
 /// abrirlo y perder las uniones sin decir nada.
 fn de_1_a_2(_proyecto: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+/// Formato 3: el proyecto suma `opciones_despiece` (sobremedidas y hoja de sierra). Un
+/// archivo del formato 2 no las tiene y quedan las de los datos. Sube por lo mismo que
+/// el 2: que una app vieja avise en vez de perderlas.
+fn de_2_a_3(_proyecto: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
@@ -559,6 +566,11 @@ mod tests {
         assert_eq!(asiento.nombre, "Asiento");
         assert_eq!(asiento.medidas.espesor, 22.0);
         assert_eq!(asiento.transformacion.posicion, DVec3::new(0.0, 0.0, 450.0));
+        // Sin opciones del despiece (formato 3): quedan las de los datos.
+        assert_eq!(
+            p.opciones_despiece,
+            nucleo::despiece::OpcionesDespiece::default()
+        );
         // El contador de ids sigue después de la pieza 7.
         let mut p = abierto.proyecto;
         assert_eq!(p.reservar_id(), nucleo::IdPieza(8));

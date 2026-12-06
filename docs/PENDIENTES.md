@@ -66,6 +66,11 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Inglete en ángulos que no son rectos** (Fase 2 → Fase 6). El corte va en la diagonal del cruce, así que solo sale a 45° cuando las piezas son del mismo espesor y forman 90°.
 - **Los herrajes no acompañan el arrastre** (Fase 2 → Fase 6). Mientras se mueve una pieza con Mover, sus agujeros la siguen pero sus herrajes se ocultan hasta soltarla.
 
+## Despiece y planos
+- **Tornillos de fijación de bisagras, correderas y placas** (Fase 3 → Fase 6). La lista de compras no los cuenta (las uniones no los modelan); la nota lo dice.
+- **Aprovechar el ancho sobrante del macizo** (Fase 3 → Fase 8, optimizador). Hoy cada pieza va en la tabla más angosta que la contiene; dos listones angostos podrían salir de una tabla ancha.
+- **Ranura ciega con nombre propio** (Fase 3 → Fase 6). Una ranura que no llega de punta a punta (el fondo en el techo, por ejemplo) sale en el despiece como «caja».
+
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.
 - **Flatpak: permisos** (Fase 8). `--device=dri` (placa de video), `--socket=wayland` y `--socket=fallback-x11`, sin red. Los diálogos de Abrir y Guardar ya van por el portal xdg. La carpeta de recuperación queda en `~/.var/app/<id>/data` sin pedir nada.

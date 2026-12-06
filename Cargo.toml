@@ -36,6 +36,12 @@ env_logger = { version = "0.11", default-features = false, features = ["auto-col
 zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Miniatura del proyecto.
 png = "=0.18.1"
+# PDF (despiece, planos). Sin imágenes; con «simple-text» para armar el texto (rustybuzz).
+krilla = { version = "=0.8.2", default-features = false, features = ["simple-text"] }
+# Medir el ancho de un texto para acomodarlo en el PDF: la misma versión que usa krilla.
+rustybuzz = "=0.20.1"
+# Fecha local para los informes (ya la usaba env_logger; acá con la zona horaria del sistema).
+jiff = "=1.1.0"
 # Diálogos nativos de abrir y guardar (en Linux, portal xdg: anda en Wayland y X11).
 rfd = "=0.18.0"
 

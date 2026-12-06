@@ -184,6 +184,15 @@ pub struct MedidasComerciales {
     pub anchos: Vec<AnchoComercial>,
     #[serde(default)]
     pub largos_m: Vec<f64>,
+    #[serde(default)]
+    pub listones_y_tirantes: Vec<ListonComercial>,
+}
+
+/// Listón o tirante comercial: dos medidas brutas (por ejemplo 2" × 2").
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ListonComercial {
+    pub nombre: String,
+    pub bruto_mm: [f64; 2],
 }
 
 #[derive(Clone, Debug, Deserialize)]

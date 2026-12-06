@@ -11,6 +11,7 @@ name = "garlopa"
 path = "src/main.rs"
 
 [dependencies]
+jiff.workspace = true
 nucleo.workspace = true
 geometria.workspace = true
 render.workspace = true

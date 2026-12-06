@@ -989,3 +989,231 @@ pub fn hace(d: std::time::Duration) -> String {
         _ => format!("hace {} días", minutos / 1440),
     }
 }
+
+// --- Despiece y lista de compras (Fase 3) ---
+pub const PESTANA_DESPIECE: &str = "Despiece";
+pub const ERROR_DATOS_INSUMOS: &str =
+    "No se pudieron cargar los datos de insumos (cola, tapacantos, sobremedidas):";
+pub const ERROR_EXPORTAR: &str = "No se pudo exportar:";
+pub const ACCION_OPCIONES_DESPIECE: &str = "Cambiar opciones del despiece";
+
+pub const DESPIECE_VER_DESPIECE: &str = "Despiece";
+pub const DESPIECE_VER_COMPRAS: &str = "Compras";
+pub const DESPIECE_OPCIONES: &str = "Opciones";
+pub const DESPIECE_EXPORTAR_CSV: &str = "Exportar CSV…";
+pub const DESPIECE_EXPORTAR_PDF: &str = "Exportar PDF…";
+pub const DESPIECE_TITULO_EXPORTAR: &str = "Exportar despiece y compras";
+pub const DESPIECE_ARCHIVO: &str = "despiece";
+pub const FILTRO_CSV: &str = "Planilla CSV";
+pub const FILTRO_PDF: &str = "Documento PDF";
+pub const DESPIECE_VACIO: &str =
+    "Todavía no hay piezas: dibujá alguna y acá aparece la lista de corte.";
+pub const DESPIECE_USAR_DATO: &str = "↺";
+pub const DESPIECE_USAR_DATO_AYUDA: &str = "Volver al valor de los datos de Garlopa";
+pub const DESPIECE_DE_LOS_DATOS: &str = "de los datos";
+pub const DESPIECE_SIN_DATO: &str = "sin dato: poné el tuyo";
+pub const OPCION_SOBREMEDIDA_LARGO: &str = "Sobremedida del macizo, a lo largo:";
+pub const OPCION_SOBREMEDIDA_ANCHO: &str = "Sobremedida del macizo, a lo ancho:";
+pub const OPCION_HOJA_PLACA: &str = "Hoja de sierra para placa:";
+pub const OPCION_HOJA_MACIZO: &str = "Hoja de sierra para macizo:";
+pub const OPCION_DESCONTAR_TAPACANTO: &str = "Cortar las placas sin el espesor del tapacanto";
+pub const OPCION_DESCONTAR_TAPACANTO_AYUDA: &str =
+    "Así, con el canto pegado, la pieza queda a la medida del dibujo.";
+
+pub const INFORME_MEDIDAS: &str = "Medidas en mm (largo × ancho × espesor).";
+pub const INFORME_PIE: &str = "Garlopa · página {pagina} de {total}";
+pub const DESPIECE_TITULO: &str = "Despiece (lista de corte)";
+pub const DESPIECE_SIN_TAPACANTO: &str = "—";
+pub const DESPIECE_SIN_OPERACIONES: &str = "—";
+pub const COL_PIEZA: &str = "Pieza";
+pub const COL_CANTIDAD: &str = "Cant.";
+pub const COL_MATERIAL: &str = "Material";
+pub const COL_TERMINADO: &str = "Terminada";
+pub const COL_CORTE: &str = "Corte";
+pub const COL_VETA: &str = "Veta";
+pub const COL_TAPACANTO: &str = "Tapacanto";
+pub const COL_OPERACIONES: &str = "Mecanizados";
+pub const COL_SECCION: &str = "Sección";
+pub const COL_LARGO: &str = "Largo";
+pub const COL_PIES_TABLARES: &str = "Pies tablares";
+pub const COL_ESPESOR: &str = "Espesor";
+pub const COL_PLACA: &str = "Placa";
+pub const COL_AREA_PIEZAS: &str = "Piezas";
+pub const COL_APROVECHAMIENTO: &str = "Aprovechamiento";
+pub const COL_HERRAJE: &str = "Herraje";
+pub const COL_MEDIDA: &str = "Medida";
+pub const COL_INSUMO: &str = "Insumo";
+pub const COL_DETALLE: &str = "Detalle";
+
+pub const COMPRAS_MACIZO: &str = "Madera maciza";
+pub const COMPRAS_PLACAS: &str = "Placas";
+pub const COMPRAS_HERRAJES: &str = "Herrajes";
+pub const COMPRAS_INSUMOS: &str = "Tapacanto y cola";
+pub const NOTA_ESTIMADO_MACIZO: &str = "Estimado: cada pieza en la tabla comercial más angosta que la contiene, y los largos acomodados de mayor a menor con la hoja de sierra. No se aprovecha el ancho sobrante (para eso, el optimizador de cortes de la Fase 8). Medidas comerciales orientativas: confirmalas en el aserradero.";
+pub const NOTA_ESTIMADO_PLACAS: &str = "Estimado: las piezas acomodadas en franjas a lo largo de la placa, como en una escuadradora, respetando la veta. Un optimizador de cortes puede ahorrar algo.";
+pub const NOTA_HERRAJES: &str =
+    "Los tornillos de fijación de bisagras, correderas y placas no están contados.";
+pub const NOTA_INSUMOS: &str = "Tapacanto con el sobrante para refilar cada canto. Cola estimada sobre la superficie de contacto de las uniones encoladas (los herrajes desarmables, los tornillos solos y el fondo en su ranura van sin cola).";
+pub const INSUMO_COLA: &str = "Cola vinílica";
+pub const SIN_DATO: &str = "sin dato";
+
+pub const HERRAJE_TARUGO: &str = "Tarugo de madera";
+pub const HERRAJE_TORNILLO: &str = "Tornillo";
+pub const HERRAJE_TORNILLO_OCULTO: &str = "Tornillo para tornillo oculto";
+pub const HERRAJE_SOPORTE_ESTANTE: &str = "Soporte de estante";
+pub const HERRAJE_PERNO_MINIFIX: &str = "Perno de minifix";
+pub const HERRAJE_EXCENTRICA: &str = "Excéntrica de minifix";
+pub const HERRAJE_BISAGRA: &str = "Bisagra de cazoleta";
+pub const HERRAJE_CORREDERA: &str = "Corredera telescópica";
+pub const HERRAJE_GALLETA: &str = "Galleta";
+pub const HERRAJE_ESTAQUILLA: &str = "Estaquilla";
+pub const HERRAJE_LENGUETA: &str = "Lengüeta suelta";
+
+pub const FALTA_SOBREMEDIDA_LARGO: &str =
+    "Falta el dato de sobremedida a lo largo para el macizo: se usó 0. Poné la tuya en Opciones.";
+pub const FALTA_SOBREMEDIDA_ANCHO: &str =
+    "Falta el dato de sobremedida a lo ancho para el macizo: se usó 0. Poné la tuya en Opciones.";
+pub const FALTA_HOJA_PLACA: &str =
+    "Falta el espesor de la hoja de sierra para placa: se usó 0. Poné el de tu sierra en Opciones.";
+pub const FALTA_HOJA_MACIZO: &str = "Falta el espesor de la hoja de sierra para macizo: se usó 0. Poné el de tu sierra en Opciones.";
+pub const FALTA_CONSUMO_COLA: &str =
+    "Falta el consumo de cola por metro cuadrado: mirá el envase de la cola que uses.";
+
+fn plural<'a>(n: impl Into<u64>, singular: &'a str, plural: &'a str) -> &'a str {
+    if n.into() == 1 { singular } else { plural }
+}
+
+pub fn tapacanto_en(tipo: &str, largos: usize, cortos: usize) -> String {
+    let mut partes = Vec::new();
+    if largos > 0 {
+        partes.push(format!(
+            "{largos} {}",
+            plural(largos as u64, "largo", "largos")
+        ));
+    }
+    if cortos > 0 {
+        partes.push(format!(
+            "{cortos} {}",
+            plural(cortos as u64, "corto", "cortos")
+        ));
+    }
+    format!("{tipo}: {}", partes.join(" y "))
+}
+
+pub fn agujeros(n: u32, diametro: &str, profundidad: &str) -> String {
+    format!(
+        "{n} {} Ø{diametro} × {profundidad}",
+        plural(n, "agujero", "agujeros")
+    )
+}
+
+pub fn agujeros_pasantes(n: u32, diametro: &str) -> String {
+    format!(
+        "{n} {} Ø{diametro}",
+        plural(n, "agujero pasante", "agujeros pasantes")
+    )
+}
+
+pub fn avellanados(n: u32) -> String {
+    format!("{n} {}", plural(n, "avellanado", "avellanados"))
+}
+
+pub fn ranuras(n: u32, ancho: &str, profundidad: &str) -> String {
+    format!(
+        "{n} {} {ancho} × {profundidad}",
+        plural(n, "ranura", "ranuras")
+    )
+}
+
+pub fn rebajes(n: u32, ancho: &str, profundidad: &str) -> String {
+    format!(
+        "{n} {} {ancho} × {profundidad}",
+        plural(n, "rebaje", "rebajes")
+    )
+}
+
+pub fn cajas(n: u32, largo: &str, ancho: &str, profundidad: &str) -> String {
+    format!(
+        "{n} {} {largo} × {ancho} × {profundidad} de hondo",
+        plural(n, "caja", "cajas")
+    )
+}
+
+pub fn cortes_inclinados(n: u32) -> String {
+    format!(
+        "{n} {} (colas o ingletes)",
+        plural(n, "corte inclinado", "cortes inclinados")
+    )
+}
+
+pub fn falta_espesor_tapacanto(tipo: &str) -> String {
+    format!("Falta el espesor del tapacanto {tipo}: las placas se cortan sin descontarlo.")
+}
+
+pub fn falta_sobrante_tapacanto(tipo: &str) -> String {
+    format!("Falta el sobrante por canto del tapacanto {tipo}: se contó el largo justo.")
+}
+
+pub fn con_tablas_encoladas(corte: &str, n: u32, ancho: &str) -> String {
+    format!("{corte}, en {n} tablas encoladas de {ancho} de ancho")
+}
+
+pub fn con_espejo(nombres: &str, n: usize) -> String {
+    format!("{nombres} ({n} en espejo)")
+}
+
+pub fn nota_corte(sobremedida_largo: &str, sobremedida_ancho: &str, descontar: bool) -> String {
+    let placas = if descontar {
+        "En placas, la medida de corte es la terminada menos el espesor del tapacanto."
+    } else {
+        "En placas, se corta a la medida terminada."
+    };
+    format!(
+        "{placas} En macizo, es en bruto: {sobremedida_largo} mm de más a lo largo, {sobremedida_ancho} mm a lo ancho, y el espesor de la tabla comercial (entre paréntesis). «En espejo»: la pieza se corta igual pero se perfora del otro lado."
+    )
+}
+
+pub fn sin_material(nombres: &str) -> String {
+    format!("Estas piezas tienen un material que no se encontró y no están en la lista: {nombres}.")
+}
+
+pub fn no_entran(nombres: &str) -> String {
+    format!("No salen de ninguna tabla o placa comercial (son más grandes): {nombres}.")
+}
+
+pub fn codo(n: u32) -> String {
+    format!("codo {n}")
+}
+
+pub fn total_de(material: &str) -> String {
+    format!("Total de {material}")
+}
+
+pub fn pies_piezas_y_tablas(piezas: &str, tablas: &str) -> String {
+    format!("piezas {piezas} · tablas {tablas}")
+}
+
+pub fn correderas_pares(n: u32) -> String {
+    let pares = n.div_ceil(2);
+    format!("{n} ({pares} {})", plural(pares, "par", "pares"))
+}
+
+pub fn en_cantos(n: u32) -> String {
+    format!("en {n} {}", plural(n, "canto", "cantos"))
+}
+
+pub fn area_encolada(m2: &str) -> String {
+    format!("sobre {m2} m² encolados")
+}
+
+pub fn informe_titulo(proyecto: &str) -> String {
+    format!("Despiece y compras: {proyecto}")
+}
+
+pub fn informe_fecha(fecha: &str) -> String {
+    format!("Fecha: {fecha}")
+}
+
+pub fn exportado_en(ruta: &str) -> String {
+    format!("Exportado en {ruta}")
+}

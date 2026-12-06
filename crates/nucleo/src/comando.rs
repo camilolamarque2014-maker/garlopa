@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
+use crate::dibujo::Planos;
 use crate::grupo::{Grupo, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdPieza, Pieza};
@@ -42,6 +43,8 @@ pub enum Comando {
     ReemplazarUniones(Vec<Union>),
     /// Cambia las opciones del despiece (sobremedidas, hoja de sierra).
     CambiarOpcionesDespiece(OpcionesDespiece),
+    /// Cambia el rótulo, el formato o la escala de los planos.
+    CambiarPlanos(Box<Planos>),
     /// Agrega cotas (con ids reservados con [`Proyecto::reservar_id_cota`]).
     CrearCotas(Vec<Cota>),
     /// Saca cotas.
@@ -89,6 +92,8 @@ pub enum ErrorModelo {
     PiezaConUniones(IdPieza),
     #[error("las opciones del despiece tienen un valor negativo o inválido")]
     OpcionesInvalidas,
+    #[error("las opciones de los planos no son válidas")]
+    PlanosInvalidos,
     #[error("la cota {0:?} no existe")]
     CotaInexistente(IdCota),
     #[error("ya hay una cota o una guía con el id {0}")]
@@ -256,6 +261,14 @@ impl Comando {
                     return Err(ErrorModelo::Vacio);
                 }
             }
+            Comando::CambiarPlanos(p) => {
+                if !p.es_valido() {
+                    return Err(ErrorModelo::PlanosInvalidos);
+                }
+                if **p == proyecto.planos {
+                    return Err(ErrorModelo::Vacio);
+                }
+            }
             Comando::CrearCotas(cotas) => {
                 if cotas.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -402,6 +415,9 @@ impl Comando {
             Comando::CambiarOpcionesDespiece(o) => Comando::CambiarOpcionesDespiece(
                 std::mem::replace(&mut proyecto.opciones_despiece, o),
             ),
+            Comando::CambiarPlanos(p) => {
+                Comando::CambiarPlanos(Box::new(std::mem::replace(&mut proyecto.planos, *p)))
+            }
             Comando::CrearCotas(cotas) => {
                 let ids = cotas.iter().map(|c| c.id).collect();
                 for c in cotas {
@@ -907,5 +923,26 @@ mod tests {
         deshacer.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(p.cotas.len(), 1);
         assert_eq!(p.piezas.len(), 1);
+    }
+
+    #[test]
+    fn cambiar_los_planos_y_deshacer() {
+        let mut p = Proyecto::nuevo();
+        let mut nuevos = p.planos.clone();
+        nuevos.formato = "A4".into();
+        nuevos.rotulo.alumno = "Juana".into();
+        let inverso = Comando::CambiarPlanos(Box::new(nuevos.clone()))
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.planos, nuevos);
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.planos, Planos::default());
+        // Un formato que no existe no se acepta.
+        let mut malo = nuevos;
+        malo.formato = "A0".into();
+        assert_eq!(
+            Comando::CambiarPlanos(Box::new(malo)).aplicar(&mut p),
+            Err(ErrorModelo::PlanosInvalidos)
+        );
     }
 }

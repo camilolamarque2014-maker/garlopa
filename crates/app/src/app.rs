@@ -17,6 +17,7 @@ use crate::bienvenida::{Bienvenida, Evento as EventoBienvenida, Zonas};
 use crate::cadenas as t;
 use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
+use crate::dialogo_planos::{DialogoPlanos, Recordado};
 use crate::documento::{Documento, TipoMensaje};
 use crate::herramientas::{Herramienta, mm};
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
@@ -27,6 +28,9 @@ use crate::visor::{AccionCamara, Visor};
 const CLAVE_TEMA: &str = "tema";
 /// Clave de los perfiles de taller (JSON). Si no está, es la primera vez que se abre la app.
 const CLAVE_TALLER: &str = "taller";
+/// Claves de la escuela y el profesor del rótulo, que se recuerdan para el próximo proyecto.
+const CLAVE_ESCUELA: &str = "planos_escuela";
+const CLAVE_PROFESOR: &str = "planos_profesor";
 /// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
 const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
 
@@ -71,6 +75,9 @@ pub struct AppGarlopa {
     archivo: Archivo,
     caja: CajaMedidas,
     dialogo_pieza: Option<DialogoPieza>,
+    dialogo_planos: Option<DialogoPlanos>,
+    /// Escuela y profesor del último rótulo (preferencias).
+    recordado: Recordado,
     mostrar_rendimiento: bool,
     rendimiento: Rendimiento,
     /// Solo para desarrollo: ver `captura.rs`.
@@ -158,6 +165,15 @@ impl AppGarlopa {
         }
         let taller_guardado = cc.storage.and_then(|s| s.get_string(CLAVE_TALLER));
         let taller_visto = taller_guardado.is_some();
+        let leer = |clave: &str| {
+            cc.storage
+                .and_then(|s| s.get_string(clave))
+                .unwrap_or_default()
+        };
+        let recordado = Recordado {
+            escuela: leer(CLAVE_ESCUELA),
+            profesor: leer(CLAVE_PROFESOR),
+        };
         if let Some(json) = taller_guardado {
             match serde_json::from_str(&json) {
                 Ok(taller) => doc.taller = taller,
@@ -211,6 +227,8 @@ impl AppGarlopa {
             archivo: Archivo::new(std::env::args_os().nth(1).map(PathBuf::from)),
             caja: CajaMedidas::default(),
             dialogo_pieza: None,
+            dialogo_planos: None,
+            recordado,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
             mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
             rendimiento: Rendimiento::default(),
@@ -222,6 +240,10 @@ impl AppGarlopa {
         };
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
+        }
+        // Solo para desarrollo: `GARLOPA_PLANOS` abre el diálogo de planos al arrancar.
+        if std::env::var_os("GARLOPA_PLANOS").is_some() {
+            app.abrir_dialogo_planos();
         }
         // Solo para desarrollo: arrancar en otra vista (`GARLOPA_VISTA=Fr`, con el nombre
         // corto del botón).
@@ -453,6 +475,10 @@ impl AppGarlopa {
                     if ui.add(Button::new(texto).shortcut_text(atajo)).clicked() {
                         self.archivo.pedir(pedido);
                     }
+                }
+                ui.separator();
+                if ui.button(t::ARCHIVO_EXPORTAR_PLANOS).clicked() {
+                    self.abrir_dialogo_planos();
                 }
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {
@@ -1003,6 +1029,13 @@ impl AppGarlopa {
         }
     }
 
+    fn abrir_dialogo_planos(&mut self) {
+        match DialogoPlanos::nuevo(&self.doc, &self.recordado) {
+            Ok(d) => self.dialogo_planos = Some(d),
+            Err(e) => self.doc.avisar_error(e),
+        }
+    }
+
     fn abrir_dialogo_pieza(&mut self) {
         self.dialogo_pieza = Some(DialogoPieza {
             largo: 600.0,
@@ -1209,6 +1242,7 @@ impl eframe::App for AppGarlopa {
         {
             // Proyecto nuevo, abierto o recuperado.
             self.herramienta.cancelar();
+            self.dialogo_planos = None;
             self.caja.limpiar();
             self.paneles = EstadoPaneles::default();
             self.camara(AccionCamara::ZoomATodo);
@@ -1222,6 +1256,17 @@ impl eframe::App for AppGarlopa {
         }
         if self.dialogo_pieza.is_some() {
             self.ventana_pieza(&ctx);
+        }
+        if let Some(d) = &mut self.dialogo_planos
+            && !d.mostrar(
+                &ctx,
+                &mut self.doc,
+                frame,
+                &self.paleta,
+                &mut self.recordado,
+            )
+        {
+            self.dialogo_planos = None;
         }
         paneles::materiales::ventana_comparacion(
             &ctx,
@@ -1270,6 +1315,8 @@ impl eframe::App for AppGarlopa {
             return;
         }
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
+        storage.set_string(CLAVE_ESCUELA, self.recordado.escuela.clone());
+        storage.set_string(CLAVE_PROFESOR, self.recordado.profesor.clone());
         if self.taller_visto {
             match serde_json::to_string(&self.doc.taller) {
                 Ok(json) => storage.set_string(CLAVE_TALLER, json),
@@ -1759,6 +1806,81 @@ mod tests {
             )
             .ok();
         }
+    }
+
+    /// Los planos del módulo: el rótulo lleva el material y la fecha, las vistas tienen
+    /// líneas ocultas (los agujeros de los tarugos y los minifix) y ejes, y el PDF se arma.
+    #[test]
+    fn planos_del_modulo_de_demo() {
+        let mut doc = documento_con_datos();
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        let mut planos = doc.proyecto.planos.clone();
+        planos.rotulo.alumno = "Juana Pérez".into();
+        let rotulo = crate::dialogo_planos::valores_rotulo(&doc, &planos);
+        assert!(!rotulo["material"].is_empty());
+        assert_eq!(rotulo["titulo"], doc.nombre_visible());
+        let dibujo = nucleo::dibujo::Dibujo::incluido().unwrap_or_else(|e| panic!("{e}"));
+        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        for formato in ["A3", "A4"] {
+            planos.formato = formato.into();
+            let armado = exportar::planos::armar(
+                &exportar::planos::EntradaPlanos {
+                    proyecto: &doc.proyecto,
+                    dibujo: &dibujo,
+                    planos: &planos,
+                    rotulo: rotulo.clone(),
+                },
+                &medidor,
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+            assert!(!armado.no_entra);
+            let l = &armado.laminas[0];
+            use exportar::lamina::TipoLinea;
+            assert!(l.trazos.iter().any(|t| t.tipo == TipoLinea::Oculta));
+            assert!(l.trazos.iter().any(|t| t.tipo == TipoLinea::Eje));
+            let pdf = exportar::planos::laminas_a_pdf(&armado.laminas, &dibujo, "Módulo", &medidor)
+                .unwrap_or_else(|e| panic!("{e}"));
+            assert!(pdf.starts_with(b"%PDF-"));
+            if let Some(dir) = std::env::var_os("GARLOPA_MUESTRAS") {
+                let nombre = format!("planos_modulo_{formato}.pdf");
+                std::fs::write(std::path::PathBuf::from(dir).join(nombre), &pdf).ok();
+            }
+        }
+    }
+
+    /// Para medir (no corre con `cargo test`): los planos de 50 módulos (550 piezas).
+    /// `cargo test --release -p garlopa medir_planos -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn medir_planos_de_50_modulos() {
+        let mut doc = documento_con_datos();
+        for k in 0..50_u32 {
+            cargar_demo_modulo(
+                &mut doc,
+                f64::from(k % 10) * 700.0,
+                f64::from(k / 10) * 600.0,
+            );
+        }
+        let planos = doc.proyecto.planos.clone();
+        let dibujo = nucleo::dibujo::Dibujo::incluido().unwrap_or_else(|e| panic!("{e}"));
+        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        let inicio = std::time::Instant::now();
+        let armado = exportar::planos::armar(
+            &exportar::planos::EntradaPlanos {
+                proyecto: &doc.proyecto,
+                dibujo: &dibujo,
+                planos: &planos,
+                rotulo: std::collections::HashMap::new(),
+            },
+            &medidor,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        println!(
+            "{} piezas: {:?}, {} trazos",
+            doc.proyecto.piezas.len(),
+            inicio.elapsed(),
+            armado.laminas[0].trazos.len()
+        );
     }
 
     #[test]

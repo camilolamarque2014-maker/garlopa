@@ -1047,6 +1047,37 @@ pub const DESPIECE_TITULO_EXPORTAR: &str = "Exportar despiece y compras";
 pub const DESPIECE_ARCHIVO: &str = "despiece";
 pub const FILTRO_CSV: &str = "Planilla CSV";
 pub const FILTRO_PDF: &str = "Documento PDF";
+
+// Planos (Archivo → Exportar planos…)
+pub const ARCHIVO_EXPORTAR_PLANOS: &str = "Exportar planos…";
+pub const PLANOS_TITULO: &str = "Exportar planos";
+pub const PLANOS_FORMATO: &str = "Formato";
+pub const PLANOS_ESCALA: &str = "Escala";
+pub const PLANOS_ESCALA_AUTOMATICA: &str = "Automática";
+pub const PLANOS_ISOMETRICA: &str = "Dibujar la isométrica";
+pub const PLANOS_ROTULO: &str = "Rótulo";
+pub const PLANOS_CAMPO_TITULO: &str = "Título";
+pub const PLANOS_CAMPO_ESCUELA: &str = "Escuela";
+pub const PLANOS_CAMPO_CURSO: &str = "Curso";
+pub const PLANOS_CAMPO_ALUMNO: &str = "Alumno";
+pub const PLANOS_CAMPO_PROFESOR: &str = "Profesor";
+pub const PLANOS_CAMPO_FECHA: &str = "Fecha";
+pub const PLANOS_CAMPO_TOLERANCIA: &str = "Tolerancia";
+pub const PLANOS_PISTA_TITULO: &str = "el nombre del proyecto";
+pub const PLANOS_PISTA_FECHA: &str = "la de hoy";
+pub const PLANOS_PISTA_TOLERANCIA: &str = "por ejemplo ±0,5";
+pub const PLANOS_CALCULANDO: &str = "Dibujando las vistas…";
+pub const PLANOS_EXPORTANDO: &str = "Escribiendo el PDF…";
+pub const PLANOS_EXPORTAR_PDF: &str = "Exportar PDF…";
+pub const PLANOS_CERRAR: &str = "Cerrar";
+pub const PLANOS_NO_ENTRA: &str = "Con esta escala las vistas no entran en la lámina. Elegí una escala más chica o un formato más grande.";
+pub const PLANOS_AYUDA: &str = "Frente, planta y lateral izquierda en método E (ISO-E), con las líneas ocultas y las cotas generales. Las cotas que dibujaste con Acotar entran en la vista donde se ven de frente. Los datos del rótulo se guardan con el proyecto.";
+pub const PLANOS_ARCHIVO: &str = "planos";
+pub const PLANOS_TITULO_EXPORTAR: &str = "Guardar los planos";
+pub const PLANOS_LAMINA_UNICA: &str = "1/1";
+pub const ACCION_CAMBIAR_PLANOS: &str = "Cambiar los datos de los planos";
+pub const ERROR_DATOS_DIBUJO: &str = "No se pudieron leer los datos de dibujo técnico:";
+pub const ERROR_PLANOS: &str = "No se pudieron armar los planos:";
 pub const DESPIECE_VACIO: &str =
     "Todavía no hay piezas: dibujá alguna y acá aparece la lista de corte.";
 pub const DESPIECE_USAR_DATO: &str = "↺";
@@ -1257,4 +1288,8 @@ pub fn informe_fecha(fecha: &str) -> String {
 
 pub fn exportado_en(ruta: &str) -> String {
     format!("Exportado en {ruta}")
+}
+
+pub fn planos_escala_usada(escala: &str) -> String {
+    format!("Escala {escala}")
 }

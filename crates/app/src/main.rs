@@ -12,6 +12,7 @@ mod bienvenida;
 mod cadenas;
 mod caja_medidas;
 mod captura;
+mod dialogo_planos;
 mod documento;
 mod editor_union;
 mod escena_modelo;

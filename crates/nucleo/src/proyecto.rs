@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
+use crate::dibujo::Planos;
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
@@ -50,6 +51,9 @@ pub struct Proyecto {
     /// Guías de la Cinta métrica.
     #[serde(default)]
     pub guias: BTreeMap<IdGuia, Guia>,
+    /// Rótulo, formato y escala de los planos.
+    #[serde(default)]
+    pub planos: Planos,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,

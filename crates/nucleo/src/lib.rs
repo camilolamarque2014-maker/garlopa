@@ -9,6 +9,7 @@ pub mod comercial;
 pub mod compras;
 pub mod cota;
 pub mod despiece;
+pub mod dibujo;
 pub mod grupo;
 pub mod herrajes;
 pub mod historial;

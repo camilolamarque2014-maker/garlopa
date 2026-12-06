@@ -14,5 +14,6 @@ pub mod pieza;
 pub mod snaps;
 pub mod uniones;
 pub mod validaciones;
+pub mod vistas;
 
 pub use malla::Malla;

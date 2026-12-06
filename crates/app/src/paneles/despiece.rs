@@ -233,21 +233,20 @@ fn opciones(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta) {
     }
 }
 
-/// Diálogo «Guardar como» para una exportación, con la extensión agregada si falta.
-fn dialogo(
+/// Diálogo «Guardar como» para una exportación, con la extensión agregada si falta. El
+/// archivo se propone como «proyecto - nombre.extensión» al lado del proyecto.
+pub fn dialogo_guardar(
     doc: &Documento,
     frame: &eframe::Frame,
+    titulo: &str,
+    nombre: &str,
     filtro: &str,
     extension: &str,
 ) -> Option<PathBuf> {
     let mut d = rfd::FileDialog::new()
-        .set_title(t::DESPIECE_TITULO_EXPORTAR)
+        .set_title(titulo)
         .add_filter(filtro, &[extension])
-        .set_file_name(format!(
-            "{} - {}.{extension}",
-            doc.nombre_visible(),
-            t::DESPIECE_ARCHIVO
-        ))
+        .set_file_name(format!("{} - {nombre}.{extension}", doc.nombre_visible()))
         .set_can_create_directories(true)
         .set_parent(frame);
     if let Some(dir) = doc.ruta().and_then(std::path::Path::parent) {
@@ -276,14 +275,28 @@ fn escribir(doc: &mut Documento, ruta: &std::path::Path, bytes: &[u8]) {
 }
 
 fn exportar_csv(doc: &mut Documento, informe: &Informe, frame: &eframe::Frame) {
-    if let Some(ruta) = dialogo(doc, frame, t::FILTRO_CSV, "csv") {
+    if let Some(ruta) = dialogo_guardar(
+        doc,
+        frame,
+        t::DESPIECE_TITULO_EXPORTAR,
+        t::DESPIECE_ARCHIVO,
+        t::FILTRO_CSV,
+        "csv",
+    ) {
         let bytes = exportar::csv::informe_a_csv(informe);
         escribir(doc, &ruta, &bytes);
     }
 }
 
 fn exportar_pdf(doc: &mut Documento, informe: &Informe, frame: &eframe::Frame) {
-    if let Some(ruta) = dialogo(doc, frame, t::FILTRO_PDF, "pdf") {
+    if let Some(ruta) = dialogo_guardar(
+        doc,
+        frame,
+        t::DESPIECE_TITULO_EXPORTAR,
+        t::DESPIECE_ARCHIVO,
+        t::FILTRO_PDF,
+        "pdf",
+    ) {
         match exportar::pdf::informe_a_pdf(informe) {
             Ok(bytes) => escribir(doc, &ruta, &bytes),
             Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_EXPORTAR)),

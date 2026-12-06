@@ -5,4 +5,6 @@
 pub mod archivo;
 pub mod csv;
 pub mod informe;
+pub mod lamina;
 pub mod pdf;
+pub mod planos;

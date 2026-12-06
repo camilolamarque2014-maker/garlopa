@@ -1,20 +1,167 @@
 {
   "version_esquema": 1,
-  "fuente": "Esqueleto: los datos con fuente los busca la sesión de datos de la Fase 4 (docs/FUENTES_SIMULACION.md). Mientras un dato sea null, la simulación no lo usa y la interfaz lo dice.",
   "fluencia": {
-    "madera_maciza": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-    "aglomerado": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-    "mdf": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-    "multilaminado": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-    "osb": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null }
+    "madera_maciza": {
+      "valor": 1.6,
+      "min": 1.5,
+      "max": 2.0,
+      "fuente": "EN 1995-1-1:2004 (Eurocódigo 5), 3.1.4, k_def; reproducida en Swedish Wood, «Design of timber structures – Volume 2», UK Edition 1:2022, tabla 9.1. Rango: American Wood Council, FAQ «What is creep and how can I address it?» (2021), que remite a NDS 3.5.2",
+      "tipo_fuente": "secundaria",
+      "nota": "Factor = 1 + k_def, con k_def = 0,60 para madera maciza estructural (EN 14081-1) en clase de servicio 1 (interior seco). Flecha final = flecha inicial × factor (EN 1995-1-1, 2.3.2.2, para carga permanente). El AWC da 1,5 para madera estacionada y 2,0 para madera verde (sin estacionar). Norma paga: valores tomados de una reproducción de la tabla."
+    },
+    "aglomerado": {
+      "valor": 3.25,
+      "min": 2.5,
+      "max": null,
+      "fuente": "EN 1995-1-1:2004, 3.1.4, k_def; reproducida en Swedish Wood, «Design of timber structures – Volume 2», UK Edition 1:2022, tabla 9.1",
+      "tipo_fuente": "secundaria",
+      "nota": "Factor = 1 + k_def. k_def = 2,25 para aglomerado EN 312 tipos P4 y P5 en clase de servicio 1; 1,50 para P6 y P7 (de ahí el mínimo 2,5). El aglomerado de mueble y la melamina suelen ser tipo P2, que el Eurocódigo no cubre (no es estructural): el valor real puede ser mayor. Usar con cautela."
+    },
+    "mdf": {
+      "valor": 3.25,
+      "min": null,
+      "max": null,
+      "fuente": "EN 1995-1-1:2004, 3.1.4, k_def; reproducida en Swedish Wood, «Design of timber structures – Volume 2», UK Edition 1:2022, tabla 9.1",
+      "tipo_fuente": "secundaria",
+      "nota": "Factor = 1 + k_def, con k_def = 2,25 para MDF EN 622-5 (MDF.LA y MDF.HLS) en clase de servicio 1. El MDF de mueble común (sin clasificación estructural) no está cubierto por el Eurocódigo."
+    },
+    "multilaminado": {
+      "valor": 1.8,
+      "min": null,
+      "max": null,
+      "fuente": "EN 1995-1-1:2004, 3.1.4, k_def; reproducida en Swedish Wood, «Design of timber structures – Volume 2», UK Edition 1:2022, tabla 9.1",
+      "tipo_fuente": "secundaria",
+      "nota": "Factor = 1 + k_def, con k_def = 0,80 para contrachapado EN 636 (tipos 1, 2 y 3) en clase de servicio 1."
+    },
+    "osb": {
+      "valor": 2.5,
+      "min": null,
+      "max": 3.25,
+      "fuente": "EN 1995-1-1:2004, 3.1.4, k_def; reproducida en Swedish Wood, «Design of timber structures – Volume 2», UK Edition 1:2022, tabla 9.1",
+      "tipo_fuente": "secundaria",
+      "nota": "Factor = 1 + k_def. k_def = 1,50 para OSB/3 y OSB/4 (EN 300) en clase de servicio 1; 2,25 para OSB/2 (de ahí el máximo 3,25)."
+    }
   },
-  "empotramiento_ranura": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-  "presets_carga": [],
+  "empotramiento_ranura": {
+    "valor": null,
+    "min": null,
+    "max": null,
+    "fuente": null,
+    "tipo_fuente": null,
+    "nota": "No se encontró una fuente seria que dé el grado de empotramiento de un estante encolado en una ranura. Mientras no haya fuente, conviene calcular como apoyo simple (0), que es lo conservador."
+  },
+  "presets_carga": [
+    {
+      "id": "libros",
+      "nombre": "Libros",
+      "tipo": "distribuida_por_metro",
+      "valor": {
+        "valor": 52.1,
+        "min": null,
+        "max": 89.3,
+        "fuente": "Harris Hyman, «Down With Sagging Shelves», Journal of Light Construction (New England Edition), abril de 1995",
+        "tipo_fuente": "secundaria",
+        "nota": "35 lb por pie lineal (libros técnicos de tapa dura, pesados por el autor) = 52,1 kg/m. El artículo también calcula con 60 lb/pie (89,3 kg/m) como carga pesada, y cita a Architectural Graphic Standards: libros a 25 lb/pie³ (≈ 400 kg/m³). La especificación proponía 25 kg/m, que queda corto para libros técnicos."
+      },
+      "sostenida": true
+    },
+    {
+      "id": "estante_ensayo_en16121",
+      "nombre": "Estante de ensayo (EN 16121)",
+      "tipo": "distribuida_por_m2",
+      "valor": {
+        "valor": 150,
+        "min": null,
+        "max": 200,
+        "fuente": "Danish Technological Institute, informe de ensayo 804821-1 rev 1 (25-06-2018), según EN 16121:2017+A1:2017 y EN 16122:2012, 6.1.4 «Deflection of shelves»",
+        "tipo_fuente": "secundaria",
+        "nota": "Carga del ensayo de flecha de estantes de muebles de guardado no domésticos: 1,5 kg/dm² (150 kg/m²) en severidad 1 y 2,0 kg/dm² (200 kg/m²) en severidad 2. Sirve como carga genérica de estante cargado al máximo."
+      },
+      "sostenida": true
+    },
+    {
+      "id": "vajilla",
+      "nombre": "Vajilla",
+      "tipo": "distribuida_por_m2",
+      "valor": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el peso de vajilla por superficie de estante. Mientras tanto se puede usar el preset del ensayo EN 16121 (150 kg/m²) o cargar el peso a mano."
+      },
+      "sostenida": true
+    },
+    {
+      "id": "ropa_doblada",
+      "nombre": "Ropa doblada",
+      "tipo": "distribuida_por_m2",
+      "valor": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": "CPSC, Federal Register 88 FR 28403 (4 de mayo de 2023), resumen de ASTM F2057-23; CPSC, FAQ «Clothing Storage Units»",
+        "tipo_fuente": "secundaria",
+        "nota": "La fuente da una densidad, no una carga por superficie: 8,5 lb/pie³ = 136 kg/m³ de volumen de cajón (carga simulada de ropa del ensayo ASTM F2057-23). Carga por m² = 136 × altura útil del cajón o del hueco en metros (p. ej. 0,20 m → 27 kg/m²). El código debe hacer esa cuenta."
+      },
+      "sostenida": true
+    },
+    {
+      "id": "persona_sentada",
+      "nombre": "Persona sentada",
+      "tipo": "puntual",
+      "valor": {
+        "valor": 110,
+        "min": null,
+        "max": null,
+        "fuente": "BSI, ficha de BS EN 12520:2010 «Furniture. Strength, durability and safety. Requirements for domestic seating» (alcance)",
+        "tipo_fuente": "secundaria",
+        "nota": "El alcance de la norma de asientos domésticos dice que los ensayos se basan en personas de hasta 110 kg. La edición 2010 está retirada (reemplazada por 2015 y 2024); no se pudo verificar si el número cambió. Las fuerzas de ensayo de la norma (que incluyen márgenes) no se pudieron verificar. La especificación proponía 100 kg."
+      },
+      "sostenida": false
+    },
+    {
+      "id": "televisor",
+      "nombre": "Televisor o equipo",
+      "tipo": "puntual",
+      "valor": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "Depende del modelo: no hay un valor típico con fuente. El usuario debe cargar el peso de la ficha del fabricante."
+      },
+      "sostenida": true
+    }
+  ],
   "vuelco": {
-    "carga_cajon_kg": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-    "como_se_abren_los_cajones": "",
-    "fuerza_horizontal_n": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
-    "altura_fuerza": "",
-    "altura_minima_mueble_mm": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null }
+    "carga_cajon_kg": {
+      "valor": 27.2,
+      "min": null,
+      "max": null,
+      "fuente": "CPSC, Federal Register 88 FR 28403 (4 de mayo de 2023), regla 16 CFR 1261 que adopta ASTM F2057-23, ensayo 9.2.3; CPSC, FAQ «Clothing Storage Units»",
+      "tipo_fuente": "secundaria",
+      "nota": "60 lb = 27,2 kg, colgados durante 30 s del frente del cajón o puerta abierta que más favorezca el vuelco, con todo abierto y el mueble inclinado hacia adelante con un taco de 0,43 in (10,9 mm) bajo las patas traseras (simula alfombra). Obligatorio en EE. UU. para muebles fabricados después del 1-9-2023. Las versiones anteriores de F2057 usaban 50 lb (22,7 kg), según ASTM Newsroom; ese es el valor que tenía la especificación."
+    },
+    "como_se_abren_los_cajones": "ASTM F2057-23 (resumen oficial de la CPSC, 88 FR 28403): se abren todas las puertas y todos los elementos extensibles (cajones, bandejas), salvo los que bloquea un sistema de interbloqueo. En el ensayo con ropa simulada (9.2.1), si lo extendido es el 50 % o más del volumen de guardado, los cajones se cargan con 136 kg/m³ (8,5 lb/pie³); no debe volcar en 30 s. El ensayo de 60 lb (9.2.3) se hace con todo abierto. Los resúmenes no dicen cuánto se extiende cada cajón (hasta el tope u otra fracción): no se pudo verificar.",
+    "fuerza_horizontal_n": {
+      "valor": 44.5,
+      "min": null,
+      "max": null,
+      "fuente": "CPSC, Federal Register 88 FR 28403 (4 de mayo de 2023), resumen de ASTM F2057-23, ensayo 9.2.2 «Simulated Horizontal Dynamic Force»; CPSC, FAQ «Clothing Storage Units»",
+      "tipo_fuente": "secundaria",
+      "nota": "10 lbf = 44,5 N, aplicada en no menos de 5 s y mantenida al menos 10 s. Referencia europea: EN 16121/EN 16122:2012, 11.2.2, muebles de más de 1000 mm, puertas y cajones cerrados: 350 N vertical + 50 N horizontal hacia afuera (informe DTI 804821-1, fuente secundaria); el punto de aplicación de esa norma no se pudo verificar."
+    },
+    "altura_fuerza": "En el punto de agarre más alto del mueble, a no más de 56 in (1422 mm) del piso (ASTM F2057-23, ensayo 9.2.2, según el resumen de la CPSC). Si el mueble es más bajo, en su punto de agarre más alto.",
+    "altura_minima_mueble_mm": {
+      "valor": 686,
+      "min": null,
+      "max": null,
+      "fuente": "ASTM F2057-23, 1.1, citado en Federal Register 88 FR 28403 (4 de mayo de 2023); CPSC, FAQ «Clothing Storage Units»",
+      "tipo_fuente": "secundaria",
+      "nota": "27 in = 686 mm. ASTM F2057-23 además exige 30 lb (13,6 kg) o más de masa y 3,2 pie³ (90,6 dm³) o más de guardado cerrado, y excluye bibliotecas, estanterías y muebles de TV. En Europa, EN 16121 aplica los ensayos de estabilidad desde 650 mm de altura (450 mm en su anexo A), según el informe DTI 804821-1."
+    }
   }
 }

@@ -81,7 +81,7 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Probar los DXF en otros programas** (Fase 3). Se probaron volviéndolos a leer con el mismo crate; falta abrirlos en LibreCAD y en el CAD de la escuela.
 
 - **Elegir una carga en el visor** (Fase 4 → Fase 6). Las cargas se cambian y se borran desde el panel Simulación; en el visor solo se dibujan, encima de todo (no se esconden detrás de las puertas).
-- **Datos de la simulación con fuente** (Fase 4). `data/simulacion.json` está vacío hasta que vuelva la sesión de datos: sin presets de carga ni factores de fluencia.
+- **Presets sin dato** (Fase 4 → más adelante). Vajilla, ropa doblada y televisor quedaron en `null` en `data/simulacion.json` (no hubo una fuente seria); el panel los muestra «sin dato» y la herramienta pide los kg a mano. Tampoco hay fuente para el empotramiento de una ranura encolada: se calcula como apoyo simple.
 
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

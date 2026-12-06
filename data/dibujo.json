@@ -1,0 +1,355 @@
+{
+  "version_esquema": 1,
+  "fuente": "Ver docs/FUENTES_DIBUJO.md. Normas IRAM de dibujo técnico, leídas a través de apuntes de cátedra y de escuelas técnicas argentinas (las normas son pagas) y de las normas ISO equivalentes.",
+  "formatos": [
+    {
+      "id": "A4",
+      "ancho_mm": {
+        "valor": 210,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EIS-UNL (2011); serie A de ISO 216 / ISO 5457 según SP 46:2003, tabla 1.1",
+        "tipo_fuente": "primaria",
+        "nota": "Formato final (hoja recortada), 210 × 297 mm."
+      },
+      "alto_mm": {
+        "valor": 297,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EIS-UNL (2011); serie A de ISO 216 / ISO 5457 según SP 46:2003, tabla 1.1",
+        "tipo_fuente": "primaria",
+        "nota": null
+      },
+      "orientacion": "vertical",
+      "margen_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según UNJu (2024), EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Margen arriba, abajo y a la derecha, medido desde el borde de la hoja recortada hasta el recuadro."
+      },
+      "margen_archivo_mm": {
+        "valor": 25,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según UNJu (2024), EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Margen izquierdo, para encarpetar o perforar. Con 25 + 10 mm de márgenes quedan 175 mm de ancho útil: justo el ancho del rótulo."
+      },
+      "nota": "La orientación es criterio del proyecto: ISO 5457 (SP 46:2003 §1.4) admite las dos, y en las escuelas se usa la A4 vertical."
+    },
+    {
+      "id": "A3",
+      "ancho_mm": {
+        "valor": 420,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EIS-UNL (2011); serie A de ISO 216 / ISO 5457 según SP 46:2003, tabla 1.1",
+        "tipo_fuente": "primaria",
+        "nota": "Formato final 297 × 420 mm, usado apaisado."
+      },
+      "alto_mm": {
+        "valor": 297,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EIS-UNL (2011); serie A de ISO 216 / ISO 5457 según SP 46:2003, tabla 1.1",
+        "tipo_fuente": "primaria",
+        "nota": null
+      },
+      "orientacion": "horizontal",
+      "margen_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según UNJu (2024), EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Margen arriba, abajo y a la derecha."
+      },
+      "margen_archivo_mm": {
+        "valor": 25,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según UNJu (2024), EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Margen izquierdo. EIS-UNL: «Todos los planos deben tener un margen de 25 mm respecto del borde izquierdo, y de 10 mm en el resto de los bordes»."
+      },
+      "nota": "La orientación es criterio del proyecto (ISO 5457 admite las dos)."
+    },
+    {
+      "id": "A2",
+      "ancho_mm": {
+        "valor": 594,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EIS-UNL (2011); serie A de ISO 216 / ISO 5457 según SP 46:2003, tabla 1.1",
+        "tipo_fuente": "primaria",
+        "nota": "Formato final 420 × 594 mm, usado apaisado."
+      },
+      "alto_mm": {
+        "valor": 420,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EIS-UNL (2011); serie A de ISO 216 / ISO 5457 según SP 46:2003, tabla 1.1",
+        "tipo_fuente": "primaria",
+        "nota": null
+      },
+      "orientacion": "horizontal",
+      "margen_mm": {
+        "valor": 10,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según UNJu (2024), EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Margen arriba, abajo y a la derecha. ISO 5457 (SP 46:2003 §1.6) pide al menos 10 mm en A2, A3 y A4, y 20 mm en A0 y A1."
+      },
+      "margen_archivo_mm": {
+        "valor": 25,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según UNJu (2024), EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Margen izquierdo. Las láminas mayores que A4 se pliegan a 210 × 297 mm con el rótulo a la vista (IRAM 4504)."
+      },
+      "nota": "La orientación es criterio del proyecto (ISO 5457 admite las dos)."
+    }
+  ],
+  "rotulo": {
+    "ancho_mm": {
+      "valor": 175,
+      "min": null,
+      "max": null,
+      "fuente": "IRAM 4508 según UNJu (2024) y EET N.º 3134 (2022)",
+      "tipo_fuente": "secundaria",
+      "nota": "UNJu: «Su ancho siempre será de 175 mm y su alto será variable de acuerdo a la cantidad de información». Es el mismo en A4, A3 y A2."
+    },
+    "alto_mm": {
+      "valor": 51,
+      "min": null,
+      "max": null,
+      "fuente": "IRAM 4508, figura del rótulo reproducida en EET N.º 3134 (2022), p. 11",
+      "tipo_fuente": "secundaria",
+      "nota": "El dibujo acotado da 51 mm (17 + 17 + 8,5 + 8,5). El texto de la misma cartilla dice «Altura 50 mm»; se toma la suma de las cotas."
+    },
+    "ubicacion": "abajo_derecha",
+    "campos": [
+      { "id": "logo", "etiqueta": "", "editable": true, "x_mm": 0, "y_mm": 0, "ancho_mm": 26, "alto_mm": 51 },
+      { "id": "encabezado_fecha", "etiqueta": "Fecha", "editable": false, "x_mm": 46, "y_mm": 46.75, "ancho_mm": 10, "alto_mm": 4.25 },
+      { "id": "encabezado_nombre", "etiqueta": "Nombre", "editable": false, "x_mm": 56, "y_mm": 46.75, "ancho_mm": 19, "alto_mm": 4.25 },
+      { "id": "dibujo", "etiqueta": "Dib.", "editable": false, "x_mm": 26, "y_mm": 42.5, "ancho_mm": 20, "alto_mm": 4.25 },
+      { "id": "fecha", "etiqueta": "", "editable": true, "x_mm": 46, "y_mm": 42.5, "ancho_mm": 10, "alto_mm": 4.25 },
+      { "id": "alumno", "etiqueta": "", "editable": true, "x_mm": 56, "y_mm": 42.5, "ancho_mm": 19, "alto_mm": 4.25 },
+      { "id": "revision", "etiqueta": "Rev.", "editable": false, "x_mm": 26, "y_mm": 38.25, "ancho_mm": 20, "alto_mm": 4.25 },
+      { "id": "fecha_revision", "etiqueta": "", "editable": true, "x_mm": 46, "y_mm": 38.25, "ancho_mm": 10, "alto_mm": 4.25 },
+      { "id": "profesor", "etiqueta": "", "editable": true, "x_mm": 56, "y_mm": 38.25, "ancho_mm": 19, "alto_mm": 4.25 },
+      { "id": "aprobacion", "etiqueta": "Apr.", "editable": false, "x_mm": 26, "y_mm": 34, "ancho_mm": 20, "alto_mm": 4.25 },
+      { "id": "fecha_aprobacion", "etiqueta": "", "editable": true, "x_mm": 46, "y_mm": 34, "ancho_mm": 10, "alto_mm": 4.25 },
+      { "id": "aprobo", "etiqueta": "", "editable": true, "x_mm": 56, "y_mm": 34, "ancho_mm": 19, "alto_mm": 4.25 },
+      { "id": "escuela", "etiqueta": "Escuela", "editable": true, "x_mm": 75, "y_mm": 34, "ancho_mm": 45, "alto_mm": 17 },
+      { "id": "curso", "etiqueta": "Curso", "editable": true, "x_mm": 120, "y_mm": 34, "ancho_mm": 55, "alto_mm": 17 },
+      { "id": "escala", "etiqueta": "Esc.", "editable": true, "x_mm": 26, "y_mm": 23, "ancho_mm": 20, "alto_mm": 11 },
+      { "id": "metodo_proyeccion", "etiqueta": "", "editable": false, "x_mm": 26, "y_mm": 14, "ancho_mm": 20, "alto_mm": 9 },
+      { "id": "tolerancia", "etiqueta": "Tol.", "editable": true, "x_mm": 26, "y_mm": 0, "ancho_mm": 20, "alto_mm": 14 },
+      { "id": "titulo", "etiqueta": "Título", "editable": true, "x_mm": 46, "y_mm": 0, "ancho_mm": 74, "alto_mm": 34 },
+      { "id": "lamina", "etiqueta": "Lámina N.º", "editable": true, "x_mm": 120, "y_mm": 17, "ancho_mm": 55, "alto_mm": 17 },
+      { "id": "material", "etiqueta": "Material", "editable": true, "x_mm": 120, "y_mm": 8.5, "ancho_mm": 55, "alto_mm": 8.5 },
+      { "id": "unidades", "etiqueta": "Medidas en mm", "editable": false, "x_mm": 120, "y_mm": 0, "ancho_mm": 55, "alto_mm": 8.5 }
+    ],
+    "fuente_campos": "Retícula: IRAM 4508, figura del rótulo acotada, reproducida en EET N.º 3134, «Dibujo Técnico I» (Orán, Salta, 2022), p. 11 (secundaria). Qué dato va en cada casilla: criterio del proyecto (ver nota).",
+    "nota": "Coordenadas en mm desde la esquina inferior izquierda del rótulo. Las cotas de la figura son, de izquierda a derecha, 26 + 20 + 10 + 19 + [45] + 55 = 175 (el 45 no está acotado: sale de restar) y, de abajo arriba, 8,5 + 8,5 + 17 + 17 = 51 en la columna derecha; en la columna de 20 mm, 14 + 9 + 11 = 34 y arriba 17 mm divididos en cuatro filas iguales de 4,25 mm (Fecha/Nombre, Dib., Rev., Apr.; el 4,25 se calculó, la figura no lo acota). La figura trae impresos «Fecha», «Nombre», «Dib.», «Rev.», «Apr.», «Esc.», el símbolo del método de proyección y «Tol. Rug.»; las demás casillas están vacías y la cartilla no dice qué va en ellas. Asignarles escuela, curso, título, lámina, material, logo y «Medidas en mm» es criterio del proyecto, pensado para láminas de taller: alumno en la fila «Dib.» (quien dibujó), profesor en «Rev.» (quien revisó). Ancho de línea: contorno igual al recuadro (0,7 mm) y líneas internas de 0,35 mm o menos (IRAM 4508 según EET N.º 3134). La clave «editable» no viene de la norma: dice si el usuario completa la casilla (true) o si la app imprime un texto fijo (false)."
+  },
+  "lineas": [
+    {
+      "id": "visible",
+      "nombre": "Contorno y aristas visibles (tipo 01.2, A: continua gruesa)",
+      "espesor_mm": {
+        "valor": 0.5,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4502-24 (2008), grupo de líneas 0,5 (preferido), según EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Grupos preferidos: 0,5 (gruesa 0,5 / fina 0,25) y 0,7 (gruesa 0,7 / fina 0,35). Se elige el 0,5 para A4 y A3 (criterio del proyecto). Relación gruesa:fina = 2:1 (ISO 128-20 §4.1: extragruesa, gruesa y fina en relación 4:2:1)."
+      },
+      "patron_mm": {
+        "valores": [],
+        "fuente": "ISO 128-20:1996, tipo 01 (continua)",
+        "tipo_fuente": "primaria",
+        "nota": "Línea continua: sin trazos ni espacios."
+      }
+    },
+    {
+      "id": "oculta",
+      "nombre": "Contornos y aristas ocultas (tipo 02.1, E: de trazos fina)",
+      "espesor_mm": {
+        "valor": 0.25,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4502-24 (2008), grupo de líneas 0,5, según EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Línea fina del grupo 0,5."
+      },
+      "patron_mm": {
+        "valores": [3, 0.75],
+        "fuente": "ISO 128-20:1996, tabla 3, reproducida en SP 46:2003, tabla 6.3",
+        "tipo_fuente": "primaria",
+        "nota": "Trazo 12d y espacio 3d, con d = 0,25 mm (espesor de la línea). IRAM 4502-20 (2005) adopta ISO 128-20 (UNC, 2019). Las longitudes valen para extremos rectos; con extremos redondeados cada trazo mide d más."
+      }
+    },
+    {
+      "id": "eje",
+      "nombre": "Ejes de simetría y líneas de centro (tipo 04.1, F: raya larga y punto fina)",
+      "espesor_mm": {
+        "valor": 0.25,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4502-24 (2008), grupo de líneas 0,5, según EET N.º 3134 (2022) y EIS-UNL (2011)",
+        "tipo_fuente": "secundaria",
+        "nota": "Línea fina del grupo 0,5. Empieza y termina con raya larga (EET N.º 3134)."
+      },
+      "patron_mm": {
+        "valores": [6, 0.75, 0.125, 0.75],
+        "fuente": "ISO 128-20:1996, tabla 3, reproducida en SP 46:2003, tabla 6.3",
+        "tipo_fuente": "primaria",
+        "nota": "Raya larga 24d, espacio 3d, punto 0,5d como máximo, espacio 3d, con d = 0,25 mm. «Punto» es una raya de largo menor o igual a medio espesor."
+      }
+    },
+    {
+      "id": "cota",
+      "nombre": "Líneas de cota y auxiliares de cota (tipo 01.1, B: continua fina)",
+      "espesor_mm": {
+        "valor": 0.25,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4502-24 (2008), grupo de líneas 0,5, según EET N.º 3134 (2022) y EIS-UNL (2011); UNSJ (2020): «Se usará línea tipo B (IRAM 4502)»",
+        "tipo_fuente": "secundaria",
+        "nota": "La misma línea se usa para rayados de cortes y trazos auxiliares."
+      },
+      "patron_mm": {
+        "valores": [],
+        "fuente": "ISO 128-20:1996, tipo 01 (continua)",
+        "tipo_fuente": "primaria",
+        "nota": "Línea continua."
+      }
+    },
+    {
+      "id": "marco",
+      "nombre": "Recuadro de la lámina y contorno del rótulo",
+      "espesor_mm": {
+        "valor": 0.7,
+        "min": null,
+        "max": null,
+        "fuente": "IRAM 4504 según EET N.º 3134 (2022)",
+        "tipo_fuente": "secundaria",
+        "nota": "«El recuadro que limita el espacio para dibujar, se debe trazar con una línea continua de 0,7 mm de ancho». El contorno del rótulo lleva el mismo ancho (IRAM 4508)."
+      },
+      "patron_mm": {
+        "valores": [],
+        "fuente": "ISO 128-20:1996, tipo 01 (continua)",
+        "tipo_fuente": "primaria",
+        "nota": "Línea continua."
+      }
+    }
+  ],
+  "escalas": {
+    "reduccion": [2, 2.5, 5, 10, 20, 50, 100],
+    "ampliacion": [2, 5, 10],
+    "fuente": "IRAM 4505 según UNSJ (2020) y EIS-UNL (2011); ISO 5455 según SP 46:2003 §5.4",
+    "tipo_fuente": "secundaria",
+    "nota": "Denominadores de 1:N (reducción) y numeradores de N:1 (ampliación); la escala natural 1:1 va aparte. La lista une ISO 5455 (1:2, 1:5, 1:10, 1:20, 1:50, 1:100…; ampliación 2:1, 5:1, 10:1, 20:1, 50:1) con la IRAM 4505 para construcciones mecánicas según la UNSJ (1:2,5, 1:5, 1:10, 1:20, 1:50, 1:100, 1:200; ampliación 2:1, 5:1, 10:1). La EIS-UNL agrega 1:1,25 y 1:7,5 (y 1,25:1, 2,5:1, 7,5:1). Las fuentes no coinciden del todo; la especificación de Garlopa pide 1:1, 1:2, 1:5, 1:10 y 1:20, que están todas."
+  },
+  "metodo_e": {
+    "ubicacion": {
+      "planta": "abajo",
+      "inferior": "arriba",
+      "lateral_izquierda": "derecha",
+      "lateral_derecha": "izquierda",
+      "posterior": "derecha"
+    },
+    "fuente": "ISO 5456-2, método del primer diedro, según SP 46:2003 §8B.3.1; IRAM 4501 «Método ISO (E)» según UNJu (2024)",
+    "tipo_fuente": "primaria",
+    "nota": "Respecto de la vista anterior (principal): la vista desde arriba (planta) va debajo; la vista desde abajo, arriba; la vista desde la izquierda, a la derecha; la vista desde la derecha, a la izquierda. La posterior va «on the right or on the left, as convenient»: se elige a la derecha, al lado de la lateral izquierda (criterio del proyecto)."
+  },
+  "acotacion": {
+    "flecha_largo_mm": {
+      "valor": null,
+      "min": null,
+      "max": null,
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró un largo en mm. La UNSJ (fig. IV-3, IRAM 4513) da la proporción de la flecha: ancho 1, largo 4. ISO 129 (SP 46:2003 §12.3.3.2) solo dice que el tamaño sea proporcional al dibujo y no mayor que lo necesario para leerlo."
+    },
+    "flecha_angulo_grados": {
+      "valor": 15,
+      "min": 15,
+      "max": 90,
+      "fuente": "ISO 129 según SP 46:2003 §12.3.3.1; proporción 1:4 de la UNSJ (2020), fig. IV-3",
+      "tipo_fuente": "primaria",
+      "nota": "Ángulo total entre los dos lados de la flecha: ISO 129 admite «any convenient included angle between 15° and 90°», flecha abierta, cerrada o cerrada y llena. La proporción 1:4 de la UNSJ da 2·atan(0,5/4) ≈ 14,3°; se toma 15°, el valor de la norma más cercano. Flecha cerrada y llena (UNSJ: obligatoria en piezas mecánicas)."
+    },
+    "texto_alto_mm": {
+      "valor": 3.5,
+      "min": null,
+      "max": null,
+      "fuente": "Criterio del proyecto (ver nota)",
+      "tipo_fuente": null,
+      "nota": "La UNSJ (2020) recomienda 4 mm para el texto de cota, pero 4 mm no está en la serie de alturas de IRAM 4503 / ISO 3098 (2,5; 3,5; 5; 7…). Se toma 3,5 mm, la altura normalizada más cercana."
+    },
+    "separacion_texto_mm": {
+      "valor": null,
+      "min": 2,
+      "max": 3,
+      "fuente": "UNSJ (2020), Unidad IV, recomendación f) (IRAM 4513)",
+      "tipo_fuente": "secundaria",
+      "nota": "Separación entre la cifra de cota y la línea de cota. La cifra va arriba de la línea, sin cortarla, y entre las líneas auxiliares."
+    },
+    "extension_mm": {
+      "valor": 2,
+      "min": null,
+      "max": null,
+      "fuente": "UNSJ (2020), Unidad IV, recomendación c) (IRAM 4513)",
+      "tipo_fuente": "secundaria",
+      "nota": "Cuánto sobresale la línea auxiliar de cota más allá de la línea de cota. ISO 129 (SP 46:2003 §12.3.2.1) solo dice «slightly beyond»."
+    },
+    "separacion_pieza_mm": {
+      "valor": null,
+      "min": 1,
+      "max": 2,
+      "fuente": "UNSJ (2020), Unidad IV, recomendación b) (IRAM 4513)",
+      "tipo_fuente": "secundaria",
+      "nota": "Espacio entre el vértice o arista de la pieza y el comienzo de la línea auxiliar de cota."
+    },
+    "distancia_primera_cota_mm": {
+      "valor": 10,
+      "min": null,
+      "max": null,
+      "fuente": "UNSJ (2020), Unidad IV, recomendación a) (IRAM 4513)",
+      "tipo_fuente": "secundaria",
+      "nota": "Distancia de la arista de la pieza a la primera línea de cota."
+    },
+    "separacion_entre_cotas_mm": {
+      "valor": 10,
+      "min": 7,
+      "max": 10,
+      "fuente": "UNSJ (2020), Unidad IV, recomendación a); EET N.º 3134 (2022), «Acotación en paralelo» (IRAM 4513)",
+      "tipo_fuente": "secundaria",
+      "nota": "Separación entre líneas de cota paralelas. UNSJ: 10 mm; EET N.º 3134: «aprox. 7 mm», empezando por la cota menor, la más cercana a la pieza."
+    }
+  },
+  "letra": {
+    "alturas_mm": {
+      "valores": [2.5, 3.5, 5, 7, 10, 14, 20],
+      "fuente": "IRAM 4503 según EET N.º 3134 (2022); ISO 3098 según SP 46:2003 §7.4.3",
+      "tipo_fuente": "secundaria",
+      "nota": "Altura h de las mayúsculas. La serie crece en razón √2, igual que los formatos A. ISO 3098 agrega 1,8 mm. Espesor del trazo: tipo A = h/14, tipo B = h/10 (IRAM 4503 según EET N.º 3134)."
+    },
+    "tipografia": {
+      "archivo": "data/fuentes/OpenGostTypeA-Regular.ttf",
+      "archivo_licencia": "data/fuentes/OpenGostTypeA-LICENSE.txt",
+      "nombre": "OpenGost Type A",
+      "version": "0.4.0",
+      "licencia": "SIL Open Font License 1.1, con nombre reservado «OpenGost Type A»",
+      "url": "https://codeberg.org/nadevko/opengostfonts",
+      "nota": "Letra técnica de la norma rusa GOST 2.304-81, de estilo parecido a la IRAM 4503 / ISO 3098 (palo seco, trazo uniforme, letra angosta). No es idéntica: es la más parecida que se encontró con licencia permisiva. Tiene á é í ó ú ñ ü ¿ ¡ Ø ° × y ⌀; la OpenGost Type B no tiene vocales con tilde ni ñ, por eso se eligió la A. osifont, la letra ISO 3098 de FreeCAD, se descartó porque es GPL/LGPL. Al ser OFL se puede incluir en el programa; si se modifica la fuente, hay que cambiarle el nombre."
+    }
+  }
+}

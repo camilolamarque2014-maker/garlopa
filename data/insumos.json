@@ -1,0 +1,135 @@
+{
+  "version_esquema": 1,
+  "fuente": "Ver docs/FUENTES_INSUMOS.md. Valores típicos para estimar la lista de compras; verificar con la ficha del producto y la máquina que se usen.",
+  "colas": [
+    {
+      "id": "cola_vinilica",
+      "nombre": "Cola vinílica (PVA) para madera",
+      "consumo_g_m2": {
+        "valor": 150,
+        "min": 150,
+        "max": 200,
+        "fuente": "Henkel, ficha técnica «Ponal Classic» (ed. 08/09/2021); Henkel Chile, ficha técnica «Agorex Cola Fría Madera»",
+        "tipo_fuente": "primaria",
+        "nota": "Gramos por metro cuadrado de superficie encolada, aplicando la cola en una sola cara. Ponal Classic: «Verbrauch: 150 g/m², je nach Saugfähigkeit des Untergrundes» (según cuánto absorba la madera), aplicada «einseitig dünn» (una cara, capa fina). Agorex (Henkel Chile): «Consumo aprox. 200 g/m²». Ponal aconseja encolar las dos caras en maderas duras: en ese caso el consumo se duplica. No se encontró ficha con consumo de una cola vinílica de carpintería argentina (la Kekol K-1004, con 800 g/m², es un adhesivo para parquet, no sirve como referencia)."
+      },
+      "nota": "Para la lista de compras: área encolada (m²) × consumo (g/m²) ÷ 1000 = kg de cola. Es una estimación: conviene redondear para arriba."
+    }
+  ],
+  "tapacantos": [
+    {
+      "id": "pvc_045",
+      "nombre": "Tapacanto de PVC 0,45 mm",
+      "espesor_mm": {
+        "valor": 0.45,
+        "min": 0.41,
+        "max": 0.5,
+        "fuente": "Canplast Sud, «Especificaciones Técnicas Tapacantos PVC» (2017), tabla 12.1",
+        "tipo_fuente": "primaria",
+        "nota": "Espesor nominal y tolerancia de fabricación (mínimo y máximo) según el fabricante."
+      },
+      "anchos_mm": {
+        "valores": [22, 29, 50],
+        "fuente": "Multiplacas (distribuidor, Argentina), catálogo web «Tapacanto PVC – ABS», líneas PVC 22×0,45, 29×0,45 y 50×0,45 (consultado 2026-12-05)",
+        "tipo_fuente": "secundaria",
+        "nota": "Anchos que se consiguen en Argentina (marcas Rehau, Masisa, Uniborde y Artecola, entre otras). El de 22 mm es el común para placas de 18 mm; Faplac también lo vende en 22 × 0,45 mm. Canplast Sud fabrica anchos de 16 a 300 mm según el diseño."
+      },
+      "sobrante_por_canto_mm": {
+        "valor": 25,
+        "min": null,
+        "max": null,
+        "fuente": "Mersey Timber Ltd, «Melamine Edging Tape Fitting Guide» (2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Largo extra que se corta por cada canto, sumando los dos extremos: «Cut the edging tape approximately 25 mm longer than the required length. Allow a small overhang at each end». Después se refila. Fine Homebuilding (secundaria) aconseja de 1 a 2 pulgadas (25 a 51 mm) de más."
+      }
+    },
+    {
+      "id": "pvc_2",
+      "nombre": "Tapacanto de PVC 2 mm",
+      "espesor_mm": {
+        "valor": 2.0,
+        "min": 1.8,
+        "max": 2.2,
+        "fuente": "Canplast Sud, «Especificaciones Técnicas Tapacantos PVC» (2017), tabla 12.1",
+        "tipo_fuente": "primaria",
+        "nota": "Espesor nominal y tolerancia de fabricación (mínimo y máximo) según el fabricante."
+      },
+      "anchos_mm": {
+        "valores": [22, 29],
+        "fuente": "Multiplacas (distribuidor, Argentina), catálogo web «Tapacanto PVC – ABS», líneas PVC 22×2 y 29×2 (consultado 2026-12-05)",
+        "tipo_fuente": "secundaria",
+        "nota": "Anchos que se consiguen en Argentina. Ostermann recomienda pasar la fresadora (router) para refilar los cantos de 2 mm o más; los de hasta 1 mm se refilan con refiladores de mano."
+      },
+      "sobrante_por_canto_mm": {
+        "valor": 25,
+        "min": null,
+        "max": null,
+        "fuente": "Mersey Timber Ltd, «Melamine Edging Tape Fitting Guide» (2026)",
+        "tipo_fuente": "primaria",
+        "nota": "La guía es para tapacanto de melamina; se usa el mismo sobrante porque el refilado de los extremos es igual. Fine Homebuilding (secundaria) aconseja de 1 a 2 pulgadas (25 a 51 mm) de más en cualquier tapacanto."
+      }
+    },
+    {
+      "id": "chapa",
+      "nombre": "Tapacanto de chapa de madera",
+      "espesor_mm": {
+        "valor": 0.5,
+        "min": null,
+        "max": null,
+        "fuente": "Ostermann, «Real Wood Edgings» y ficha del producto 070.8400 (Afzelia, lijado)",
+        "tipo_fuente": "primaria",
+        "nota": "Chapa fina de una sola hoja de 0,5 mm con respaldo de fieltro (vellón). Ostermann también hace cantos macizos de 1 y 2 mm pegando varias hojas de 0,5 mm."
+      },
+      "anchos_mm": {
+        "valores": [24],
+        "fuente": "Ostermann, ficha del producto 070.8400 (Afzelia, lijado): ancho 24 mm, espesor 0,5 mm, rollo de 50 m",
+        "tipo_fuente": "primaria",
+        "nota": "Solo se pudo verificar este ancho. Ostermann dice fabricar cantos de madera de 16 a 55 mm, pero la lista de anchos estándar no se pudo leer (la página la carga con JavaScript). En Argentina no se encontró una ficha de tapacanto de chapa natural con medidas."
+      },
+      "sobrante_por_canto_mm": {
+        "valor": 25,
+        "min": 25,
+        "max": 51,
+        "fuente": "Fine Homebuilding, «Installing iron-on edging» (2005)",
+        "tipo_fuente": "secundaria",
+        "nota": "«Cut each piece an inch or two longer than it needs to be»: de 1 a 2 pulgadas (25,4 a 50,8 mm) de más por canto, porque se refilan los extremos. Se toma 25 mm, igual que la guía de Mersey Timber para tapacanto de melamina."
+      }
+    }
+  ],
+  "sobremedidas_macizo": {
+    "largo_mm": {
+      "valor": 25.4,
+      "min": 25.4,
+      "max": 50.8,
+      "fuente": "Woodcraft, «A Pro's Guide to Cut Lists»; WWGOA, «9 Steps to Sizing Rough Lumber»; Woodcraft Magazine, «Dressing Stock»",
+      "tipo_fuente": "secundaria",
+      "nota": "Largo extra total de la pieza en bruto antes de cepillar y escuadrar. Woodcraft: «Add at least 1\" extra in length». WWGOA: cortar el largo en bruto 1\" más largo que el terminado. Woodcraft Magazine: «a couple inches oversize in length» (unas 2\" = 50,8 mm). En piezas muy cortas conviene cortar varias juntas en una tira y separarlas al final."
+    },
+    "ancho_mm": {
+      "valor": 6.35,
+      "min": 6.35,
+      "max": 12.7,
+      "fuente": "Woodcraft, «A Pro's Guide to Cut Lists»; WWGOA, «9 Steps to Sizing Rough Lumber»",
+      "tipo_fuente": "secundaria",
+      "nota": "Ancho extra total en bruto. Woodcraft: «¼\" in width». WWGOA: cortar el ancho en bruto 1/4\" más ancho que el terminado y elegir tablas de al menos 1/2\" (12,7 mm) más anchas que la pieza terminada."
+    }
+  },
+  "hoja_de_sierra_mm": {
+    "placa": {
+      "valor": 3.2,
+      "min": 3.2,
+      "max": 3.5,
+      "fuente": "Freud, catálogo «LU Range – Circular saw blades for squaring saws» (MKFRM 269), serie LU3D",
+      "tipo_fuente": "primaria",
+      "nota": "Espesor de corte (B, kerf) de la hoja principal de escuadradora para placas melamínicas: 3,2 mm en hojas de 250 y 300 mm, 3,5 mm en 350 mm. Se usa con incisor (LI16 o LI25). La hoja sin incisor (serie LU3A) tiene el mismo espesor."
+    },
+    "macizo": {
+      "valor": 3.2,
+      "min": 2.5,
+      "max": 3.5,
+      "fuente": "Freud, catálogo «LU Range – Circular saw blades for squaring saws» (MKFRM 269), series LU1C y LU1E",
+      "tipo_fuente": "primaria",
+      "nota": "Hoja para cortar madera maciza al hilo (LU1C): 3,2 mm en 250, 300 y 315 mm; 3,5 mm en 350 mm. Las de corte fino (LU1E) dejan 2,5 mm (250 mm) a 3,0 mm (350 mm). Las sierras circulares de mano llevan hojas más chicas; acá no se buscó su espesor."
+    }
+  }
+}

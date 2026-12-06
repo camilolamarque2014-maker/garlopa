@@ -76,7 +76,9 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Herrajes en los planos** (Fase 3 → Fase 6). Las vistas dibujan las piezas con sus agujeros, pero no los tarugos, minifix, bisagras ni correderas.
 - **Cotas en las otras vistas** (Fase 3 → más adelante). Las automáticas van solo en el frente y la lateral, y las del usuario en frente, planta o lateral; no hay cotas en la isométrica.
 - **Planos más rápidos con muchas piezas** (Fase 3 → Fase 8). Con 550 piezas tardan 4,7 s en la PC de desarrollo (en un hilo aparte). Se podrían calcular las vistas en paralelo y reusar las mallas cortadas de la caché del visor.
-- **Más de una lámina** (Fase 3, entrega 4). Por ahora sale una sola lámina del conjunto; la lámina por pieza viene en la entrega 4.
+- **Coordenadas muy juntas en la lámina de pieza** (Fase 3 → más adelante). Con agujeros a pocos milímetros (los de una bisagra al lado de los de una corredera) las cifras se corren con un quiebre y quedan apretadas. Se podría pasar a una lámina más grande o a una tabla de coordenadas.
+- **Pieza en espejo en la lámina** (Fase 3 → más adelante). Se dibuja la primera pieza de la fila y la nota dice cuántas van en espejo; no hay una lámina de la otra mano.
+- **Probar los DXF en otros programas** (Fase 3). Se probaron volviéndolos a leer con el mismo crate; falta abrirlos en LibreCAD y en el CAD de la escuela.
 
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

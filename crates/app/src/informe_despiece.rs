@@ -2,6 +2,7 @@
 //! El mismo informe se muestra en la pestaña Despiece y se exporta a CSV y PDF.
 
 use exportar::informe::{Alineacion, Columna, Informe, Seccion};
+use exportar::planos::{FichaPieza, TextosLamina};
 use nucleo::compras::{self, ClaseHerraje, Compras, ItemHerraje};
 use nucleo::despiece::{self, DatoFaltante, Despiece, FilaDespiece, ResumenOperaciones};
 use nucleo::medida::formatear;
@@ -36,6 +37,59 @@ pub fn calcular(doc: &Documento) -> (Despiece, Compras) {
         &doc.insumos,
     );
     (d, c)
+}
+
+/// Las fichas de las láminas de pieza de los planos: una por fila del despiece, con la
+/// primera pieza de la fila.
+pub fn fichas_planos(doc: &Documento) -> Vec<FichaPieza> {
+    let (d, _) = calcular(doc);
+    d.filas
+        .iter()
+        .filter_map(|f| {
+            let id = *f.piezas.first()?;
+            let p = doc.proyecto.pieza(id)?;
+            let mut notas = vec![t::lamina_cantidad(f.cantidad(), f.en_espejo)];
+            let tc = p.tapacantos;
+            let cantos =
+                [tc.largo_1, tc.largo_2, tc.ancho_1, tc.ancho_2].map(|c| c != Tapacanto::Ninguno);
+            if cantos.iter().any(|c| *c) {
+                notas.push(format!(
+                    "{} {}",
+                    t::LAMINA_NOTA_TAPACANTO,
+                    texto_tapacantos(f)
+                ));
+            }
+            if p.veta != Veta::SinVeta {
+                notas.push(format!("{} {}", t::LAMINA_NOTA_VETA, nombre_veta(p.veta)));
+            }
+            Some(FichaPieza {
+                pieza: id,
+                titulo: f.nombres.join(", "),
+                material: nombre_material(doc, &f.material),
+                notas,
+                veta: p.veta,
+                tapacantos: cantos,
+            })
+        })
+        .collect()
+}
+
+/// Los textos fijos de las láminas de pieza.
+pub fn textos_lamina() -> TextosLamina {
+    TextosLamina {
+        caras: t::LAMINA_CARAS.map(str::to_owned),
+        columnas: [
+            t::LAMINA_COLUMNA_CARA,
+            t::LAMINA_COLUMNA_MECANIZADO,
+            t::LAMINA_COLUMNA_CANTIDAD,
+        ]
+        .map(str::to_owned),
+        pasante: t::LAMINA_PASANTE.to_owned(),
+        avellanado: t::LAMINA_AVELLANADO.to_owned(),
+        ranura: t::LAMINA_RANURA.to_owned(),
+        corte: t::LAMINA_CORTE.to_owned(),
+        veta: t::LAMINA_VETA.to_owned(),
+    }
 }
 
 fn mm(v: f64) -> String {
@@ -205,7 +259,7 @@ fn seccion_despiece(doc: &Documento, d: &Despiece) -> Seccion {
     }
 }
 
-fn nombre_herraje(i: &ItemHerraje) -> (String, String) {
+pub(crate) fn nombre_herraje(i: &ItemHerraje) -> (String, String) {
     match &i.clase {
         ClaseHerraje::Tarugo { diametro, largo } => (
             t::HERRAJE_TARUGO.to_owned(),

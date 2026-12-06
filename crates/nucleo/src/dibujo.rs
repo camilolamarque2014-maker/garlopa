@@ -278,6 +278,9 @@ pub struct Planos {
     pub escala: Option<Escala>,
     /// Dibujar la isométrica junto a las tres vistas.
     pub isometrica: bool,
+    /// Sumar una lámina por cada pieza distinta (las filas del despiece), con sus
+    /// mecanizados acotados. La escala de esas láminas es siempre la que entra.
+    pub por_pieza: bool,
 }
 
 impl Default for Planos {
@@ -287,6 +290,7 @@ impl Default for Planos {
             formato: "A3".into(),
             escala: None,
             isometrica: true,
+            por_pieza: false,
         }
     }
 }

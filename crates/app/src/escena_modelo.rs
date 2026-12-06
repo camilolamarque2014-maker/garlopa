@@ -1,16 +1,16 @@
 //! Arma la escena del visor (render) a partir del modelo (nucleo + geometria).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::f32::consts::TAU;
 use std::sync::Arc;
 
 use egui::Color32;
 use geometria::cache::{CacheMallas, MallaPieza};
+use geometria::herrajes::{self, Clase};
 use geometria::picking::MallasPiezas;
 use geometria::pieza::{Cara, aristas, esquinas_de_cara, normal};
 use geometria::uniones::calcular_en;
 use glam::{DVec3, Vec3};
-use nucleo::union::{Herraje, Operacion, TipoHerraje};
+use nucleo::union::{Herraje, Operacion};
 use nucleo::{IdPieza, Pieza};
 use render::escena::{Color, SIN_PIEZA};
 use render::{ColoresPieza, Escena};
@@ -32,11 +32,7 @@ const OPACIDAD_RAYOS_X: f32 = 0.25;
 const COLOR_TARUGO: [u8; 3] = [214, 178, 120];
 /// La excéntrica del minifix suele ser de zamak, más clara que los tornillos.
 const COLOR_EXCENTRICA: [u8; 3] = [190, 192, 196];
-/// Radio del brazo de una bisagra, solo para dibujarlo (mm).
-const RADIO_BRAZO: f32 = 6.0;
 const COLOR_METAL: [u8; 3] = [150, 154, 160];
-/// Lados de los cilindros de los herrajes: son chicos y hay muchos, alcanza con pocos.
-const LADOS_HERRAJE: u32 = 12;
 
 /// La geometría del modelo, armada solo cuando cambia el modelo (no con la selección).
 #[derive(Default)]
@@ -226,171 +222,21 @@ fn agregar_pieza_cortada(
     }
 }
 
-/// Un herraje como formas simples: el tarugo es un cilindro; el tornillo, un cono de 90°
-/// en la cabeza (si se conoce su diámetro) y un cilindro en el resto del largo. Con
-/// `color`, todo de ese color (vista previa).
+/// Un herraje con las formas de [`geometria::herrajes`]. Con `color`, todo de ese color
+/// (vista previa); si no, el de su clase.
 fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
-    let inicio = h.inicio.as_vec3();
-    let eje = h.eje.as_vec3().normalize_or_zero();
-    if eje == Vec3::ZERO {
-        return;
-    }
-    match h.tipo {
-        TipoHerraje::Tarugo { diametro, largo } => {
-            let r = (diametro / 2.0) as f32;
-            let c = color.unwrap_or(srgb(COLOR_TARUGO));
-            agregar_cilindro(e, inicio, eje, r, r, largo as f32, c);
-        }
-        TipoHerraje::Tornillo {
-            diametro,
-            largo,
-            cabeza,
-        } => {
-            let metal = color.unwrap_or(srgb(COLOR_METAL));
-            let r = (diametro / 2.0) as f32;
-            let rc = (cabeza / 2.0) as f32;
-            let largo = largo as f32;
-            // Cabeza fresada de 90°: baja tanto como se achica el radio.
-            let alto_cabeza = if rc > r { (rc - r).min(largo) } else { 0.0 };
-            if alto_cabeza > 0.0 {
-                agregar_cilindro(e, inicio, eje, rc, r, alto_cabeza, metal);
-            }
-            let resto = largo - alto_cabeza;
-            if resto > 0.0 {
-                agregar_cilindro(e, inicio + eje * alto_cabeza, eje, r, r, resto, metal);
-            }
-        }
-        TipoHerraje::Perno { diametro, largo } => {
-            let r = (diametro / 2.0) as f32;
-            let metal = color.unwrap_or(srgb(COLOR_METAL));
-            agregar_cilindro(e, inicio, eje, r, r, largo as f32, metal);
-        }
-        TipoHerraje::Excentrica { diametro, alto } => {
-            let r = (diametro / 2.0) as f32;
-            let c = color.unwrap_or(srgb(COLOR_EXCENTRICA));
-            agregar_cilindro(e, inicio, eje, r, r, alto as f32, c);
-        }
-        TipoHerraje::Cazoleta {
-            diametro,
-            alto,
-            brazo,
-        } => {
-            let metal = color.unwrap_or(srgb(COLOR_METAL));
-            let r = (diametro / 2.0) as f32;
-            agregar_cilindro(e, inicio, eje, r, r, alto as f32, metal);
-            // El brazo, de la cazoleta a la base, por afuera de la puerta.
-            let hasta = brazo.as_vec3() - inicio;
-            let largo = hasta.length();
-            if largo > 0.0 {
-                agregar_cilindro(
-                    e,
-                    inicio,
-                    hasta / largo,
-                    RADIO_BRAZO,
-                    RADIO_BRAZO,
-                    largo,
-                    metal,
-                );
-            }
-        }
-        TipoHerraje::Corredera {
-            largo,
-            alto,
-            espesor,
-            arriba,
-            costado,
-        } => {
-            let metal = color.unwrap_or(srgb(COLOR_METAL));
-            agregar_caja_herraje(
-                e,
-                inicio,
-                [
-                    eje * largo as f32,
-                    arriba.as_vec3() * alto as f32,
-                    costado.as_vec3() * espesor as f32,
-                ],
-                metal,
-            );
-        }
-        TipoHerraje::Taco { cara, hondo } => {
-            let c = color.unwrap_or(srgb(COLOR_TARUGO));
-            agregar_prisma_herraje(e, cara.map(DVec3::as_vec3), hondo.as_vec3(), c);
-        }
+    let c = color.unwrap_or_else(|| srgb(color_herraje(herrajes::clase(&h.tipo))));
+    for t in herrajes::triangulos(h) {
+        e.agregar_triangulo_herraje(t.map(DVec3::as_vec3), c);
     }
 }
 
-/// Un prisma de herraje (lengüeta, galleta, estaquilla): la cara de cuatro puntos (un
-/// triángulo repite uno) y la misma corrida `hondo`, con los costados.
-fn agregar_prisma_herraje(e: &mut Escena, cara: [Vec3; 4], hondo: Vec3, color: Color) {
-    let otra = cara.map(|p| p + hondo);
-    let centro = (cara.iter().sum::<Vec3>() + otra.iter().sum::<Vec3>()) / 8.0;
-    let mut quads = vec![cara, otra];
-    for i in 0..4 {
-        let j = (i + 1) % 4;
-        quads.push([cara[i], cara[j], otra[j], otra[i]]);
-    }
-    for q in quads {
-        for t in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] {
-            let n = (t[1] - t[0]).cross(t[2] - t[0]);
-            // Los triángulos sin superficie (por el vértice repetido) no se dibujan.
-            if n.length_squared() < 1e-8 {
-                continue;
-            }
-            let medio = (t[0] + t[1] + t[2]) / 3.0;
-            if n.dot(medio - centro) < 0.0 {
-                e.agregar_triangulo_herraje([t[0], t[2], t[1]], color);
-            } else {
-                e.agregar_triangulo_herraje(t, color);
-            }
-        }
-    }
-}
-
-/// Una caja de herraje: una esquina y sus tres aristas (en cualquier orden).
-fn agregar_caja_herraje(e: &mut Escena, o: Vec3, aristas: [Vec3; 3], color: Color) {
-    let centro = o + (aristas[0] + aristas[1] + aristas[2]) / 2.0;
-    for k in 0..3 {
-        let (a, b) = (aristas[(k + 1) % 3], aristas[(k + 2) % 3]);
-        for desde in [o, o + aristas[k]] {
-            let mut q = [desde, desde + a, desde + a + b, desde + b];
-            // Que la cara mire hacia afuera.
-            let medio = desde + (a + b) / 2.0;
-            if (q[1] - q[0]).cross(q[2] - q[0]).dot(medio - centro) < 0.0 {
-                q.reverse();
-            }
-            e.agregar_triangulo_herraje([q[0], q[1], q[2]], color);
-            e.agregar_triangulo_herraje([q[0], q[2], q[3]], color);
-        }
-    }
-}
-
-/// Cilindro (o tronco de cono) de herraje, con sus dos tapas.
-fn agregar_cilindro(
-    e: &mut Escena,
-    base: Vec3,
-    eje: Vec3,
-    radio_base: f32,
-    radio_fin: f32,
-    alto: f32,
-    color: Color,
-) {
-    // x, y, eje forman una base de mano derecha.
-    let x = eje.any_orthonormal_vector();
-    let y = eje.cross(x);
-    let fin = base + eje * alto;
-    let punto = |centro: Vec3, radio: f32, i: u32| {
-        let a = TAU * i as f32 / LADOS_HERRAJE as f32;
-        centro + (x * a.cos() + y * a.sin()) * radio
-    };
-    for i in 0..LADOS_HERRAJE {
-        let (b0, b1) = (punto(base, radio_base, i), punto(base, radio_base, i + 1));
-        let (f0, f1) = (punto(fin, radio_fin, i), punto(fin, radio_fin, i + 1));
-        // Costado (x, y, eje es mano derecha: el giro va antihorario visto desde la punta).
-        e.agregar_triangulo_herraje([b0, b1, f1], color);
-        e.agregar_triangulo_herraje([b0, f1, f0], color);
-        // Tapas: la de la base mira hacia -eje y la del fin hacia +eje.
-        e.agregar_triangulo_herraje([base, b1, b0], color);
-        e.agregar_triangulo_herraje([fin, f0, f1], color);
+/// El color sRGB con que se ve un herraje (también en el OBJ).
+pub fn color_herraje(c: Clase) -> [u8; 3] {
+    match c {
+        Clase::Madera => COLOR_TARUGO,
+        Clase::Metal => COLOR_METAL,
+        Clase::Excentrica => COLOR_EXCENTRICA,
     }
 }
 

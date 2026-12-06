@@ -26,5 +26,9 @@ exportar.workspace = true
 rfd.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+# Para volver a leer los DXF en los tests.
+dxf.workspace = true
+
 [lints]
 workspace = true

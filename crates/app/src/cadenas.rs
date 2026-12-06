@@ -1049,7 +1049,7 @@ pub const FILTRO_CSV: &str = "Planilla CSV";
 pub const FILTRO_PDF: &str = "Documento PDF";
 
 // Planos (Archivo → Exportar planos…)
-pub const ARCHIVO_EXPORTAR_PLANOS: &str = "Exportar planos…";
+pub const ARCHIVO_EXPORTAR_PLANOS: &str = "Planos (PDF o DXF)…";
 pub const PLANOS_TITULO: &str = "Exportar planos";
 pub const PLANOS_FORMATO: &str = "Formato";
 pub const PLANOS_ESCALA: &str = "Escala";
@@ -1076,6 +1076,42 @@ pub const PLANOS_ARCHIVO: &str = "planos";
 pub const PLANOS_TITULO_EXPORTAR: &str = "Guardar los planos";
 pub const PLANOS_LAMINA_UNICA: &str = "1/1";
 pub const ACCION_CAMBIAR_PLANOS: &str = "Cambiar los datos de los planos";
+pub const PLANOS_POR_PIEZA: &str = "Una lámina por pieza";
+pub const PLANOS_POR_PIEZA_AYUDA: &str = "Suma una lámina por cada pieza distinta del despiece: la cara A, los cantos y la cara B con sus mecanizados, acotados desde la esquina de abajo a la izquierda de cada cara, y una tabla de mecanizados.";
+pub const PLANOS_EXPORTAR_DXF: &str = "Exportar DXF…";
+pub const PLANOS_DXF_AYUDA: &str = "Las vistas de la primera lámina en DXF, con las piezas a tamaño real (1:1) y una capa por tipo de línea.";
+pub const PLANOS_LAMINA_ANTERIOR: &str = "◀";
+pub const PLANOS_LAMINA_SIGUIENTE: &str = "▶";
+pub const PLANOS_ARCHIVO_DXF: &str = "vistas";
+pub const PLANOS_TITULO_DXF: &str = "Guardar las vistas en DXF";
+pub const FILTRO_DXF: &str = "Dibujo DXF";
+pub const LAMINA_CARAS: [&str; 6] = [
+    "Cara A", "Cara B", "Canto L1", "Canto L2", "Canto A1", "Canto A2",
+];
+pub const LAMINA_COLUMNA_CARA: &str = "Cara";
+pub const LAMINA_COLUMNA_MECANIZADO: &str = "Mecanizado";
+pub const LAMINA_COLUMNA_CANTIDAD: &str = "Cant.";
+pub const LAMINA_PASANTE: &str = "pasante";
+pub const LAMINA_AVELLANADO: &str = "Avellanado";
+pub const LAMINA_RANURA: &str = "Ranura";
+pub const LAMINA_CORTE: &str = "Corte inclinado";
+pub const LAMINA_VETA: &str = "Veta";
+pub const LAMINA_NOTA_TAPACANTO: &str = "Tapacanto:";
+pub const LAMINA_NOTA_VETA: &str = "Veta:";
+
+// Archivo → Exportar
+pub const MENU_EXPORTAR: &str = "Exportar";
+pub const EXPORTAR_PIEZAS_DXF: &str = "Piezas en DXF…";
+pub const EXPORTAR_STL: &str = "Modelo en STL…";
+pub const EXPORTAR_OBJ: &str = "Modelo en OBJ…";
+pub const EXPORTAR_TITULO_CARPETA_DXF: &str = "Elegir la carpeta para los DXF de las piezas";
+pub const EXPORTAR_TITULO_STL: &str = "Guardar el modelo en STL";
+pub const EXPORTAR_TITULO_OBJ: &str = "Guardar el modelo en OBJ";
+pub const EXPORTAR_ARCHIVO_MODELO: &str = "modelo";
+pub const FILTRO_STL: &str = "Modelo STL";
+pub const FILTRO_OBJ: &str = "Modelo OBJ";
+pub const EXPORTAR_SIN_PIEZAS: &str = "No hay piezas visibles para exportar.";
+pub const EXPORTAR_TRABAJANDO: &str = "Exportando…";
 pub const ERROR_DATOS_DIBUJO: &str = "No se pudieron leer los datos de dibujo técnico:";
 pub const ERROR_PLANOS: &str = "No se pudieron armar los planos:";
 pub const DESPIECE_VACIO: &str =
@@ -1140,6 +1176,10 @@ pub const HERRAJE_CORREDERA: &str = "Corredera telescópica";
 pub const HERRAJE_GALLETA: &str = "Galleta";
 pub const HERRAJE_ESTAQUILLA: &str = "Estaquilla";
 pub const HERRAJE_LENGUETA: &str = "Lengüeta suelta";
+/// Materiales de los herrajes en el MTL del OBJ.
+pub const MATERIAL_HERRAJE_MADERA: &str = "Madera de herrajes";
+pub const MATERIAL_HERRAJE_METAL: &str = "Metal";
+pub const MATERIAL_HERRAJE_ZAMAK: &str = "Zamak";
 
 pub const FALTA_SOBREMEDIDA_LARGO: &str =
     "Falta el dato de sobremedida a lo largo para el macizo: se usó 0. Poné la tuya en Opciones.";
@@ -1292,4 +1332,19 @@ pub fn exportado_en(ruta: &str) -> String {
 
 pub fn planos_escala_usada(escala: &str) -> String {
     format!("Escala {escala}")
+}
+
+pub fn lamina_cantidad(n: usize, en_espejo: usize) -> String {
+    if en_espejo > 0 {
+        format!("Cantidad: {n} ({en_espejo} en espejo)")
+    } else {
+        format!("Cantidad: {n}")
+    }
+}
+
+pub fn exportadas_piezas_dxf(n: usize, carpeta: &str) -> String {
+    format!(
+        "{n} {} en {carpeta}",
+        plural(n as u32, "DXF exportado", "DXF exportados")
+    )
 }

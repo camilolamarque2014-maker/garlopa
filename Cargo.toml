@@ -42,6 +42,8 @@ krilla = { version = "=0.8.2", default-features = false, features = ["simple-tex
 rustybuzz = "=0.20.1"
 # Fecha local para los informes (ya la usaba env_logger; acá con la zona horaria del sistema).
 jiff = "=1.1.0"
+# DXF de las vistas y de las piezas (R2000, con capas y tipos de línea).
+dxf = { version = "=0.6.2", default-features = false }
 # Diálogos nativos de abrir y guardar (en Linux, portal xdg: anda en Wayland y X11).
 rfd = "=0.18.0"
 

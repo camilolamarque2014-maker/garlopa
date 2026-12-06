@@ -4,7 +4,10 @@
 
 pub mod archivo;
 pub mod csv;
+pub mod dxf;
 pub mod informe;
 pub mod lamina;
+mod lamina_pieza;
+pub mod mallas;
 pub mod pdf;
 pub mod planos;

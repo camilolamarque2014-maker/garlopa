@@ -12,7 +12,7 @@ use std::time::Duration;
 use egui::emath::Rot2;
 use egui::{Color32, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke, Ui, vec2};
 use exportar::lamina::{Alineacion, Lamina, TipoLinea, estilo};
-use exportar::planos::{EntradaPlanos, Medidor, PlanosArmados, armar, laminas_a_pdf};
+use exportar::planos::{EntradaPlanos, Medidor, PlanosArmados, PorPieza, armar, laminas_a_pdf};
 use glam::DVec2;
 use nucleo::Comando;
 use nucleo::dibujo::{Dibujo, FORMATOS, Planos};
@@ -25,9 +25,11 @@ use crate::tema::Paleta;
 const ESPERA_HILO: Duration = Duration::from_millis(60);
 /// Ancho de la columna de opciones, en puntos.
 const ANCHO_OPCIONES: f32 = 290.0;
-/// Altura de las mayúsculas sobre el tamaño de la letra de egui (aproximada; la vista
-/// previa no necesita la letra exacta de los planos).
+/// Altura de las mayúsculas sobre el tamaño de la letra de egui (aproximada: después se
+/// corrige con el ancho que tiene el texto en el PDF).
 const PROPORCION_MAYUSCULAS: f32 = 0.7;
+/// La familia de letra de la vista previa: la misma de los planos (OpenGost Type A).
+const FAMILIA_PLANOS: &str = "planos";
 
 /// Datos del rótulo que se recuerdan de un proyecto al otro (en las preferencias).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -42,6 +44,9 @@ type Resultado = Result<PlanosArmados, String>;
 
 pub struct DialogoPlanos {
     dibujo: Arc<Dibujo>,
+    /// Mide los textos con la letra de los planos, para que en la vista previa ocupen lo
+    /// mismo que en el PDF.
+    medidor: Option<Medidor<'static>>,
     /// Copia de trabajo; se pasa al proyecto (con un Comando) al exportar o al cerrar.
     planos: Planos,
     armado: Option<(Clave, Resultado)>,
@@ -49,7 +54,16 @@ pub struct DialogoPlanos {
     generacion: u64,
     calculo: Option<(Clave, Receiver<Resultado>)>,
     exportacion: Option<Receiver<Result<PathBuf, String>>>,
-    previa: Option<(Rect, u64, Vec<Shape>)>,
+    /// La lámina que se ve en la vista previa.
+    pagina: usize,
+    previa: Option<(Rect, u64, usize, Vec<Shape>)>,
+}
+
+/// Qué se exporta desde el diálogo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Formato {
+    Pdf,
+    Dxf,
 }
 
 impl DialogoPlanos {
@@ -64,13 +78,22 @@ impl DialogoPlanos {
         }
         Ok(Self {
             dibujo: Arc::new(dibujo),
+            medidor: Medidor::nuevo().ok(),
             planos,
             armado: None,
             generacion: 0,
             calculo: None,
             exportacion: None,
+            pagina: 0,
             previa: None,
         })
+    }
+
+    /// Solo para desarrollo (`GARLOPA_PLANOS=pieza`): con las láminas de pieza y la
+    /// segunda a la vista.
+    pub fn con_laminas_de_pieza(&mut self) {
+        self.planos.por_pieza = true;
+        self.pagina = 1;
     }
 
     /// Muestra el diálogo. Devuelve `false` cuando se cierra.
@@ -82,6 +105,15 @@ impl DialogoPlanos {
         paleta: &Paleta,
         recordado: &mut Recordado,
     ) -> bool {
+        // La letra de los planos para la vista previa (si ya está, no hace nada).
+        ctx.add_font(egui::epaint::text::FontInsert::new(
+            FAMILIA_PLANOS,
+            egui::FontData::from_static(exportar::planos::FUENTE_PLANOS),
+            vec![egui::epaint::text::InsertFontFamily {
+                family: egui::FontFamily::Name(FAMILIA_PLANOS.into()),
+                priority: egui::epaint::text::FontPriority::Highest,
+            }],
+        ));
         self.recibir(ctx, doc);
         let clave = (doc.revision(), self.planos.clone());
         let al_dia = self.armado.as_ref().is_some_and(|(c, _)| *c == clave);
@@ -91,7 +123,7 @@ impl DialogoPlanos {
 
         let mut abierta = true;
         let mut cerrar = false;
-        let mut exportar = false;
+        let mut exportar = None;
         egui::Window::new(t::PLANOS_TITULO)
             .open(&mut abierta)
             .collapsible(false)
@@ -114,7 +146,14 @@ impl DialogoPlanos {
                                 .add_enabled(listo, egui::Button::new(t::PLANOS_EXPORTAR_PDF))
                                 .clicked()
                             {
-                                exportar = true;
+                                exportar = Some(Formato::Pdf);
+                            }
+                            if ui
+                                .add_enabled(listo, egui::Button::new(t::PLANOS_EXPORTAR_DXF))
+                                .on_hover_text(t::PLANOS_DXF_AYUDA)
+                                .clicked()
+                            {
+                                exportar = Some(Formato::Dxf);
                             }
                             if ui.button(t::PLANOS_CERRAR).clicked() {
                                 cerrar = true;
@@ -122,11 +161,11 @@ impl DialogoPlanos {
                         });
                     });
                     ui.separator();
-                    self.vista_previa(ui, paleta);
+                    ui.vertical(|ui| self.vista_previa(ui, paleta));
                 });
             });
-        if exportar {
-            self.exportar(doc, frame, recordado);
+        if let Some(f) = exportar {
+            self.exportar(doc, frame, recordado, f);
         }
         if cerrar || !abierta {
             self.aplicar(doc, recordado);
@@ -174,6 +213,10 @@ impl DialogoPlanos {
         let dibujo = Arc::clone(&self.dibujo);
         let planos = clave.1.clone();
         let rotulo = valores_rotulo(doc, &planos);
+        let por_pieza = planos.por_pieza.then(|| PorPieza {
+            fichas: crate::informe_despiece::fichas_planos(doc),
+            textos: crate::informe_despiece::textos_lamina(),
+        });
         let (tx, rx) = mpsc::channel();
         let hilo = std::thread::Builder::new()
             .name("planos".into())
@@ -187,6 +230,7 @@ impl DialogoPlanos {
                                 dibujo: &dibujo,
                                 planos: &planos,
                                 rotulo,
+                                por_pieza,
                             },
                             &m,
                         )
@@ -240,6 +284,8 @@ impl DialogoPlanos {
                 ui.end_row();
             });
         ui.checkbox(&mut p.isometrica, t::PLANOS_ISOMETRICA);
+        ui.checkbox(&mut p.por_pieza, t::PLANOS_POR_PIEZA)
+            .on_hover_text(t::PLANOS_POR_PIEZA_AYUDA);
         ui.add_space(6.0);
         ui.label(RichText::new(t::PLANOS_ROTULO).strong());
         let r = &mut p.rotulo;
@@ -321,35 +367,65 @@ impl DialogoPlanos {
         }
     }
 
-    /// Pide dónde guardar y escribe el PDF en un hilo aparte.
-    fn exportar(&mut self, doc: &mut Documento, frame: &eframe::Frame, recordado: &mut Recordado) {
+    /// Pide dónde guardar y escribe el PDF (todas las láminas) o el DXF (las vistas de la
+    /// primera) en un hilo aparte.
+    fn exportar(
+        &mut self,
+        doc: &mut Documento,
+        frame: &eframe::Frame,
+        recordado: &mut Recordado,
+        formato: Formato,
+    ) {
         let Some((_, Ok(armado))) = &self.armado else {
             return;
         };
         let laminas = armado.laminas.clone();
+        let escala = armado.escala.0;
         let titulo = valores_rotulo(doc, &self.planos)
             .remove("titulo")
             .unwrap_or_default();
         self.aplicar(doc, recordado);
+        let (titulo_dialogo, nombre, filtro, extension) = match formato {
+            Formato::Pdf => (
+                t::PLANOS_TITULO_EXPORTAR,
+                t::PLANOS_ARCHIVO,
+                t::FILTRO_PDF,
+                "pdf",
+            ),
+            Formato::Dxf => (
+                t::PLANOS_TITULO_DXF,
+                t::PLANOS_ARCHIVO_DXF,
+                t::FILTRO_DXF,
+                "dxf",
+            ),
+        };
         let Some(ruta) = crate::paneles::despiece::dialogo_guardar(
             doc,
             frame,
-            t::PLANOS_TITULO_EXPORTAR,
-            t::PLANOS_ARCHIVO,
-            t::FILTRO_PDF,
-            "pdf",
+            titulo_dialogo,
+            nombre,
+            filtro,
+            extension,
         ) else {
             return;
         };
         let dibujo = Arc::clone(&self.dibujo);
         let (tx, rx) = mpsc::channel();
         let hilo = std::thread::Builder::new()
-            .name("planos_pdf".into())
+            .name("planos_exportar".into())
             .spawn(move || {
-                let r = Medidor::nuevo()
-                    .and_then(|m| laminas_a_pdf(&laminas, &dibujo, &titulo, &m))
-                    .map_err(|e| e.to_string())
-                    .and_then(|bytes| std::fs::write(&ruta, bytes).map_err(|e| e.to_string()))
+                let bytes = match formato {
+                    Formato::Pdf => Medidor::nuevo()
+                        .and_then(|m| laminas_a_pdf(&laminas, &dibujo, &titulo, &m))
+                        .map_err(|e| e.to_string()),
+                    Formato::Dxf => match laminas.first() {
+                        Some(l) => exportar::dxf::lamina_a_dxf(l, &dibujo, escala)
+                            .map_err(|e| e.to_string()),
+                        None => Err(t::ERROR_PLANOS.to_owned()),
+                    },
+                };
+                let r = bytes
+                    .and_then(|b| std::fs::write(&ruta, b).map_err(|e| e.to_string()))
                     .map(|()| ruta);
                 tx.send(r).ok();
             });
@@ -360,6 +436,37 @@ impl DialogoPlanos {
     }
 
     fn vista_previa(&mut self, ui: &mut Ui, paleta: &Paleta) {
+        let total = match &self.armado {
+            Some((_, Ok(a))) => a.laminas.len(),
+            _ => 0,
+        };
+        // Mientras se arma no hay láminas: la página elegida se mantiene.
+        if total > 0 {
+            self.pagina = self.pagina.min(total - 1);
+        }
+        if total > 1 {
+            ui.horizontal(|ui| {
+                if ui
+                    .add_enabled(
+                        self.pagina > 0,
+                        egui::Button::new(t::PLANOS_LAMINA_ANTERIOR),
+                    )
+                    .clicked()
+                {
+                    self.pagina -= 1;
+                }
+                ui.label(format!("{}/{total}", self.pagina + 1));
+                if ui
+                    .add_enabled(
+                        self.pagina + 1 < total,
+                        egui::Button::new(t::PLANOS_LAMINA_SIGUIENTE),
+                    )
+                    .clicked()
+                {
+                    self.pagina += 1;
+                }
+            });
+        }
         let tam = ui.available_size().max(vec2(380.0, 280.0));
         let (respuesta, painter) = ui.allocate_painter(tam, Sense::hover());
         let rect = respuesta.rect;
@@ -367,18 +474,24 @@ impl DialogoPlanos {
         let Some((_, Ok(armado))) = &self.armado else {
             return;
         };
-        let Some(lamina) = armado.laminas.first() else {
+        let Some(lamina) = armado.laminas.get(self.pagina) else {
             return;
         };
         let vigente = self
             .previa
             .as_ref()
-            .is_some_and(|(r, g, _)| *r == rect && *g == self.generacion);
+            .is_some_and(|(r, g, p, _)| *r == rect && *g == self.generacion && *p == self.pagina);
         if !vigente {
-            let formas = formas_lamina(&painter, &self.dibujo, lamina, rect.shrink(10.0));
-            self.previa = Some((rect, self.generacion, formas));
+            let formas = formas_lamina(
+                &painter,
+                &self.dibujo,
+                self.medidor.as_ref(),
+                lamina,
+                rect.shrink(10.0),
+            );
+            self.previa = Some((rect, self.generacion, self.pagina, formas));
         }
-        if let Some((_, _, formas)) = &self.previa {
+        if let Some((_, _, _, formas)) = &self.previa {
             painter.extend(formas.iter().cloned());
         }
     }
@@ -430,7 +543,13 @@ pub fn valores_rotulo(doc: &Documento, planos: &Planos) -> HashMap<String, Strin
 }
 
 /// Las formas de egui de una lámina, metida en `lugar` (hoja blanca, trazos negros).
-fn formas_lamina(painter: &egui::Painter, dibujo: &Dibujo, l: &Lamina, lugar: Rect) -> Vec<Shape> {
+fn formas_lamina(
+    painter: &egui::Painter,
+    dibujo: &Dibujo,
+    medidor: Option<&Medidor>,
+    l: &Lamina,
+    lugar: Rect,
+) -> Vec<Shape> {
     let mut formas = Vec::new();
     if l.ancho <= 0.0 || l.alto <= 0.0 {
         return formas;
@@ -488,7 +607,26 @@ fn formas_lamina(painter: &egui::Painter, dibujo: &Dibujo, l: &Lamina, lugar: Re
             .round()
             .max(2.0)
             / 2.0;
-        let galley = painter.layout_no_wrap(tx.texto.clone(), FontId::proportional(tamano), tinta);
+        let familia = egui::FontFamily::Name(FAMILIA_PLANOS.into());
+        let mut galley = painter.layout_no_wrap(
+            tx.texto.clone(),
+            FontId::new(tamano, familia.clone()),
+            tinta,
+        );
+        // Que ocupe a lo ancho lo mismo que en el PDF (egui y krilla no miden igual el
+        // tamaño de la letra).
+        if let Some(m) = medidor {
+            let deseado = m.ancho(&tx.texto, tx.alto) as f32 * esc;
+            let actual = galley.size().x;
+            if actual > 0.0 && deseado > 0.0 && (actual - deseado).abs() > 0.5 {
+                let corregido = ((tamano * deseado / actual) * 4.0).round().max(4.0) / 4.0;
+                galley = painter.layout_no_wrap(
+                    tx.texto.clone(),
+                    FontId::new(corregido, familia),
+                    tinta,
+                );
+            }
+        }
         let (w, h) = (galley.size().x, galley.size().y);
         let ancla = match tx.alineacion {
             Alineacion::AbajoIzquierda => vec2(0.0, (h + mayusculas) * 0.5),

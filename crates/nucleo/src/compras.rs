@@ -12,7 +12,7 @@ use crate::insumos::Insumos;
 use crate::material::{IdMaterial, Material, MedidasComerciales};
 use crate::pieza::{Medidas, Tapacanto, Veta};
 use crate::proyecto::Proyecto;
-use crate::union::{Parametros, TipoHerraje, TipoUnion};
+use crate::union::{Parametros, TipoHerraje, TipoUnion, Union};
 
 /// Volumen de un pie tablar en mm³: 1 pie × 1 pie × 1 pulgada (docs/MADERAS.md):
 /// 304,8 × 304,8 × 25,4 = 2 359 737 mm³.
@@ -585,46 +585,51 @@ fn medidas_taco(cara: &[DVec3; 4], hondo: DVec3) -> [f64; 3] {
     m
 }
 
+/// Cómo se compra un herraje de la unión `u` (con su medida comercial).
+pub fn clase_herraje(u: &Union, tipo: &TipoHerraje) -> ClaseHerraje {
+    match tipo {
+        TipoHerraje::Tarugo { diametro, largo } => ClaseHerraje::Tarugo {
+            diametro: *diametro,
+            largo: *largo,
+        },
+        TipoHerraje::Tornillo {
+            diametro, largo, ..
+        } => ClaseHerraje::Tornillo {
+            diametro: *diametro,
+            largo: *largo,
+        },
+        TipoHerraje::Perno { diametro, largo } => ClaseHerraje::Perno {
+            diametro: *diametro,
+            largo: *largo,
+        },
+        TipoHerraje::Excentrica { diametro, .. } => ClaseHerraje::Excentrica {
+            diametro: *diametro,
+        },
+        TipoHerraje::Cazoleta { .. } => ClaseHerraje::Bisagra {
+            codo: match &u.parametros {
+                Parametros::Bisagras { codo, .. } => *codo,
+                _ => 0,
+            },
+        },
+        TipoHerraje::Corredera { largo, .. } => ClaseHerraje::Corredera { largo: *largo },
+        TipoHerraje::Taco { cara, hondo } => {
+            let [largo, ancho, espesor] = medidas_taco(cara, *hondo);
+            ClaseHerraje::Taco {
+                largo,
+                ancho,
+                espesor,
+            }
+        }
+    }
+}
+
 fn contar_herrajes(proyecto: &Proyecto, mecanizados: &Mecanizados) -> Vec<ItemHerraje> {
     let mut v: Vec<ItemHerraje> = Vec::new();
     for h in &mecanizados.herrajes {
         let Some(u) = proyecto.uniones.get(&h.union) else {
             continue;
         };
-        let clase = match &h.tipo {
-            TipoHerraje::Tarugo { diametro, largo } => ClaseHerraje::Tarugo {
-                diametro: *diametro,
-                largo: *largo,
-            },
-            TipoHerraje::Tornillo {
-                diametro, largo, ..
-            } => ClaseHerraje::Tornillo {
-                diametro: *diametro,
-                largo: *largo,
-            },
-            TipoHerraje::Perno { diametro, largo } => ClaseHerraje::Perno {
-                diametro: *diametro,
-                largo: *largo,
-            },
-            TipoHerraje::Excentrica { diametro, .. } => ClaseHerraje::Excentrica {
-                diametro: *diametro,
-            },
-            TipoHerraje::Cazoleta { .. } => ClaseHerraje::Bisagra {
-                codo: match &u.parametros {
-                    Parametros::Bisagras { codo, .. } => *codo,
-                    _ => 0,
-                },
-            },
-            TipoHerraje::Corredera { largo, .. } => ClaseHerraje::Corredera { largo: *largo },
-            TipoHerraje::Taco { cara, hondo } => {
-                let [largo, ancho, espesor] = medidas_taco(cara, *hondo);
-                ClaseHerraje::Taco {
-                    largo,
-                    ancho,
-                    espesor,
-                }
-            }
-        };
+        let clase = clase_herraje(u, &h.tipo);
         let tipo = u.tipo();
         match v
             .iter_mut()

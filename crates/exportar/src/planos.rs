@@ -28,7 +28,7 @@ use crate::lamina::{Alineacion, Lamina, TipoLinea, estilo};
 
 /// La letra de los planos: OpenGost Type A (OFL 1.1), parecida a la normalizada de IRAM
 /// 4503 (ver `docs/FUENTES_DIBUJO.md`).
-const FUENTE_PLANOS: &[u8] = include_bytes!("../../../data/fuentes/OpenGostTypeA-Regular.ttf");
+pub const FUENTE_PLANOS: &[u8] = include_bytes!("../../../data/fuentes/OpenGostTypeA-Regular.ttf");
 
 /// Alturas de letra del rótulo (de la serie de IRAM 4503).
 const ALTO_ETIQUETA: f64 = 2.5;
@@ -57,8 +57,46 @@ pub struct EntradaPlanos<'a> {
     pub dibujo: &'a Dibujo,
     pub planos: &'a Planos,
     /// Lo que va en cada casilla editable del rótulo, por su id en `dibujo.json` (la
-    /// escala la pone esta función).
+    /// escala y el número de lámina los pone esta función).
     pub rotulo: HashMap<String, String>,
+    /// Una lámina más por cada pieza distinta (las filas del despiece), si se pide.
+    pub por_pieza: Option<PorPieza>,
+}
+
+/// Las láminas de las piezas: una ficha por fila del despiece, y los textos fijos.
+#[derive(Clone, Debug, Default)]
+pub struct PorPieza {
+    pub fichas: Vec<FichaPieza>,
+    pub textos: TextosLamina,
+}
+
+/// Lo que dice la lámina de una pieza (la app lo arma con el despiece).
+#[derive(Clone, Debug)]
+pub struct FichaPieza {
+    /// La pieza que se dibuja (la primera de la fila del despiece).
+    pub pieza: nucleo::IdPieza,
+    /// Para el título del rótulo: los nombres de las piezas de la fila.
+    pub titulo: String,
+    pub material: String,
+    /// Renglones arriba de la tabla de mecanizados: cantidad, tapacantos, veta.
+    pub notas: Vec<String>,
+    pub veta: nucleo::pieza::Veta,
+    /// Qué cantos llevan tapacanto: largo 1, largo 2, ancho 1, ancho 2.
+    pub tapacantos: [bool; 4],
+}
+
+/// Textos fijos de las láminas de pieza (vienen de `cadenas.rs` de la app).
+#[derive(Clone, Debug, Default)]
+pub struct TextosLamina {
+    /// El nombre de cada cara, en el orden de `Cara::TODAS`.
+    pub caras: [String; 6],
+    /// Títulos de las columnas de la tabla: cara, mecanizado y cantidad.
+    pub columnas: [String; 3],
+    pub pasante: String,
+    pub avellanado: String,
+    pub ranura: String,
+    pub corte: String,
+    pub veta: String,
 }
 
 /// Los planos armados.
@@ -119,19 +157,19 @@ impl Medidor<'_> {
 
 /// Medidas de acotación, en mm de papel (de los datos de dibujo).
 #[derive(Clone, Copy, Debug)]
-struct Acotar {
-    flecha: f64,
-    medio_ancho_flecha: f64,
-    texto: f64,
-    separacion_texto: f64,
-    extension: f64,
-    separacion_pieza: f64,
-    primera: f64,
-    entre: f64,
+pub(crate) struct Acotar {
+    pub(crate) flecha: f64,
+    pub(crate) medio_ancho_flecha: f64,
+    pub(crate) texto: f64,
+    pub(crate) separacion_texto: f64,
+    pub(crate) extension: f64,
+    pub(crate) separacion_pieza: f64,
+    pub(crate) primera: f64,
+    pub(crate) entre: f64,
 }
 
 impl Acotar {
-    fn de(d: &Dibujo) -> Self {
+    pub(crate) fn de(d: &Dibujo) -> Self {
         let a = &d.acotacion;
         let flecha = d.largo_flecha();
         let angulo = a.flecha_angulo_grados.valor_o_centro().unwrap_or(15.0);
@@ -350,8 +388,14 @@ pub fn armar(e: &EntradaPlanos, medidor: &Medidor) -> Result<PlanosArmados, Erro
     }
 
     // Rótulo.
+    let fichas = e
+        .por_pieza
+        .as_ref()
+        .map_or(&[][..], |p| p.fichas.as_slice());
+    let total = 1 + fichas.len();
     let mut valores = e.rotulo.clone();
     valores.insert("escala".into(), escala.texto());
+    valores.insert("lamina".into(), format!("1/{total}"));
     rotulo(
         &mut l,
         e.dibujo,
@@ -361,14 +405,47 @@ pub fn armar(e: &EntradaPlanos, medidor: &Medidor) -> Result<PlanosArmados, Erro
         &valores,
     );
 
+    let mut laminas = vec![l];
+    if let Some(pp) = &e.por_pieza {
+        let hoja = crate::lamina_pieza::Hoja {
+            ancho,
+            alto,
+            marco_min,
+            marco_max,
+            rotulo: (rotulo_ancho, rotulo_alto),
+        };
+        for (i, f) in pp.fichas.iter().enumerate() {
+            let Some(pieza) = e.proyecto.piezas.get(&f.pieza) else {
+                continue;
+            };
+            let ops = operaciones.get(&f.pieza).map_or(&[][..], Vec::as_slice);
+            let mut valores = e.rotulo.clone();
+            valores.insert("titulo".into(), f.titulo.clone());
+            valores.insert("material".into(), f.material.clone());
+            valores.insert("lamina".into(), format!("{}/{total}", i + 2));
+            laminas.push(crate::lamina_pieza::armar(
+                &crate::lamina_pieza::EntradaPieza {
+                    pieza,
+                    operaciones: ops,
+                    ficha: f,
+                    textos: &pp.textos,
+                    rotulo: valores,
+                },
+                &hoja,
+                e.dibujo,
+                medidor,
+            ));
+        }
+    }
+
     Ok(PlanosArmados {
-        laminas: vec![l],
+        laminas,
         escala,
         no_entra,
     })
 }
 
-fn mm(v: f64) -> String {
+pub(crate) fn mm(v: f64) -> String {
     formatear(v, 1)
 }
 
@@ -394,7 +471,7 @@ fn poner_vista(l: &mut Lamina, d: &DibujoVista, a_papel: impl Fn(DVec2) -> DVec2
 }
 
 /// Una cota entre `p1` y `p2` (en el papel), con la línea de cota corrida `o`.
-fn cota(
+pub(crate) fn cota(
     l: &mut Lamina,
     a: &Acotar,
     medidor: &Medidor,
@@ -457,7 +534,7 @@ fn cota(
 
 /// El rótulo con su retícula (IRAM 4508), con la esquina de abajo a la izquierda en
 /// `origen`.
-fn rotulo(
+pub(crate) fn rotulo(
     l: &mut Lamina,
     dibujo: &Dibujo,
     medidor: &Medidor,
@@ -540,26 +617,71 @@ fn rotulo(
             _ => ALTO_VALOR,
         };
         let lugar = DVec2::new(interior.1.x - interior.0.x, techo - interior.0.y);
-        let alto_letra = [deseado, 5.0, 3.5, 2.5, 1.8]
-            .into_iter()
-            .filter(|h| *h <= deseado && *h <= lugar.y)
-            .find(|h| medidor.ancho(valor, *h) <= lugar.x)
-            .unwrap_or_else(|| {
-                // Ni con la más chica de la lista: la letra justa para que entre (el ancho
-                // crece en proporción a la altura).
-                let ancho_por_mm = medidor.ancho(valor, 1.0);
-                if ancho_por_mm > 0.0 {
-                    (lugar.x / ancho_por_mm).min(deseado).min(lugar.y)
-                } else {
-                    1.8
-                }
-            });
+        let (alto_letra, renglones) = acomodar(medidor, valor, deseado, lugar);
         let centro = DVec2::new(
             (interior.0.x + interior.1.x) * 0.5,
             (interior.0.y + techo) * 0.5,
         );
-        l.texto(centro, alto_letra, valor, Alineacion::Centro);
+        // Los renglones, centrados en la casilla.
+        let paso = alto_letra * INTERLINEA;
+        let total = paso * (renglones.len() as f64 - 1.0);
+        for (i, r) in renglones.iter().enumerate() {
+            let y = centro.y + total * 0.5 - paso * i as f64;
+            l.texto(DVec2::new(centro.x, y), alto_letra, r, Alineacion::Centro);
+        }
     }
+}
+
+/// Distancia entre renglones, en alturas de letra.
+const INTERLINEA: f64 = 1.7;
+/// Alturas de letra que se prueban para un valor del rótulo, de la más grande a la más
+/// chica (IRAM 4503 no baja de 2,5 mm).
+const ALTURAS_ROTULO: [f64; 5] = [7.0, 5.0, 3.5, 2.5, 1.8];
+
+/// La altura de letra y los renglones con que un valor entra en una casilla de `lugar`:
+/// primero se prueba en un renglón, después partido en palabras, achicando la letra de a
+/// un paso. Si ni así entra, un renglón con la letra justa.
+fn acomodar(medidor: &Medidor, valor: &str, deseado: f64, lugar: DVec2) -> (f64, Vec<String>) {
+    for h in ALTURAS_ROTULO.into_iter().filter(|h| *h <= deseado) {
+        let renglones = partir(medidor, valor, h, lugar.x);
+        let alto_total = h + h * INTERLINEA * (renglones.len() as f64 - 1.0);
+        let entran = renglones.iter().all(|r| medidor.ancho(r, h) <= lugar.x);
+        if entran && alto_total <= lugar.y {
+            return (h, renglones);
+        }
+    }
+    // El ancho crece en proporción a la altura.
+    let ancho_por_mm = medidor.ancho(valor, 1.0);
+    let h = if ancho_por_mm > 0.0 {
+        (lugar.x / ancho_por_mm).min(deseado).min(lugar.y)
+    } else {
+        1.8
+    };
+    (h, vec![valor.to_owned()])
+}
+
+/// Parte un texto en renglones de hasta `ancho` mm (por palabras; una palabra más larga
+/// que el renglón queda sola).
+fn partir(medidor: &Medidor, texto: &str, alto: f64, ancho: f64) -> Vec<String> {
+    let mut renglones: Vec<String> = Vec::new();
+    let mut actual = String::new();
+    for palabra in texto.split_whitespace() {
+        let probado = if actual.is_empty() {
+            palabra.to_owned()
+        } else {
+            format!("{actual} {palabra}")
+        };
+        if actual.is_empty() || medidor.ancho(&probado, alto) <= ancho {
+            actual = probado;
+        } else {
+            renglones.push(std::mem::take(&mut actual));
+            actual = palabra.to_owned();
+        }
+    }
+    if !actual.is_empty() || renglones.is_empty() {
+        renglones.push(actual);
+    }
+    renglones
 }
 
 /// Símbolo del método de proyección E (primer diedro, ISO 128): el cono truncado de
@@ -770,6 +892,7 @@ mod tests {
                 dibujo: &dibujo,
                 planos,
                 rotulo,
+                por_pieza: None,
             },
             &medidor,
         )
@@ -814,6 +937,26 @@ mod tests {
         // Las patas de atrás se ven ocultas detrás de las de adelante solo en la lateral y
         // el frente, donde coinciden: no quedan ocultas sueltas en el frente.
         assert!(l.trazos.iter().any(|t| t.tipo == TipoLinea::Visible));
+    }
+
+    #[test]
+    fn un_titulo_largo_se_parte_en_renglones() {
+        // La casilla del título mide 74 × 34 mm (72 × 32 por dentro): este título no entra
+        // en un renglón ni con letra de 3,5, pero partido sí, sin bajar de 3,5.
+        let medidor = Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        let titulo = "Lateral izquierdo, Lateral derecho, Costado izquierdo, Costado derecho";
+        let lugar = DVec2::new(72.0, 32.0);
+        assert!(medidor.ancho(titulo, 3.5) > lugar.x);
+        let (alto, renglones) = acomodar(&medidor, titulo, 7.0, lugar);
+        assert!(alto >= 3.5, "{alto}");
+        assert!(renglones.len() > 1);
+        assert!(renglones.iter().all(|r| medidor.ancho(r, alto) <= lugar.x));
+        assert_eq!(renglones.join(" "), titulo);
+        // Uno corto queda en un renglón y con la letra grande.
+        assert_eq!(
+            acomodar(&medidor, "Mesa", 7.0, lugar),
+            (7.0, vec!["Mesa".to_owned()])
+        );
     }
 
     #[test]

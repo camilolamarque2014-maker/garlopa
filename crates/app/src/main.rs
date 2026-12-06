@@ -16,6 +16,7 @@ mod dialogo_planos;
 mod documento;
 mod editor_union;
 mod escena_modelo;
+mod exportaciones;
 mod herramientas;
 mod informe_despiece;
 mod paneles;

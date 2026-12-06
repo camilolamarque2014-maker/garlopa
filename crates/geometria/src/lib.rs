@@ -5,8 +5,10 @@
 
 pub mod aristas;
 pub mod cache;
+pub mod caras;
 pub mod contacto;
 pub mod csg;
+pub mod herrajes;
 pub mod malla;
 pub mod mecanizados;
 pub mod picking;

@@ -19,6 +19,7 @@ use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
 use crate::dialogo_planos::{DialogoPlanos, Recordado};
 use crate::documento::{Documento, TipoMensaje};
+use crate::exportaciones::{Exportaciones, Modelo};
 use crate::herramientas::{Herramienta, mm};
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
 use crate::tema::{self, Paleta, Tema};
@@ -76,6 +77,7 @@ pub struct AppGarlopa {
     caja: CajaMedidas,
     dialogo_pieza: Option<DialogoPieza>,
     dialogo_planos: Option<DialogoPlanos>,
+    exportaciones: Exportaciones,
     /// Escuela y profesor del último rótulo (preferencias).
     recordado: Recordado,
     mostrar_rendimiento: bool,
@@ -228,6 +230,7 @@ impl AppGarlopa {
             caja: CajaMedidas::default(),
             dialogo_pieza: None,
             dialogo_planos: None,
+            exportaciones: Exportaciones::default(),
             recordado,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
             mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
@@ -241,9 +244,15 @@ impl AppGarlopa {
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
         }
-        // Solo para desarrollo: `GARLOPA_PLANOS` abre el diálogo de planos al arrancar.
-        if std::env::var_os("GARLOPA_PLANOS").is_some() {
+        // Solo para desarrollo: `GARLOPA_PLANOS` abre el diálogo de planos al arrancar
+        // (`GARLOPA_PLANOS=pieza`, con las láminas de pieza).
+        if let Some(v) = std::env::var_os("GARLOPA_PLANOS") {
             app.abrir_dialogo_planos();
+            if v == "pieza"
+                && let Some(d) = &mut app.dialogo_planos
+            {
+                d.con_laminas_de_pieza();
+            }
         }
         // Solo para desarrollo: arrancar en otra vista (`GARLOPA_VISTA=Fr`, con el nombre
         // corto del botón).
@@ -459,7 +468,7 @@ impl AppGarlopa {
         }
     }
 
-    fn menu(&mut self, ui: &mut egui::Ui) {
+    fn menu(&mut self, ui: &mut egui::Ui, frame: &eframe::Frame) {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button(t::MENU_ARCHIVO, |ui| {
                 for (texto, atajo, pedido) in [
@@ -477,9 +486,30 @@ impl AppGarlopa {
                     }
                 }
                 ui.separator();
-                if ui.button(t::ARCHIVO_EXPORTAR_PLANOS).clicked() {
-                    self.abrir_dialogo_planos();
-                }
+                ui.menu_button(t::MENU_EXPORTAR, |ui| {
+                    if ui.button(t::ARCHIVO_EXPORTAR_PLANOS).clicked() {
+                        self.abrir_dialogo_planos();
+                    }
+                    let libre = !self.exportaciones.ocupado();
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_PIEZAS_DXF))
+                        .clicked()
+                    {
+                        self.exportaciones.piezas_dxf(&mut self.doc, frame);
+                    }
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_STL))
+                        .clicked()
+                    {
+                        self.exportaciones.modelo(&mut self.doc, frame, Modelo::Stl);
+                    }
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_OBJ))
+                        .clicked()
+                    {
+                        self.exportaciones.modelo(&mut self.doc, frame, Modelo::Obj);
+                    }
+                });
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {
                     // Pasa por la pregunta de cambios sin guardar (ver `archivo.rs`).
@@ -1192,7 +1222,7 @@ impl eframe::App for AppGarlopa {
         }
 
         self.zonas.menu = egui::Panel::top("menu")
-            .show(ui, |ui| self.menu(ui))
+            .show(ui, |ui| self.menu(ui, frame))
             .response
             .rect;
         self.zonas.herramientas = egui::Panel::top("herramientas")
@@ -1257,6 +1287,7 @@ impl eframe::App for AppGarlopa {
         if self.dialogo_pieza.is_some() {
             self.ventana_pieza(&ctx);
         }
+        self.exportaciones.recibir(&ctx, &mut self.doc);
         if let Some(d) = &mut self.dialogo_planos
             && !d.mostrar(
                 &ctx,
@@ -1829,11 +1860,17 @@ mod tests {
                     dibujo: &dibujo,
                     planos: &planos,
                     rotulo: rotulo.clone(),
+                    por_pieza: Some(exportar::planos::PorPieza {
+                        fichas: crate::informe_despiece::fichas_planos(&doc),
+                        textos: crate::informe_despiece::textos_lamina(),
+                    }),
                 },
                 &medidor,
             )
             .unwrap_or_else(|e| panic!("{e}"));
             assert!(!armado.no_entra);
+            // La del conjunto y una por fila del despiece (8).
+            assert_eq!(armado.laminas.len(), 9);
             let l = &armado.laminas[0];
             use exportar::lamina::TipoLinea;
             assert!(l.trazos.iter().any(|t| t.tipo == TipoLinea::Oculta));
@@ -1841,10 +1878,69 @@ mod tests {
             let pdf = exportar::planos::laminas_a_pdf(&armado.laminas, &dibujo, "Módulo", &medidor)
                 .unwrap_or_else(|e| panic!("{e}"));
             assert!(pdf.starts_with(b"%PDF-"));
-            if let Some(dir) = std::env::var_os("GARLOPA_MUESTRAS") {
-                let nombre = format!("planos_modulo_{formato}.pdf");
-                std::fs::write(std::path::PathBuf::from(dir).join(nombre), &pdf).ok();
+            // Las vistas en DXF, a tamaño real: el ancho del módulo (600) mide 600.
+            let dxf = exportar::dxf::lamina_a_dxf(l, &dibujo, armado.escala.0)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let d = ::dxf::Drawing::load(&mut std::io::Cursor::new(&dxf))
+                .unwrap_or_else(|e| panic!("{e}"));
+            for capa in ["VISIBLE", "OCULTA", "EJES", "COTAS", "MARCO", "TEXTOS"] {
+                assert!(d.layers().any(|c| c.name == capa), "falta la capa {capa}");
             }
+            assert!(d.entities().any(|e| matches!(&e.specific,
+                ::dxf::entities::EntityType::Text(t) if t.value == "600")));
+            if let Some(dir) = std::env::var_os("GARLOPA_MUESTRAS") {
+                let dir = std::path::PathBuf::from(dir);
+                std::fs::write(dir.join(format!("planos_modulo_{formato}.pdf")), &pdf).ok();
+                std::fs::write(dir.join(format!("vistas_modulo_{formato}.dxf")), &dxf).ok();
+            }
+        }
+    }
+
+    /// Los DXF de las piezas del módulo (uno por fila del despiece) y el modelo en STL y
+    /// OBJ: los archivos se escriben y el DXF se vuelve a leer.
+    #[test]
+    fn exportar_piezas_y_modelo_del_modulo() {
+        let mut doc = documento_con_datos();
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        let dir = std::env::var_os("GARLOPA_MUESTRAS")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::env::temp_dir().join(format!("garlopa_{}", std::process::id()))
+            });
+        let carpeta = dir.join("piezas_dxf");
+        std::fs::create_dir_all(&carpeta).unwrap_or_else(|e| panic!("{e}"));
+        let fichas = crate::informe_despiece::fichas_planos(&doc);
+        let piezas: Vec<_> = fichas.iter().map(|f| (f.pieza, f.titulo.clone())).collect();
+        let aviso = crate::exportaciones::escribir_piezas_dxf(&doc.proyecto, &piezas, &carpeta)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(aviso.starts_with("8 "), "{aviso}");
+        let lateral = carpeta.join("01 Lateral izquierdo, Lateral derecho.dxf");
+        let d = ::dxf::Drawing::load_file(&lateral).unwrap_or_else(|e| panic!("{e}"));
+        // Las 24 perforaciones de los soportes de estante, en la cara A (la pieza se da
+        // vuelta: en el modelo están en la cara de adentro, la de abajo).
+        assert!(d.layers().any(|c| c.name == "CARA_A_AGUJERO_D5_P8"));
+        let aspecto = std::collections::HashMap::new();
+        for (formato, archivo) in [
+            (crate::exportaciones::Modelo::Stl, "modulo.stl"),
+            (crate::exportaciones::Modelo::Obj, "modulo.obj"),
+        ] {
+            let ruta = dir.join(archivo);
+            crate::exportaciones::escribir_modelo(&doc.proyecto, &aspecto, &ruta, formato)
+                .unwrap_or_else(|e| panic!("{e}"));
+            assert!(std::fs::metadata(&ruta).is_ok_and(|m| m.len() > 1000));
+        }
+        assert!(dir.join("modulo.mtl").exists());
+        // Las bisagras de la puerta y los tarugos van en el OBJ, como objetos aparte.
+        let obj = std::fs::read_to_string(dir.join("modulo.obj")).unwrap_or_default();
+        let objetos = |nombre: &str| {
+            obj.lines()
+                .filter(|l| l.starts_with(&format!("o {nombre}")))
+                .count()
+        };
+        assert!(objetos("Bisagra_de_cazoleta") >= 2);
+        assert!(objetos("Tarugo_de_madera") > 0);
+        if std::env::var_os("GARLOPA_MUESTRAS").is_none() {
+            std::fs::remove_dir_all(&dir).ok();
         }
     }
 
@@ -1871,6 +1967,7 @@ mod tests {
                 dibujo: &dibujo,
                 planos: &planos,
                 rotulo: std::collections::HashMap::new(),
+                por_pieza: None,
             },
             &medidor,
         )

@@ -13,6 +13,7 @@ mod cadenas;
 mod caja_medidas;
 mod captura;
 mod dialogo_planos;
+mod dibujo_cargas;
 mod documento;
 mod editor_union;
 mod escena_modelo;
@@ -20,6 +21,7 @@ mod exportaciones;
 mod herramientas;
 mod informe_despiece;
 mod paneles;
+mod simulador;
 mod tema;
 mod visor;
 

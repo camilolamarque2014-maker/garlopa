@@ -96,6 +96,8 @@ pub struct Paleta {
     /// Guías de la Cinta métrica (punteadas) y cotas del modelo.
     pub guia: Color32,
     pub cota: Color32,
+    /// Flechas de las cargas de la simulación.
+    pub carga: Color32,
     /// Fondo del rótulo del snap junto al mouse.
     pub rotulo_fondo: Color32,
     pub rotulo_texto: Color32,
@@ -142,6 +144,7 @@ impl Paleta {
             snap_paralelo: Color32::from_rgb(220, 80, 220),
             guia: Color32::from_rgb(170, 172, 182),
             cota: Color32::from_rgb(232, 232, 226),
+            carga: Color32::from_rgb(236, 112, 214),
             rotulo_fondo: Color32::from_rgb(250, 248, 225),
             rotulo_texto: Color32::from_rgb(30, 30, 30),
         }
@@ -187,6 +190,7 @@ impl Paleta {
             snap_paralelo: Color32::from_rgb(200, 0, 200),
             guia: Color32::from_rgb(80, 80, 88),
             cota: Color32::from_rgb(20, 20, 20),
+            carga: Color32::from_rgb(176, 32, 150),
             rotulo_fondo: Color32::from_rgb(255, 253, 225),
             rotulo_texto: Color32::from_rgb(30, 30, 30),
         }

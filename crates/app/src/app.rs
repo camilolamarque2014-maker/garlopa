@@ -22,6 +22,7 @@ use crate::documento::{Documento, TipoMensaje};
 use crate::exportaciones::{Exportaciones, Modelo};
 use crate::herramientas::{Herramienta, mm};
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
+use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
 use crate::visor::{AccionCamara, Visor};
 
@@ -62,6 +63,7 @@ pub enum Pestana {
     Materiales,
     Uniones,
     Despiece,
+    Simulacion,
 }
 
 pub struct AppGarlopa {
@@ -78,6 +80,7 @@ pub struct AppGarlopa {
     dialogo_pieza: Option<DialogoPieza>,
     dialogo_planos: Option<DialogoPlanos>,
     exportaciones: Exportaciones,
+    simulador: Simulador,
     /// Escuela y profesor del último rótulo (preferencias).
     recordado: Recordado,
     mostrar_rendimiento: bool,
@@ -165,6 +168,10 @@ impl AppGarlopa {
             Ok(i) => doc.insumos = i,
             Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_DATOS_INSUMOS)),
         }
+        match nucleo::datos_simulacion::DatosSimulacion::incluidos() {
+            Ok(d) => doc.datos_simulacion = d,
+            Err(e) => doc.avisar_error(format!("{} {e}", t::ERROR_DATOS_SIMULACION)),
+        }
         let taller_guardado = cc.storage.and_then(|s| s.get_string(CLAVE_TALLER));
         let taller_visto = taller_guardado.is_some();
         let leer = |clave: &str| {
@@ -231,6 +238,7 @@ impl AppGarlopa {
             dialogo_pieza: None,
             dialogo_planos: None,
             exportaciones: Exportaciones::default(),
+            simulador: Simulador::default(),
             recordado,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
             mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
@@ -262,6 +270,32 @@ impl AppGarlopa {
                 .find(|v| nombre_corto_vista(*v) == nombre)
         {
             app.visor.aplicar(AccionCamara::Vista(vista), &app.doc);
+        }
+        // Solo para desarrollo: `GARLOPA_CARGAS=kg` pone esos kg (20 si no es un número)
+        // sobre el estante del módulo de demostración y trae el panel Simulación al frente.
+        if let Ok(valor) = std::env::var("GARLOPA_CARGAS") {
+            let kg = valor.parse::<f64>().unwrap_or(20.0);
+            let estante = app
+                .doc
+                .proyecto
+                .piezas
+                .values()
+                .find(|p| p.nombre == "Estante")
+                .map(|p| p.id);
+            if let Some(pieza) = estante {
+                let carga = nucleo::Carga {
+                    id: app.doc.proyecto.reservar_id_carga(),
+                    pieza,
+                    tipo: nucleo::TipoCarga::Distribuida { kg },
+                    sostenida: true,
+                    nombre: String::new(),
+                };
+                app.doc
+                    .ejecutar(Comando::CrearCargas(vec![carga]), t::ACCION_CARGAR);
+            }
+            if let Some(lugar) = app.dock.find_tab(&Pestana::Simulacion) {
+                app.dock.set_active_tab(lugar).ok();
+            }
         }
         // Solo para desarrollo: arrancar con la pestaña Despiece al frente
         // (`GARLOPA_DESPIECE=1`, o `compras` para la lista de compras).
@@ -420,12 +454,16 @@ impl AppGarlopa {
                 i.consume_key(Modifiers::NONE, Key::G),
             )
         });
-        let (cinta, acotar) = ctx.input_mut(|i| {
+        let (cinta, acotar, cargas) = ctx.input_mut(|i| {
             (
                 i.consume_key(Modifiers::NONE, Key::T),
                 i.consume_key(Modifiers::NONE, Key::D),
+                i.consume_key(Modifiers::NONE, Key::K),
             )
         });
+        if cargas {
+            self.elegir_herramienta(Herramienta::cargas());
+        }
         if cinta {
             self.elegir_herramienta(Herramienta::cinta());
         }
@@ -732,6 +770,15 @@ impl AppGarlopa {
         {
             self.elegir_herramienta(Herramienta::acotar());
         }
+        if ui
+            .add(
+                Button::selectable(self.herramienta.es_cargas(), t::HERRAMIENTA_CARGAS)
+                    .shortcut_text(t::ATAJO_CARGAS),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::cargas());
+        }
         ui.separator();
         if ui.button(t::HERRAMIENTA_PIEZA_CON_MEDIDAS).clicked() {
             self.abrir_dialogo_pieza();
@@ -861,6 +908,16 @@ impl AppGarlopa {
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::acotar());
+            }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_cargas(),
+                    t::HERRAMIENTA_CARGAS,
+                ))
+                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_CARGAS, t::ATAJO_CARGAS))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::cargas());
             }
             ui.separator();
             ui.label(RichText::new(t::HERRAMIENTAS_MATERIAL).color(self.paleta.texto_tenue));
@@ -1244,6 +1301,7 @@ impl eframe::App for AppGarlopa {
                     doc: &mut self.doc,
                     herramienta: &mut self.herramienta,
                     paneles: &mut self.paneles,
+                    simulador: &self.simulador,
                     frame,
                 };
                 DockArea::new(&mut self.dock)
@@ -1288,6 +1346,7 @@ impl eframe::App for AppGarlopa {
             self.ventana_pieza(&ctx);
         }
         self.exportaciones.recibir(&ctx, &mut self.doc);
+        self.simulador.actualizar(&ctx, &self.doc);
         if let Some(d) = &mut self.dialogo_planos
             && !d.mostrar(
                 &ctx,
@@ -1649,6 +1708,7 @@ fn disposicion_inicial() -> DockState<Pestana> {
         vec![
             Pestana::Propiedades,
             Pestana::Uniones,
+            Pestana::Simulacion,
             Pestana::Arbol,
             Pestana::Materiales,
         ],
@@ -1687,6 +1747,7 @@ struct VisorDePestanas<'a> {
     doc: &'a mut Documento,
     herramienta: &'a mut Herramienta,
     paneles: &'a mut EstadoPaneles,
+    simulador: &'a Simulador,
     frame: &'a eframe::Frame,
 }
 
@@ -1705,6 +1766,7 @@ impl TabViewer for VisorDePestanas<'_> {
             Pestana::Materiales => t::PESTANA_MATERIALES,
             Pestana::Uniones => t::PESTANA_UNIONES,
             Pestana::Despiece => t::PESTANA_DESPIECE,
+            Pestana::Simulacion => t::PESTANA_SIMULACION,
         }
         .into()
     }
@@ -1726,6 +1788,15 @@ impl TabViewer for VisorDePestanas<'_> {
             }
             Pestana::Uniones => {
                 paneles::uniones::ui(ui, self.doc, self.paleta, &mut self.paneles.uniones);
+            }
+            Pestana::Simulacion => {
+                paneles::simulacion::ui(
+                    ui,
+                    self.doc,
+                    self.paleta,
+                    &mut self.paneles.simulacion,
+                    self.simulador,
+                );
             }
             Pestana::Despiece => {
                 paneles::despiece::ui(
@@ -1771,6 +1842,8 @@ mod tests {
         let mut doc = Documento::new(Catalogo::incluido().unwrap_or_else(|e| panic!("{e}")));
         doc.herrajes = DatosHerrajes::incluidos().unwrap_or_else(|e| panic!("{e}"));
         doc.insumos = nucleo::insumos::Insumos::incluidos().unwrap_or_else(|e| panic!("{e}"));
+        doc.datos_simulacion = nucleo::datos_simulacion::DatosSimulacion::incluidos()
+            .unwrap_or_else(|e| panic!("{e}"));
         doc
     }
 
@@ -1944,6 +2017,54 @@ mod tests {
         }
     }
 
+    /// El estante del módulo de demostración (564 × 380 × 18 de melamina, sobre soportes
+    /// del sistema 32 en los laterales) con 20 kg: los laterales son sus apoyos, la luz es
+    /// el largo del estante y da un resultado con semáforo. Con 200 kg pasa a rojo.
+    #[test]
+    fn flexion_del_estante_del_modulo() {
+        let mut doc = documento_con_datos();
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        let estante = doc
+            .proyecto
+            .piezas
+            .values()
+            .find(|p| p.nombre == "Estante")
+            .map(|p| p.id)
+            .unwrap_or_else(|| panic!("el módulo tiene un estante"));
+        let mut carga = nucleo::Carga {
+            id: doc.proyecto.reservar_id_carga(),
+            pieza: estante,
+            tipo: nucleo::TipoCarga::Distribuida { kg: 20.0 },
+            sostenida: true,
+            nombre: String::new(),
+        };
+        assert!(doc.ejecutar(Comando::CrearCargas(vec![carga.clone()]), "cargar"));
+        let calcular = |doc: &Documento| {
+            let r =
+                simulacion::flexion::flexion(&doc.proyecto, &crate::simulador::propiedades(doc));
+            assert_eq!(r.len(), 1);
+            r.into_iter()
+                .next()
+                .map(|r| r.resultado)
+                .unwrap_or_else(|| panic!("hay un resultado"))
+                .unwrap_or_else(|e| panic!("{e:?}"))
+        };
+        let c = calcular(&doc);
+        assert!((c.luz - 564.0).abs() < 1.0, "luz {}", c.luz);
+        assert!(c.flecha > 0.0 && c.factor_seguridad.is_some());
+        let texto = t::explicacion_flexion("Estante", &c);
+        assert!(texto.starts_with("«Estante» flexa"), "{texto}");
+
+        carga.tipo = nucleo::TipoCarga::Distribuida { kg: 200.0 };
+        assert!(doc.ejecutar(Comando::ReemplazarCargas(vec![carga]), "cambiar"));
+        let c = calcular(&doc);
+        assert_eq!(c.semaforo, simulacion::flexion::Semaforo::Rojo);
+        // Borrar el estante se lleva su carga en el mismo paso.
+        doc.seleccionar([estante], false);
+        doc.borrar_seleccion();
+        assert!(doc.proyecto.cargas.is_empty());
+    }
+
     /// Para medir (no corre con `cargo test`): los planos de 50 módulos (550 piezas).
     /// `cargo test --release -p garlopa medir_planos -- --ignored --nocapture`
     #[test]
@@ -1991,6 +2112,7 @@ mod tests {
             Pestana::Materiales,
             Pestana::Uniones,
             Pestana::Despiece,
+            Pestana::Simulacion,
         ] {
             assert!(pestanas.contains(&p), "falta la pestaña {p:?}");
         }

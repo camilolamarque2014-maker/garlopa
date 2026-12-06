@@ -4,10 +4,12 @@
 //! Lógica pura, sin dependencias gráficas. Unidades internas: milímetros (`f64`), ángulos
 //! en radianes. Todo cambio al proyecto pasa por un [`Comando`].
 
+pub mod carga;
 pub mod comando;
 pub mod comercial;
 pub mod compras;
 pub mod cota;
+pub mod datos_simulacion;
 pub mod despiece;
 pub mod dibujo;
 pub mod grupo;
@@ -21,6 +23,7 @@ pub mod proyecto;
 pub mod taller;
 pub mod union;
 
+pub use carga::{Anclaje, Carga, IdAnclaje, IdCarga, TipoCarga};
 pub use comando::{Comando, ErrorModelo};
 pub use cota::{Ancla, Cota, Guia, IdCota, IdGuia};
 pub use grupo::{Grupo, IdComponente, IdGrupo};

@@ -122,6 +122,7 @@ pub const ATAJO_MOVER: &str = "M";
 pub const ATAJO_ROTAR: &str = "Q";
 pub const ATAJO_CINTA: &str = "T";
 pub const ATAJO_ACOTAR: &str = "D";
+pub const ATAJO_CARGAS: &str = "K";
 pub const ATAJO_OCULTAR: &str = "Ctrl+H";
 pub const ATAJO_AISLAR: &str = "Alt+H";
 pub const ATAJO_MOSTRAR_TODO: &str = "Ctrl+Shift+H";
@@ -669,6 +670,7 @@ pub const MEDIDAS_DESPLAZAMIENTO: &str = "Desplazamiento:";
 // --- Cinta métrica y Acotar ---
 pub const HERRAMIENTA_CINTA: &str = "Cinta métrica";
 pub const HERRAMIENTA_ACOTAR: &str = "Acotar";
+pub const HERRAMIENTA_CARGAS: &str = "Cargas";
 pub const INSTRUCCION_CINTA_INICIO: &str = "Clic en una arista para dejar una guía paralela, o en \
 un punto para medir. Ctrl: solo medir.";
 pub const INSTRUCCION_CINTA_INICIO_MEDIR: &str =
@@ -1033,6 +1035,7 @@ pub fn hace(d: std::time::Duration) -> String {
 
 // --- Despiece y lista de compras (Fase 3) ---
 pub const PESTANA_DESPIECE: &str = "Despiece";
+pub const PESTANA_SIMULACION: &str = "Simulación";
 pub const ERROR_DATOS_INSUMOS: &str =
     "No se pudieron cargar los datos de insumos (cola, tapacantos, sobremedidas):";
 pub const ERROR_EXPORTAR: &str = "No se pudo exportar:";
@@ -1347,4 +1350,197 @@ pub fn exportadas_piezas_dxf(n: usize, carpeta: &str) -> String {
         "{n} {} en {carpeta}",
         plural(n as u32, "DXF exportado", "DXF exportados")
     )
+}
+
+// --- Simulación (Fase 4) ---
+pub const ERROR_DATOS_SIMULACION: &str = "No se pudieron leer los datos de la simulación:";
+pub const INSTRUCCION_CARGAS: &str = "Clic en una pieza para cargarla en toda su superficie; \
+     Ctrl + clic para una carga en un punto. El preset se elige en el panel Simulación.";
+pub const INSTRUCCION_CARGAS_PESO: &str = "Escribí el peso en kg y Enter. Esc cancela.";
+pub const MEDIDAS_PESO: &str = "Peso (kg):";
+pub const MENSAJE_CARGAS_PRIMERO_PIEZA: &str = "Primero hacé clic en la pieza que querés cargar.";
+pub const ERROR_CARGA_KG: &str = "El peso tiene que ser mayor que cero.";
+pub const ERROR_PRESET_SIN_DATO: &str =
+    "Ese preset todavía no tiene un valor con fuente: escribí los kg a mano.";
+pub const ACCION_CARGAR: &str = "Cargar pieza";
+pub const ACCION_CAMBIAR_CARGA: &str = "Cambiar carga";
+pub const ACCION_BORRAR_CARGA: &str = "Borrar carga";
+pub const SIMULACION_ORIENTATIVA: &str = "Resultados orientativos";
+pub const SIMULACION_ORIENTATIVA_DETALLE: &str = "Son estimaciones con teoría de vigas y \
+     datos de tablas: la madera real varía mucho. Sirven para comparar y para darse cuenta de \
+     un problema; no reemplazan el cálculo de un profesional.";
+pub const SIMULACION_PRESET: &str = "Carga para la herramienta Cargas (K)";
+pub const SIMULACION_PRESET_A_MANO: &str = "Escribir los kg";
+pub const SIMULACION_SIN_PRESETS: &str =
+    "Todavía no hay presets con fuente: escribí los kg después de hacer clic en la pieza.";
+pub const SIMULACION_SIN_CARGAS: &str = "No hay cargas. Elegí la herramienta Cargas (K) y \
+     hacé clic en un estante para ver cuánto flexa.";
+pub const SIMULACION_CALCULANDO: &str = "Calculando…";
+pub const SIMULACION_SIN_CALCULAR: &str = "No se pudo calcular";
+pub const SIMULACION_ELEGIR_PIEZA: &str = "Elegir la pieza en el visor";
+pub const SIMULACION_FLECHA: &str = "Flecha";
+pub const SIMULACION_LUZ: &str = "Luz";
+pub const SIMULACION_SEGURIDAD: &str = "Factor de seguridad";
+pub const SIMULACION_CARGA_MAXIMA: &str = "Aguanta hasta";
+pub const CARGA: &str = "Carga";
+pub const CARGA_REPARTIDA: &str = "repartida";
+pub const CARGA_PUNTUAL: &str = "en un punto";
+pub const CARGA_SOSTENIDA: &str = "Sostenida";
+pub const CARGA_SOSTENIDA_AYUDA: &str = "Queda puesta mucho tiempo (libros en un estante): \
+     con los meses, la madera se sigue curvando (fluencia).";
+pub const CARGA_BORRAR: &str = "Borrar la carga";
+
+pub fn decimal(valor: f64, decimales: usize) -> String {
+    nucleo::medida::formatear(valor, decimales)
+}
+
+pub fn mm_texto(valor: f64) -> String {
+    format!("{} mm", decimal(valor, 0))
+}
+
+pub fn kg(valor: f64) -> String {
+    format!("{} kg", decimal(valor, if valor < 10.0 { 1 } else { 0 }))
+}
+
+pub fn carga_en_visor(valor: f64) -> String {
+    kg(valor)
+}
+
+pub fn factor_seguridad(f: f64) -> String {
+    if f.is_finite() {
+        decimal(f, 1)
+    } else {
+        "—".to_owned()
+    }
+}
+
+/// «2,3 mm (L/350)».
+pub fn flecha(flecha: f64, luz: f64) -> String {
+    if flecha > 1e-9 {
+        format!("{} mm (L/{})", decimal(flecha, 1), decimal(luz / flecha, 0))
+    } else {
+        "0 mm".to_owned()
+    }
+}
+
+pub fn preset_con_valor(
+    nombre: &str,
+    valor: f64,
+    tipo: nucleo::datos_simulacion::TipoPreset,
+) -> String {
+    use nucleo::datos_simulacion::TipoPreset;
+    let unidad = match tipo {
+        TipoPreset::DistribuidaPorMetro => "kg/m",
+        TipoPreset::DistribuidaPorM2 => "kg/m²",
+        TipoPreset::Puntual => "kg",
+    };
+    format!("{nombre} ({} {unidad})", decimal(valor, 1))
+}
+
+pub fn semaforo(s: simulacion::flexion::Semaforo) -> &'static str {
+    use simulacion::flexion::Semaforo;
+    match s {
+        Semaforo::Verde => "Aguanta bien",
+        Semaforo::Amarillo => "Aguanta, pero se nota",
+        Semaforo::Rojo => "No aguanta",
+    }
+}
+
+pub fn sin_calcular(m: simulacion::flexion::SinCalcular) -> &'static str {
+    use simulacion::flexion::SinCalcular;
+    match m {
+        SinCalcular::NoHorizontal => {
+            "La pieza no está acostada: por ahora solo se calcula la flexión de piezas \
+             horizontales."
+        }
+        SinCalcular::SinApoyos => {
+            "No tiene uniones que la sostengan de los dos lados. Uní la pieza a sus apoyos \
+             (laterales, patas, travesaños) para calcularla."
+        }
+        SinCalcular::SinDatos => {
+            "El material no tiene el MOE en el catálogo: no se puede calcular."
+        }
+        SinCalcular::ContraLaVeta => {
+            "La luz va contra la veta y el catálogo no tiene el MOE en esa dirección. \
+             Revisá la veta de la pieza."
+        }
+    }
+}
+
+pub fn aviso_flexion(a: simulacion::flexion::Aviso) -> &'static str {
+    use simulacion::flexion::Aviso;
+    match a {
+        Aviso::SinFluencia => {
+            "Falta el dato de fluencia de este material: con los meses la flecha puede ser mayor."
+        }
+        Aviso::SinMor => "Falta el MOR del material: no se calculó si se rompe.",
+        Aviso::SinPesoPropio => "Falta la densidad del material: no se sumó el peso de la pieza.",
+        Aviso::RanuraComoApoyoSimple => {
+            "La ranura encolada se calculó como un apoyo simple (del lado seguro): la flecha \
+             real puede ser algo menor."
+        }
+    }
+}
+
+/// La explicación en palabras, como pide la especificación (6): qué pasa y qué hacer.
+pub fn explicacion_flexion(nombre: &str, c: &simulacion::flexion::Calculo) -> String {
+    use simulacion::flexion::{FLECHA_VERDE, SEGURIDAD_AMARILLA, Semaforo, Sugerencia};
+    let mut texto = format!(
+        "«{nombre}» flexa {} mm con {}",
+        decimal(c.flecha, 1),
+        kg(c.carga_kg)
+    );
+    texto.push_str(match c.semaforo {
+        Semaforo::Verde => ": no se nota.",
+        Semaforo::Amarillo => ": se va a notar, pero aguanta.",
+        Semaforo::Rojo => ": no aguanta bien.",
+    });
+    if c.semaforo != Semaforo::Verde {
+        texto.push_str(&format!(
+            " Para que no se note, la flecha tendría que quedar en {} mm o menos.",
+            decimal(c.luz / FLECHA_VERDE, 1)
+        ));
+    }
+    if c.factor_seguridad.is_some_and(|f| f < SEGURIDAD_AMARILLA) {
+        texto.push_str(" Con este peso queda cerca de romperse.");
+    }
+    if c.con_fluencia && c.flecha > c.flecha_inicial + 0.05 {
+        texto.push_str(&format!(
+            " Recién cargado flexa {} mm; con los meses, la fluencia lo lleva a {} mm.",
+            decimal(c.flecha_inicial, 1),
+            decimal(c.flecha, 1)
+        ));
+    }
+    let sugerencias: Vec<String> = c
+        .sugerencias
+        .iter()
+        .map(|s| match s {
+            Sugerencia::Espesor(h) => format!("subí el espesor a {} mm", decimal(*h, 1)),
+            Sugerencia::ApoyoAlMedio => "agregá un apoyo en el medio".to_owned(),
+        })
+        .collect();
+    if let Some((primera, resto)) = sugerencias.split_first() {
+        let mut s = primera.clone();
+        for r in resto {
+            s.push_str(" o ");
+            s.push_str(r);
+        }
+        let mut letras = s.chars();
+        let mayuscula: String = letras
+            .next()
+            .map(|c| c.to_uppercase().collect::<String>())
+            .unwrap_or_default();
+        texto.push_str(&format!(" {mayuscula}{}.", letras.as_str()));
+    } else if c.semaforo != Semaforo::Verde {
+        texto.push_str(" Probá con una pieza más gruesa, un material más rígido o un apoyo más.");
+    }
+    if let Some(maxima) = c.carga_maxima_kg
+        && c.semaforo != Semaforo::Rojo
+    {
+        texto.push_str(&format!(
+            " Aguanta hasta unos {} antes de pasar a rojo.",
+            kg(maxima)
+        ));
+    }
+    texto
 }

@@ -1,0 +1,20 @@
+{
+  "version_esquema": 1,
+  "fuente": "Esqueleto: los datos con fuente los busca la sesión de datos de la Fase 4 (docs/FUENTES_SIMULACION.md). Mientras un dato sea null, la simulación no lo usa y la interfaz lo dice.",
+  "fluencia": {
+    "madera_maciza": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+    "aglomerado": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+    "mdf": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+    "multilaminado": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+    "osb": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null }
+  },
+  "empotramiento_ranura": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+  "presets_carga": [],
+  "vuelco": {
+    "carga_cajon_kg": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+    "como_se_abren_los_cajones": "",
+    "fuerza_horizontal_n": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null },
+    "altura_fuerza": "",
+    "altura_minima_mueble_mm": { "valor": null, "min": null, "max": null, "fuente": null, "tipo_fuente": null, "nota": null }
+  }
+}

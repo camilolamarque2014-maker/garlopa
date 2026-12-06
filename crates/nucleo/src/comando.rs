@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::carga::{Anclaje, Carga, IdAnclaje, IdCarga};
 use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
 use crate::dibujo::Planos;
@@ -53,6 +54,16 @@ pub enum Comando {
     CrearGuias(Vec<Guia>),
     /// Saca guías.
     BorrarGuias(Vec<IdGuia>),
+    /// Agrega cargas (con ids reservados con [`Proyecto::reservar_id_carga`]).
+    CrearCargas(Vec<Carga>),
+    /// Saca cargas.
+    BorrarCargas(Vec<IdCarga>),
+    /// Cambia cargas que ya existen (el peso, si es sostenida).
+    ReemplazarCargas(Vec<Carga>),
+    /// Agrega anclajes a la pared (con ids de [`Proyecto::reservar_id_anclaje`]).
+    CrearAnclajes(Vec<Anclaje>),
+    /// Saca anclajes.
+    BorrarAnclajes(Vec<IdAnclaje>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -106,6 +117,18 @@ pub enum ErrorModelo {
     GuiaInvalida(IdGuia),
     #[error("la pieza {0:?} tiene cotas: primero hay que borrarlas")]
     PiezaConCotas(IdPieza),
+    #[error("la carga {0:?} no existe")]
+    CargaInexistente(IdCarga),
+    #[error("el anclaje {0:?} no existe")]
+    AnclajeInexistente(IdAnclaje),
+    #[error("ya hay una carga o un anclaje con el id {0}")]
+    SimulacionRepetida(u64),
+    #[error("la carga {0:?} no tiene un peso válido")]
+    CargaInvalida(IdCarga),
+    #[error("el anclaje {0:?} tiene un punto inválido")]
+    AnclajeInvalido(IdAnclaje),
+    #[error("la pieza {0:?} tiene cargas o anclajes: primero hay que borrarlos")]
+    PiezaConCargas(IdPieza),
 }
 
 impl Comando {
@@ -155,6 +178,9 @@ impl Comando {
                     .find(|id| proyecto.cotas_de(**id).next().is_some())
                 {
                     return Err(ErrorModelo::PiezaConCotas(*id));
+                }
+                if let Some(id) = ids.iter().find(|id| proyecto.tiene_cargas_o_anclajes(**id)) {
+                    return Err(ErrorModelo::PiezaConCargas(*id));
                 }
             }
             Comando::ReemplazarPiezas(piezas) => {
@@ -323,6 +349,68 @@ impl Comando {
                     return Err(ErrorModelo::GuiaInexistente(*id));
                 }
             }
+            Comando::CrearCargas(cargas) => {
+                if cargas.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for c in cargas {
+                    if proyecto.cargas.contains_key(&c.id)
+                        || proyecto.anclajes.contains_key(&IdAnclaje(c.id.0))
+                        || !vistos.insert(c.id)
+                    {
+                        return Err(ErrorModelo::SimulacionRepetida(c.id.0));
+                    }
+                    validar_carga(proyecto, c)?;
+                }
+            }
+            Comando::BorrarCargas(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.cargas.contains_key(id)) {
+                    return Err(ErrorModelo::CargaInexistente(*id));
+                }
+            }
+            Comando::ReemplazarCargas(cargas) => {
+                if cargas.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                for c in cargas {
+                    if !proyecto.cargas.contains_key(&c.id) {
+                        return Err(ErrorModelo::CargaInexistente(c.id));
+                    }
+                    validar_carga(proyecto, c)?;
+                }
+            }
+            Comando::CrearAnclajes(anclajes) => {
+                if anclajes.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for a in anclajes {
+                    if proyecto.anclajes.contains_key(&a.id)
+                        || proyecto.cargas.contains_key(&IdCarga(a.id.0))
+                        || !vistos.insert(a.id)
+                    {
+                        return Err(ErrorModelo::SimulacionRepetida(a.id.0));
+                    }
+                    if !proyecto.piezas.contains_key(&a.pieza) {
+                        return Err(ErrorModelo::PiezaInexistente(a.pieza));
+                    }
+                    if !a.es_valido() {
+                        return Err(ErrorModelo::AnclajeInvalido(a.id));
+                    }
+                }
+            }
+            Comando::BorrarAnclajes(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.anclajes.contains_key(id)) {
+                    return Err(ErrorModelo::AnclajeInexistente(*id));
+                }
+            }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -446,6 +534,41 @@ impl Comando {
                     .collect();
                 Comando::CrearGuias(borradas)
             }
+            Comando::CrearCargas(cargas) => {
+                let ids = cargas.iter().map(|c| c.id).collect();
+                for c in cargas {
+                    proyecto.cargas.insert(c.id, c);
+                }
+                Comando::BorrarCargas(ids)
+            }
+            Comando::BorrarCargas(ids) => {
+                let borradas = ids
+                    .iter()
+                    .filter_map(|id| proyecto.cargas.remove(id))
+                    .collect();
+                Comando::CrearCargas(borradas)
+            }
+            Comando::ReemplazarCargas(cargas) => {
+                let anteriores = cargas
+                    .into_iter()
+                    .filter_map(|c| proyecto.cargas.insert(c.id, c))
+                    .collect();
+                Comando::ReemplazarCargas(anteriores)
+            }
+            Comando::CrearAnclajes(anclajes) => {
+                let ids = anclajes.iter().map(|a| a.id).collect();
+                for a in anclajes {
+                    proyecto.anclajes.insert(a.id, a);
+                }
+                Comando::BorrarAnclajes(ids)
+            }
+            Comando::BorrarAnclajes(ids) => {
+                let borrados = ids
+                    .iter()
+                    .filter_map(|id| proyecto.anclajes.remove(id))
+                    .collect();
+                Comando::CrearAnclajes(borrados)
+            }
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
                     .into_iter()
@@ -456,6 +579,17 @@ impl Comando {
             }
         }
     }
+}
+
+/// Una carga tiene que estar sobre una pieza que exista, con un peso válido.
+fn validar_carga(proyecto: &Proyecto, c: &Carga) -> Result<(), ErrorModelo> {
+    if !proyecto.piezas.contains_key(&c.pieza) {
+        return Err(ErrorModelo::PiezaInexistente(c.pieza));
+    }
+    if !c.es_valida() {
+        return Err(ErrorModelo::CargaInvalida(c.id));
+    }
+    Ok(())
 }
 
 /// Una unión tiene que unir dos piezas distintas que existan, con medidas válidas.
@@ -853,6 +987,68 @@ mod tests {
         assert_eq!(
             Comando::CambiarOpcionesDespiece(negativa).aplicar(&mut p),
             Err(ErrorModelo::OpcionesInvalidas)
+        );
+    }
+
+    #[test]
+    fn cargas_y_anclajes_ida_y_vuelta() {
+        use crate::carga::{Anclaje, Carga, TipoCarga};
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let ia = a.id;
+        Comando::CrearPiezas(vec![a])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let carga = Carga {
+            id: p.reservar_id_carga(),
+            pieza: ia,
+            tipo: TipoCarga::Distribuida { kg: 25.0 },
+            sostenida: true,
+            nombre: "Libros".to_owned(),
+        };
+        let anclaje = Anclaje {
+            id: p.reservar_id_anclaje(),
+            pieza: ia,
+            local: DVec3::new(300.0, 400.0, 18.0),
+        };
+        // Comparten el contador: los ids no se pisan.
+        assert_ne!(carga.id.0, anclaje.id.0);
+        let antes = p.clone();
+        let inverso = Comando::Lote(vec![
+            Comando::CrearCargas(vec![carga.clone()]),
+            Comando::CrearAnclajes(vec![anclaje]),
+        ])
+        .aplicar(&mut p)
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((p.cargas.len(), p.anclajes.len()), (1, 1));
+
+        // Cambiar el peso y deshacerlo.
+        let mut mas = carga.clone();
+        mas.tipo = TipoCarga::Distribuida { kg: 40.0 };
+        let deshacer = Comando::ReemplazarCargas(vec![mas])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.cargas.get(&carga.id).map(Carga::kg), Some(40.0));
+        deshacer.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.cargas.get(&carga.id).map(Carga::kg), Some(25.0));
+
+        // Una pieza con cargas no se borra sola.
+        assert_eq!(
+            Comando::BorrarPiezas(vec![ia]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaConCargas(ia))
+        );
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p, antes);
+
+        // Un peso de 0 o negativo no vale.
+        let mut nada = carga;
+        nada.tipo = TipoCarga::Puntual {
+            kg: 0.0,
+            local: DVec3::ZERO,
+        };
+        assert_eq!(
+            Comando::CrearCargas(vec![nada.clone()]).aplicar(&mut p),
+            Err(ErrorModelo::CargaInvalida(nada.id))
         );
     }
 

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
+use crate::carga::{Anclaje, Carga, IdAnclaje, IdCarga};
 use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
 use crate::dibujo::Planos;
@@ -54,6 +55,12 @@ pub struct Proyecto {
     /// Rótulo, formato y escala de los planos.
     #[serde(default)]
     pub planos: Planos,
+    /// Cargas para la simulación (herramienta Cargas).
+    #[serde(default)]
+    pub cargas: BTreeMap<IdCarga, Carga>,
+    /// Anclajes a la pared (antivuelco).
+    #[serde(default)]
+    pub anclajes: BTreeMap<IdAnclaje, Anclaje>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,
@@ -66,6 +73,9 @@ pub struct Proyecto {
     /// Próximo id libre para cotas y guías (comparten el contador).
     #[serde(default = "primer_id")]
     siguiente_id_anotacion: u64,
+    /// Próximo id libre para cargas y anclajes (comparten el contador).
+    #[serde(default = "primer_id")]
+    siguiente_id_simulacion: u64,
 }
 
 fn primer_id() -> u64 {
@@ -79,6 +89,7 @@ impl Proyecto {
             siguiente_id_grupo: primer_id(),
             siguiente_id_union: primer_id(),
             siguiente_id_anotacion: primer_id(),
+            siguiente_id_simulacion: primer_id(),
             ..Self::default()
         }
     }
@@ -148,6 +159,36 @@ impl Proyecto {
         let id = self.siguiente_id_anotacion;
         self.siguiente_id_anotacion += 1;
         id
+    }
+
+    /// Reserva un id nuevo para una carga.
+    pub fn reservar_id_carga(&mut self) -> IdCarga {
+        IdCarga(self.avanzar_contador_simulacion())
+    }
+
+    /// Reserva un id nuevo para un anclaje.
+    pub fn reservar_id_anclaje(&mut self) -> IdAnclaje {
+        IdAnclaje(self.avanzar_contador_simulacion())
+    }
+
+    fn avanzar_contador_simulacion(&mut self) -> u64 {
+        let maximo = self
+            .cargas
+            .keys()
+            .map(|id| id.0)
+            .chain(self.anclajes.keys().map(|id| id.0))
+            .max()
+            .unwrap_or(0);
+        self.siguiente_id_simulacion = self.siguiente_id_simulacion.max(maximo + 1).max(1);
+        let id = self.siguiente_id_simulacion;
+        self.siguiente_id_simulacion += 1;
+        id
+    }
+
+    /// Las cargas y los anclajes de una pieza (lo que hay que borrar antes que ella).
+    pub fn tiene_cargas_o_anclajes(&self, pieza: IdPieza) -> bool {
+        self.cargas.values().any(|c| c.pieza == pieza)
+            || self.anclajes.values().any(|a| a.pieza == pieza)
     }
 
     /// Las cotas ancladas a una pieza.

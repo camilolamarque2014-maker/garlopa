@@ -3,6 +3,7 @@
 
 mod acotar;
 mod apuntar;
+mod cargas;
 mod cinta;
 mod encastre;
 mod mover;
@@ -25,6 +26,7 @@ use crate::documento::Documento;
 use crate::tema::Paleta;
 
 pub use acotar::Acotar;
+pub use cargas::Cargas;
 pub use cinta::Cinta;
 pub use mover::Mover;
 pub use pieza_nueva::PiezaNueva;
@@ -190,6 +192,7 @@ pub enum Herramienta {
     Rotar(Rotar),
     Cinta(Cinta),
     Acotar(Acotar),
+    Cargas(Cargas),
 }
 
 impl Default for Herramienta {
@@ -221,6 +224,14 @@ impl Herramienta {
 
     pub fn acotar() -> Self {
         Herramienta::Acotar(Acotar::default())
+    }
+
+    pub fn cargas() -> Self {
+        Herramienta::Cargas(Cargas::default())
+    }
+
+    pub fn es_cargas(&self) -> bool {
+        matches!(self, Herramienta::Cargas(_))
     }
 
     pub fn es_cinta(&self) -> bool {
@@ -255,6 +266,7 @@ impl Herramienta {
             Herramienta::Rotar(_) => t::HERRAMIENTA_ROTAR,
             Herramienta::Cinta(_) => t::HERRAMIENTA_CINTA,
             Herramienta::Acotar(_) => t::HERRAMIENTA_ACOTAR,
+            Herramienta::Cargas(_) => t::HERRAMIENTA_CARGAS,
         }
     }
 
@@ -266,6 +278,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => h.instruccion(),
             Herramienta::Cinta(h) => h.instruccion(),
             Herramienta::Acotar(h) => h.instruccion(),
+            Herramienta::Cargas(h) => h.instruccion(),
         }
     }
 
@@ -278,6 +291,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => h.medidas(),
             Herramienta::Cinta(h) => h.medidas(),
             Herramienta::Acotar(h) => h.medidas(),
+            Herramienta::Cargas(h) => h.medidas(),
         }
     }
 
@@ -289,6 +303,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => h.manejar(entrada, doc),
             Herramienta::Cinta(h) => h.manejar(entrada, doc),
             Herramienta::Acotar(h) => h.manejar(entrada, doc),
+            Herramienta::Cargas(h) => h.manejar(entrada, doc),
         }
     }
 
@@ -308,6 +323,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => h.aplicar_medida(&entrada, doc),
             Herramienta::Cinta(h) => h.aplicar_medida(&entrada, doc),
             Herramienta::Acotar(h) => h.aplicar_medida(&entrada, doc),
+            Herramienta::Cargas(h) => h.aplicar_medida(&entrada, doc),
         }
     }
 
@@ -320,6 +336,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => h.cancelar(),
             Herramienta::Cinta(h) => h.cancelar(),
             Herramienta::Acotar(h) => h.cancelar(),
+            Herramienta::Cargas(h) => h.cancelar(),
         }
     }
 
@@ -348,6 +365,7 @@ impl Herramienta {
             }
             Herramienta::Mover(h) => h.ajustes_escena(doc),
             Herramienta::Rotar(h) => h.ajustes_escena(doc),
+            Herramienta::Cargas(h) => h.ajustes_escena(),
         }
     }
 
@@ -360,6 +378,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => (3, h.version()),
             Herramienta::Cinta(_) => (4, 0),
             Herramienta::Acotar(_) => (5, 0),
+            Herramienta::Cargas(h) => (6, h.version()),
         }
     }
 
@@ -372,6 +391,7 @@ impl Herramienta {
             Herramienta::Rotar(h) => h.dibujar_encima(painter, paleta, proyector),
             Herramienta::Cinta(h) => h.dibujar_encima(painter, paleta, proyector),
             Herramienta::Acotar(h) => h.dibujar_encima(painter, paleta, proyector),
+            Herramienta::Cargas(_) => {}
         }
     }
 
@@ -382,7 +402,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(_)
             | Herramienta::Rotar(_)
             | Herramienta::Cinta(_)
-            | Herramienta::Acotar(_) => egui::CursorIcon::Crosshair,
+            | Herramienta::Acotar(_)
+            | Herramienta::Cargas(_) => egui::CursorIcon::Crosshair,
             Herramienta::Mover(_) => egui::CursorIcon::Move,
         }
     }

@@ -20,7 +20,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Versión del esquema que escribe esta app.
-pub const VERSION_FORMATO: u32 = 5;
+pub const VERSION_FORMATO: u32 = 6;
 /// Extensión de los archivos de proyecto, sin el punto.
 pub const EXTENSION: &str = "garlopa";
 
@@ -313,7 +313,7 @@ type Migracion = fn(&mut Value) -> Result<(), String>;
 
 /// `MIGRACIONES[n]` lleva `proyecto.json` del formato `n` al `n + 1`.
 const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] =
-    [de_0_a_1, de_1_a_2, de_2_a_3, de_3_a_4, de_4_a_5];
+    [de_0_a_1, de_1_a_2, de_2_a_3, de_3_a_4, de_4_a_5, de_5_a_6];
 
 fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
     for paso in MIGRACIONES.iter().skip(desde as usize) {
@@ -370,6 +370,12 @@ fn de_3_a_4(_proyecto: &mut Value) -> Result<(), String> {
 /// Formato 5: el proyecto suma `planos` (rótulo, formato y escala). Un archivo del
 /// formato 4 no los tiene y quedan los de siempre (A3, escala automática, rótulo vacío).
 fn de_4_a_5(_proyecto: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+/// Formato 6: el proyecto suma `cargas` y `anclajes` (simulación). Un archivo del formato
+/// 5 no los tiene y quedan vacíos.
+fn de_5_a_6(_proyecto: &mut Value) -> Result<(), String> {
     Ok(())
 }
 

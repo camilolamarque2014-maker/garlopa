@@ -1516,6 +1516,7 @@ dependencies = [
  "render",
  "rfd",
  "serde_json",
+ "simulacion",
  "wgpu",
 ]
 
@@ -3620,6 +3621,13 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 [[package]]
 name = "simulacion"
 version = "0.0.1"
+dependencies = [
+ "glam",
+ "nucleo",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "siphasher"

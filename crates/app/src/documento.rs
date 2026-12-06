@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use exportar::archivo::Manifiesto;
 use geometria::validaciones::{Aviso, validar, validar_union};
 
+use nucleo::datos_simulacion::DatosSimulacion;
 use nucleo::herrajes::DatosHerrajes;
 use nucleo::insumos::Insumos;
 use nucleo::material::MATERIAL_POR_DEFECTO;
@@ -50,6 +51,11 @@ pub struct Documento {
     pub herrajes: DatosHerrajes,
     /// Cola, tapacantos, sobremedidas y hoja de sierra, con fuentes (para el despiece).
     pub insumos: Insumos,
+    /// Fluencia, presets de carga y ensayos de vuelco, con fuentes (para la simulación).
+    pub datos_simulacion: DatosSimulacion,
+    /// El preset que usa la herramienta Cargas (`None`: se escriben los kg). Es un ajuste
+    /// de la interfaz, no del proyecto.
+    pub preset_carga: Option<String>,
     /// El perfil de taller del usuario. Es una preferencia de la app, no del proyecto:
     /// no se guarda en el archivo ni cambia al abrir otro.
     pub taller: Taller,
@@ -87,6 +93,8 @@ impl Documento {
             catalogo,
             herrajes: DatosHerrajes::default(),
             insumos: Insumos::default(),
+            datos_simulacion: DatosSimulacion::default(),
+            preset_carga: None,
             taller: Taller::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,

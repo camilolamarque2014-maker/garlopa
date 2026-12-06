@@ -12,8 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use glam::DVec3;
 use nucleo::grupo::{a_marco, desde_marco, propagar_a_instancias};
 use nucleo::{
-    Comando, Grupo, IdCota, IdMaterial, IdPieza, IdUnion, Material, Movimiento, Pieza,
-    Transformacion, Union,
+    Comando, Grupo, IdAnclaje, IdCarga, IdCota, IdMaterial, IdPieza, IdUnion, Material, Movimiento,
+    Pieza, Transformacion, Union,
 };
 
 use super::Documento;
@@ -92,6 +92,27 @@ impl Documento {
             .collect();
         if !cotas.is_empty() {
             comandos.insert(0, Comando::BorrarCotas(cotas));
+        }
+        // Y con las cargas y los anclajes.
+        let cargas: Vec<IdCarga> = self
+            .proyecto
+            .cargas
+            .values()
+            .filter(|c| ids.contains(&c.pieza))
+            .map(|c| c.id)
+            .collect();
+        if !cargas.is_empty() {
+            comandos.insert(0, Comando::BorrarCargas(cargas));
+        }
+        let anclajes: Vec<IdAnclaje> = self
+            .proyecto
+            .anclajes
+            .values()
+            .filter(|a| ids.contains(&a.pieza))
+            .map(|a| a.id)
+            .collect();
+        if !anclajes.is_empty() {
+            comandos.insert(0, Comando::BorrarAnclajes(anclajes));
         }
         comandos.push(Comando::BorrarPiezas(ids.into_iter().collect()));
         self.ejecutar(lote(comandos), t::ACCION_BORRAR);

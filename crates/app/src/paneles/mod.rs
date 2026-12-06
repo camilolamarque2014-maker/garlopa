@@ -5,6 +5,7 @@ pub mod arbol;
 pub mod despiece;
 pub mod materiales;
 pub mod propiedades;
+pub mod simulacion;
 pub mod uniones;
 
 use egui::RichText;
@@ -23,6 +24,7 @@ pub struct EstadoPaneles {
     pub materiales: materiales::Estado,
     pub uniones: uniones::Estado,
     pub despiece: despiece::Estado,
+    pub simulacion: simulacion::Estado,
 }
 
 /// Contenido de un panel con su margen.

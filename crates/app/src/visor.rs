@@ -373,6 +373,16 @@ impl Visor {
         }
         let painter = ui.painter_at(rect);
         crate::anotaciones::dibujar(&painter, paleta, &proyector, doc);
+        let cargas: Vec<_> = doc
+            .proyecto
+            .cargas
+            .values()
+            .filter_map(|c| {
+                let p = doc.proyecto.pieza(c.pieza)?;
+                (!p.oculta).then_some((c, p))
+            })
+            .collect();
+        crate::dibujo_cargas::dibujar(&painter, paleta, &proyector, &cargas);
         herramienta.dibujar_encima(&painter, paleta, &proyector);
         self.editor
             .dibujar_encima(&painter, paleta, &proyector, doc);

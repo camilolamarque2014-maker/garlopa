@@ -3,8 +3,11 @@
 //! Todo cambio al proyecto pasa por [`Documento::ejecutar`], que usa el patrón command de
 //! `nucleo`. La selección no es parte del modelo: no entra al historial.
 
+mod anotaciones;
 mod edicion;
 mod uniones;
+
+pub use anotaciones::Anotacion;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -54,6 +57,8 @@ pub struct Documento {
     /// Grupo que se está editando por dentro (doble clic). Las demás piezas se ven
     /// atenuadas y no se pueden señalar.
     grupo_abierto: Option<IdGrupo>,
+    /// La cota o guía elegida (aparte de la selección de piezas).
+    anotacion: Option<Anotacion>,
     /// Material para las piezas nuevas.
     pub material_actual: IdMaterial,
     /// Cambia con cada cambio del modelo o de la selección: el visor lo usa para saber
@@ -85,6 +90,7 @@ impl Documento {
             taller: Taller::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,
+            anotacion: None,
             material_actual: IdMaterial::from(MATERIAL_POR_DEFECTO),
             version: 0,
             mensaje: None,
@@ -249,6 +255,7 @@ impl Documento {
         if !agregar {
             self.seleccion.clear();
         }
+        self.anotacion = None;
         let unidades: Vec<IdPieza> = ids.into_iter().flat_map(|id| self.unidad(id)).collect();
         self.seleccion.extend(unidades);
         self.version += 1;
@@ -268,6 +275,7 @@ impl Documento {
     }
 
     pub fn deseleccionar_todo(&mut self) {
+        self.anotacion = None;
         if !self.seleccion.is_empty() {
             self.seleccion.clear();
             self.version += 1;

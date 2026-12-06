@@ -3,6 +3,7 @@
 // En Windows, la versión final no abre una consola junto a la ventana.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod anotaciones;
 mod app;
 mod archivo;
 mod arrastre;

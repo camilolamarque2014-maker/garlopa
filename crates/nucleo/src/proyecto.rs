@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
+use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
 use crate::material::{IdMaterial, Material};
@@ -43,6 +44,12 @@ pub struct Proyecto {
     /// Sobremedidas y hoja de sierra del despiece (lo demás sale de los datos).
     #[serde(default)]
     pub opciones_despiece: OpcionesDespiece,
+    /// Cotas del usuario (herramienta Acotar).
+    #[serde(default)]
+    pub cotas: BTreeMap<IdCota, Cota>,
+    /// Guías de la Cinta métrica.
+    #[serde(default)]
+    pub guias: BTreeMap<IdGuia, Guia>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,
@@ -52,6 +59,9 @@ pub struct Proyecto {
     /// Próximo id libre para uniones.
     #[serde(default = "primer_id")]
     siguiente_id_union: u64,
+    /// Próximo id libre para cotas y guías (comparten el contador).
+    #[serde(default = "primer_id")]
+    siguiente_id_anotacion: u64,
 }
 
 fn primer_id() -> u64 {
@@ -64,6 +74,7 @@ impl Proyecto {
             siguiente_id: primer_id(),
             siguiente_id_grupo: primer_id(),
             siguiente_id_union: primer_id(),
+            siguiente_id_anotacion: primer_id(),
             ..Self::default()
         }
     }
@@ -109,6 +120,37 @@ impl Proyecto {
         let id = IdUnion(self.siguiente_id_union);
         self.siguiente_id_union += 1;
         id
+    }
+
+    /// Reserva un id nuevo para una cota.
+    pub fn reservar_id_cota(&mut self) -> IdCota {
+        IdCota(self.avanzar_contador_anotacion())
+    }
+
+    /// Reserva un id nuevo para una guía.
+    pub fn reservar_id_guia(&mut self) -> IdGuia {
+        IdGuia(self.avanzar_contador_anotacion())
+    }
+
+    fn avanzar_contador_anotacion(&mut self) -> u64 {
+        let maximo = self
+            .cotas
+            .keys()
+            .map(|id| id.0)
+            .chain(self.guias.keys().map(|id| id.0))
+            .max()
+            .unwrap_or(0);
+        self.siguiente_id_anotacion = self.siguiente_id_anotacion.max(maximo + 1).max(1);
+        let id = self.siguiente_id_anotacion;
+        self.siguiente_id_anotacion += 1;
+        id
+    }
+
+    /// Las cotas ancladas a una pieza.
+    pub fn cotas_de(&self, pieza: IdPieza) -> impl Iterator<Item = &Cota> {
+        self.cotas
+            .values()
+            .filter(move |c| c.piezas().any(|p| p == pieza))
     }
 
     /// Las uniones en las que participa una pieza.

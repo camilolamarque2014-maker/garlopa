@@ -372,6 +372,7 @@ impl Visor {
             ui.painter().image(id, rect, uv, Color32::WHITE);
         }
         let painter = ui.painter_at(rect);
+        crate::anotaciones::dibujar(&painter, paleta, &proyector, doc);
         herramienta.dibujar_encima(&painter, paleta, &proyector);
         self.editor
             .dibujar_encima(&painter, paleta, &proyector, doc);

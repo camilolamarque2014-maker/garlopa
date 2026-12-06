@@ -31,6 +31,12 @@ pub fn buscar(
 ) -> Option<Snap> {
     let proyector = e.proyector;
     let proyectar = move |p: DVec3| proyector.a_pantalla_d(p);
+    let guias: Vec<(DVec3, DVec3)> = doc
+        .proyecto
+        .guias
+        .values()
+        .map(|g| (g.punto, g.direccion))
+        .collect();
     let consulta = Consulta {
         rayo: *rayo,
         puntero: puntero.map_or(DVec2::ZERO, d2),
@@ -42,6 +48,7 @@ pub fn buscar(
         },
         desde,
         referencia,
+        guias: &guias,
     };
     snaps::buscar(
         &consulta,
@@ -151,6 +158,8 @@ pub fn rotulo(snap: &Snap) -> &'static str {
         TipoSnap::EnEje(i) => nombre_eje(i),
         TipoSnap::Paralelo => t::SNAP_PARALELO,
         TipoSnap::EnArista => t::SNAP_EN_ARISTA,
+        TipoSnap::EnGuia => t::SNAP_EN_GUIA,
+        TipoSnap::Cruce => t::SNAP_CRUCE,
         TipoSnap::EnCara => t::SNAP_EN_CARA,
         TipoSnap::EnPiso => t::SNAP_EN_PISO,
     }
@@ -197,6 +206,14 @@ impl DibujoSnap<'_> {
             }
             Some(TipoSnap::CentroCara) => {
                 painter.circle(p, 5.0, paleta.snap_cara, borde);
+            }
+            Some(TipoSnap::Cruce) => {
+                let s = Stroke::new(2.0, paleta.snap_punto_final);
+                painter.line_segment([p + vec2(-5.0, -5.0), p + vec2(5.0, 5.0)], s);
+                painter.line_segment([p + vec2(-5.0, 5.0), p + vec2(5.0, -5.0)], s);
+            }
+            Some(TipoSnap::EnGuia) => {
+                painter.circle(p, 4.0, paleta.guia, borde);
             }
             Some(TipoSnap::EnArista) => {
                 let r = egui::Rect::from_center_size(p, vec2(8.0, 8.0));

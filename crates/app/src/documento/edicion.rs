@@ -12,8 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use glam::DVec3;
 use nucleo::grupo::{a_marco, desde_marco, propagar_a_instancias};
 use nucleo::{
-    Comando, Grupo, IdMaterial, IdPieza, IdUnion, Material, Movimiento, Pieza, Transformacion,
-    Union,
+    Comando, Grupo, IdCota, IdMaterial, IdPieza, IdUnion, Material, Movimiento, Pieza,
+    Transformacion, Union,
 };
 
 use super::Documento;
@@ -81,6 +81,17 @@ impl Documento {
             .collect();
         if !uniones.is_empty() {
             comandos.insert(0, Comando::BorrarUniones(uniones));
+        }
+        // Lo mismo con las cotas ancladas a ellas.
+        let cotas: Vec<IdCota> = self
+            .proyecto
+            .cotas
+            .values()
+            .filter(|c| c.piezas().any(|id| ids.contains(&id)))
+            .map(|c| c.id)
+            .collect();
+        if !cotas.is_empty() {
+            comandos.insert(0, Comando::BorrarCotas(cotas));
         }
         comandos.push(Comando::BorrarPiezas(ids.into_iter().collect()));
         self.ejecutar(lote(comandos), t::ACCION_BORRAR);

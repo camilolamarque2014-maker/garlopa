@@ -1,10 +1,11 @@
 //! Snaps e inferencias, como en SketchUp: a qué punto "se pega" el mouse.
 //!
 //! Orden de prioridad:
-//! 1. puntos: punto final (esquina) > punto medio de arista > centro de la cara apuntada;
+//! 1. puntos: punto final (esquina) > punto medio de arista y cruce de una guía con una
+//!    arista o con otra guía > centro de la cara apuntada;
 //! 2. inferencias desde el punto de partida: sobre un eje (rojo, verde, azul) o paralelo a
 //!    una arista de referencia;
-//! 3. en arista;
+//! 3. en arista o en guía;
 //! 4. en cara;
 //! 5. en el piso (z = 0).
 //!
@@ -29,6 +30,10 @@ pub enum TipoSnap {
     /// Paralelo a la arista de referencia, desde el punto de partida.
     Paralelo,
     EnArista,
+    /// Sobre una guía de la Cinta métrica.
+    EnGuia,
+    /// Donde una guía cruza una arista u otra guía.
+    Cruce,
     EnCara,
     EnPiso,
 }
@@ -38,7 +43,7 @@ impl TipoSnap {
     pub fn es_punto(self) -> bool {
         matches!(
             self,
-            TipoSnap::PuntoFinal | TipoSnap::PuntoMedio | TipoSnap::CentroCara
+            TipoSnap::PuntoFinal | TipoSnap::PuntoMedio | TipoSnap::CentroCara | TipoSnap::Cruce
         )
     }
 }
@@ -53,7 +58,8 @@ pub struct Snap {
     pub cara: Option<Cara>,
     /// Normal de la cara apuntada, o +Z sobre el piso.
     pub normal: Option<DVec3>,
-    /// La arista donde cayó, si cayó sobre una (punto final, punto medio o en arista).
+    /// La arista donde cayó, si cayó sobre una (punto final, punto medio o en arista). En
+    /// una guía, dos puntos de la guía.
     pub arista: Option<(DVec3, DVec3)>,
 }
 
@@ -71,6 +77,8 @@ pub struct Consulta<'a> {
     pub desde: Option<DVec3>,
     /// Dirección de una arista que el usuario señaló antes, para inferir paralelas.
     pub referencia: Option<DVec3>,
+    /// Guías: un punto y la dirección (de largo 1) de cada una.
+    pub guias: &'a [(DVec3, DVec3)],
 }
 
 /// Una candidata a snap: tipo, distancia en pantalla, punto y arista.
@@ -162,6 +170,42 @@ where
         }
     }
 
+    // Cruces de las guías con las aristas y entre ellas.
+    for (k, &(g, u)) in c.guias.iter().enumerate() {
+        let aristas_piezas = piezas
+            .clone()
+            .flat_map(|p| aristas(p).map(move |a| (p.id, a)));
+        for (id, (a, b)) in aristas_piezas {
+            if let Some((_, t, punto)) = cruce(g, u, a, b - a)
+                && (0.0..=1.0).contains(&t)
+                && let Some(d) = en_pantalla(punto).filter(|_| visible(punto))
+            {
+                proponer(Candidata {
+                    rango: 1,
+                    pantalla: d,
+                    punto,
+                    tipo: TipoSnap::Cruce,
+                    pieza: Some(id),
+                    arista: Some((a, b)),
+                });
+            }
+        }
+        for &(h, v) in &c.guias[k + 1..] {
+            if let Some((_, _, punto)) = cruce(g, u, h, v)
+                && let Some(d) = en_pantalla(punto).filter(|_| visible(punto))
+            {
+                proponer(Candidata {
+                    rango: 1,
+                    pantalla: d,
+                    punto,
+                    tipo: TipoSnap::Cruce,
+                    pieza: None,
+                    arista: Some((g, g + u)),
+                });
+            }
+        }
+    }
+
     // 2. Inferencias desde el punto de partida.
     if let Some(desde) = c.desde {
         let mut direcciones: Vec<(DVec3, TipoSnap)> = (0..3)
@@ -212,6 +256,24 @@ where
         }
     }
 
+    // En guía (con el mismo rango que en arista).
+    for &(g, u) in c.guias {
+        let Some(s) = c.rayo.parametro_mas_cercano_en_recta(g, u) else {
+            continue;
+        };
+        let punto = g + u * s;
+        if let Some(d) = en_pantalla(punto).filter(|_| visible(punto)) {
+            proponer(Candidata {
+                rango: 4,
+                pantalla: d,
+                punto,
+                tipo: TipoSnap::EnGuia,
+                pieza: None,
+                arista: Some((g, g + u)),
+            });
+        }
+    }
+
     let cara_de = |id: IdPieza| impacto.filter(|(i, _)| *i == id).map(|(_, imp)| imp);
     if let Some(m) = mejor {
         let imp = m.pieza.and_then(cara_de);
@@ -250,6 +312,22 @@ where
         })
 }
 
+/// Donde se cruzan las rectas `p + s·u` y `q + t·v`: `(s, t, punto)`. `None` si son
+/// paralelas o se cruzan sin tocarse (a más de una centésima de milímetro).
+fn cruce(p: DVec3, u: DVec3, q: DVec3, v: DVec3) -> Option<(f64, f64, DVec3)> {
+    let w = p - q;
+    let (a, b, c) = (u.dot(u), u.dot(v), v.dot(v));
+    let (d, e) = (u.dot(w), v.dot(w));
+    let den = a * c - b * b;
+    if den <= 1e-12 * a * c {
+        return None;
+    }
+    let s = (b * e - c * d) / den;
+    let t = (a * e - b * d) / den;
+    let (x, y) = (p + u * s, q + v * t);
+    (x.distance(y) < 0.01).then_some((s, t, x))
+}
+
 #[cfg(test)]
 mod tests {
     use nucleo::IdMaterial;
@@ -270,6 +348,7 @@ mod tests {
             tolerancia: 10.0,
             desde,
             referencia: None,
+            guias: &[],
         }
     }
 
@@ -372,5 +451,40 @@ mod tests {
         let s = snap(&c, &[]);
         assert_eq!(s.tipo, TipoSnap::Paralelo);
         assert!((s.punto - DVec3::new(300.0, 300.0, 0.0)).length() < 1e-9);
+    }
+
+    #[test]
+    fn cruce_de_una_guia_con_una_arista_y_en_guia() {
+        // Guía a lo largo de Y que pasa por x = 250, a la altura de la cara de arriba de la
+        // tabla: cruza la arista de adelante (y = 0, z = 18) en (250, 0, 18).
+        let piezas = [tabla()];
+        let guias = [(DVec3::new(250.0, -100.0, 18.0), DVec3::Y)];
+        let mut c = consulta(253.0, 2.0, None);
+        c.guias = &guias;
+        let s = snap(&c, &piezas);
+        assert_eq!(s.tipo, TipoSnap::Cruce);
+        assert!((s.punto - DVec3::new(250.0, 0.0, 18.0)).length() < 1e-9);
+        // Lejos de las aristas, sobre la guía.
+        let mut c = consulta(254.0, 150.0, None);
+        c.guias = &guias;
+        let s = snap(&c, &piezas);
+        assert_eq!(s.tipo, TipoSnap::EnGuia);
+        assert!((s.punto - DVec3::new(250.0, 150.0, 18.0)).length() < 1e-9);
+    }
+
+    #[test]
+    fn cruce_de_dos_guias() {
+        // Dos guías en el piso que se cruzan en (1000, 2000, 0).
+        let guias = [
+            (DVec3::new(0.0, 2000.0, 0.0), DVec3::X),
+            (DVec3::new(1000.0, 0.0, 0.0), DVec3::Y),
+        ];
+        let mut c = consulta(1004.0, 1997.0, None);
+        c.guias = &guias;
+        let s = snap(&c, &[]);
+        assert_eq!(s.tipo, TipoSnap::Cruce);
+        assert!((s.punto - DVec3::new(1000.0, 2000.0, 0.0)).length() < 1e-9);
+        // Dos rectas que no se tocan no se cruzan.
+        assert!(cruce(DVec3::ZERO, DVec3::X, DVec3::new(0.0, 0.0, 5.0), DVec3::Y).is_none());
     }
 }

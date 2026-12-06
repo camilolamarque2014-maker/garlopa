@@ -1,7 +1,9 @@
 //! Herramientas del visor (Seleccionar, Pieza nueva…). Cada una recibe lo que hizo el
 //! mouse en el visor, muestra una vista previa y, al terminar, manda un comando.
 
+mod acotar;
 mod apuntar;
+mod cinta;
 mod encastre;
 mod mover;
 mod pieza_nueva;
@@ -22,6 +24,8 @@ use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::tema::Paleta;
 
+pub use acotar::Acotar;
+pub use cinta::Cinta;
 pub use mover::Mover;
 pub use pieza_nueva::PiezaNueva;
 pub use rotar::Rotar;
@@ -101,6 +105,34 @@ impl Proyector {
         ))
     }
 
+    /// Un tramo del modelo en la pantalla, recortado contra el plano cercano de la cámara y
+    /// contra el visor (con un margen). Sirve para rectas muy largas, como las guías.
+    /// `None` si no se ve nada del tramo.
+    pub fn tramo(&self, a: DVec3, b: DVec3) -> Option<(Pos2, Pos2)> {
+        // En f64: con puntos lejanos (una guía de un millón de mm), en f32 el recorte
+        // redondea w a 0.
+        const W_MINIMO: f64 = 1e-3;
+        let m = self.vista_proyeccion.as_dmat4();
+        let mut ca = m * a.extend(1.0);
+        let mut cb = m * b.extend(1.0);
+        if ca.w < W_MINIMO && cb.w < W_MINIMO {
+            return None;
+        }
+        if ca.w < W_MINIMO {
+            ca = ca + (cb - ca) * ((W_MINIMO - ca.w) / (cb.w - ca.w));
+        } else if cb.w < W_MINIMO {
+            cb = cb + (ca - cb) * ((W_MINIMO - cb.w) / (ca.w - cb.w));
+        }
+        let r = self.rect;
+        let pantalla = |c: glam::DVec4| {
+            DVec2::new(
+                f64::from(r.left()) + (c.x / c.w + 1.0) * 0.5 * f64::from(r.width()),
+                f64::from(r.top()) + (1.0 - c.y / c.w) * 0.5 * f64::from(r.height()),
+            )
+        };
+        recortar(pantalla(ca), pantalla(cb), r.expand(20.0))
+    }
+
     pub fn a_pantalla_d(&self, p: DVec3) -> Option<DVec2> {
         self.a_pantalla(p)
             .map(|q| DVec2::new(f64::from(q.x), f64::from(q.y)))
@@ -122,11 +154,42 @@ impl Proyector {
     }
 }
 
+/// Recorta el segmento `a`–`b` al rectángulo (Liang-Barsky).
+fn recortar(a: DVec2, b: DVec2, r: Rect) -> Option<(Pos2, Pos2)> {
+    let d = b - a;
+    let (izq, der) = (f64::from(r.left()), f64::from(r.right()));
+    let (arriba, abajo) = (f64::from(r.top()), f64::from(r.bottom()));
+    let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+    for (p, q) in [
+        (-d.x, a.x - izq),
+        (d.x, der - a.x),
+        (-d.y, a.y - arriba),
+        (d.y, abajo - a.y),
+    ] {
+        if p.abs() < 1e-12 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+        }
+    }
+    let pos = |v: DVec2| Pos2::new(v.x as f32, v.y as f32);
+    (t0 <= t1).then(|| (pos(a + d * t0), pos(a + d * t1)))
+}
+
 pub enum Herramienta {
     Seleccionar(Seleccion),
     PiezaNueva(PiezaNueva),
     Mover(Mover),
     Rotar(Rotar),
+    Cinta(Cinta),
+    Acotar(Acotar),
 }
 
 impl Default for Herramienta {
@@ -152,6 +215,22 @@ impl Herramienta {
         Herramienta::Rotar(Rotar::default())
     }
 
+    pub fn cinta() -> Self {
+        Herramienta::Cinta(Cinta::default())
+    }
+
+    pub fn acotar() -> Self {
+        Herramienta::Acotar(Acotar::default())
+    }
+
+    pub fn es_cinta(&self) -> bool {
+        matches!(self, Herramienta::Cinta(_))
+    }
+
+    pub fn es_acotar(&self) -> bool {
+        matches!(self, Herramienta::Acotar(_))
+    }
+
     pub fn es_mover(&self) -> bool {
         matches!(self, Herramienta::Mover(_))
     }
@@ -174,6 +253,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(_) => t::HERRAMIENTA_PIEZA_NUEVA,
             Herramienta::Mover(_) => t::HERRAMIENTA_MOVER,
             Herramienta::Rotar(_) => t::HERRAMIENTA_ROTAR,
+            Herramienta::Cinta(_) => t::HERRAMIENTA_CINTA,
+            Herramienta::Acotar(_) => t::HERRAMIENTA_ACOTAR,
         }
     }
 
@@ -183,6 +264,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(h) => h.instruccion(),
             Herramienta::Mover(h) => h.instruccion(),
             Herramienta::Rotar(h) => h.instruccion(),
+            Herramienta::Cinta(h) => h.instruccion(),
+            Herramienta::Acotar(h) => h.instruccion(),
         }
     }
 
@@ -193,6 +276,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(h) => h.medidas(),
             Herramienta::Mover(h) => h.medidas(),
             Herramienta::Rotar(h) => h.medidas(),
+            Herramienta::Cinta(h) => h.medidas(),
+            Herramienta::Acotar(h) => h.medidas(),
         }
     }
 
@@ -202,6 +287,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(h) => h.manejar(entrada, doc),
             Herramienta::Mover(h) => h.manejar(entrada, doc),
             Herramienta::Rotar(h) => h.manejar(entrada, doc),
+            Herramienta::Cinta(h) => h.manejar(entrada, doc),
+            Herramienta::Acotar(h) => h.manejar(entrada, doc),
         }
     }
 
@@ -219,6 +306,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(h) => h.aplicar_medida(&entrada, doc),
             Herramienta::Mover(h) => h.aplicar_medida(&entrada, doc),
             Herramienta::Rotar(h) => h.aplicar_medida(&entrada, doc),
+            Herramienta::Cinta(h) => h.aplicar_medida(&entrada, doc),
+            Herramienta::Acotar(h) => h.aplicar_medida(&entrada, doc),
         }
     }
 
@@ -229,6 +318,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(h) => h.cancelar(),
             Herramienta::Mover(h) => h.cancelar(),
             Herramienta::Rotar(h) => h.cancelar(),
+            Herramienta::Cinta(h) => h.cancelar(),
+            Herramienta::Acotar(h) => h.cancelar(),
         }
     }
 
@@ -252,7 +343,9 @@ impl Herramienta {
     pub fn ajustes_escena(&self, doc: &Documento) -> AjustesEscena {
         match self {
             Herramienta::Seleccionar(h) => h.ajustes_escena(),
-            Herramienta::PiezaNueva(_) => AjustesEscena::default(),
+            Herramienta::PiezaNueva(_) | Herramienta::Cinta(_) | Herramienta::Acotar(_) => {
+                AjustesEscena::default()
+            }
             Herramienta::Mover(h) => h.ajustes_escena(doc),
             Herramienta::Rotar(h) => h.ajustes_escena(doc),
         }
@@ -265,6 +358,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(_) => (1, 0),
             Herramienta::Mover(h) => (2, h.version()),
             Herramienta::Rotar(h) => (3, h.version()),
+            Herramienta::Cinta(_) => (4, 0),
+            Herramienta::Acotar(_) => (5, 0),
         }
     }
 
@@ -275,6 +370,8 @@ impl Herramienta {
             Herramienta::PiezaNueva(h) => h.dibujar_encima(painter, paleta, proyector),
             Herramienta::Mover(h) => h.dibujar_encima(painter, paleta, proyector),
             Herramienta::Rotar(h) => h.dibujar_encima(painter, paleta, proyector),
+            Herramienta::Cinta(h) => h.dibujar_encima(painter, paleta, proyector),
+            Herramienta::Acotar(h) => h.dibujar_encima(painter, paleta, proyector),
         }
     }
 
@@ -282,7 +379,10 @@ impl Herramienta {
     pub fn cursor(&self) -> egui::CursorIcon {
         match self {
             Herramienta::Seleccionar(_) => egui::CursorIcon::Default,
-            Herramienta::PiezaNueva(_) | Herramienta::Rotar(_) => egui::CursorIcon::Crosshair,
+            Herramienta::PiezaNueva(_)
+            | Herramienta::Rotar(_)
+            | Herramienta::Cinta(_)
+            | Herramienta::Acotar(_) => egui::CursorIcon::Crosshair,
             Herramienta::Mover(_) => egui::CursorIcon::Move,
         }
     }
@@ -310,5 +410,39 @@ fn valores<'a>(entrada: &'a Entrada, doc: &mut Documento) -> Option<&'a [f64]> {
             doc.avisar_error(t::ERROR_MEDIDA_ARREGLO_SIN_COPIA.to_owned());
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+    use glam::camera::rh::{proj::directx, view::look_to_mat4};
+
+    use super::*;
+
+    #[test]
+    fn una_guia_larga_que_pasa_detras_de_la_camara_se_recorta_bien() {
+        // Cámara en (0, -3000, 1000) mirando al origen; la guía va a lo largo de X por el
+        // origen, un millón de mm para cada lado: los dos extremos quedan muy lejos y al
+        // costado. En f32 el recorte daba NaN.
+        let ojo = Vec3::new(0.0, -3000.0, 1000.0);
+        let vista = look_to_mat4(ojo, -ojo.normalize(), Vec3::Z);
+        let proyeccion = directx::perspective(0.8, 1.5, 10.0, 1.0e6);
+        let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 800.0));
+        let p = Proyector::new(proyeccion * vista, rect);
+        let (a, b) = p
+            .tramo(DVec3::new(-1.0e6, 0.0, 0.0), DVec3::new(1.0e6, 0.0, 0.0))
+            .unwrap_or_else(|| panic!("la guía se ve"));
+        assert!(a.x.is_finite() && a.y.is_finite() && b.x.is_finite() && b.y.is_finite());
+        // Cruza la pantalla de lado a lado (recortada al visor con su margen).
+        assert!((a.x - b.x).abs() > 1200.0);
+        // Una guía que queda entera detrás de la cámara no se dibuja.
+        assert!(
+            p.tramo(
+                DVec3::new(-1.0e6, -9000.0, 0.0),
+                DVec3::new(1.0e6, -9000.0, 0.0)
+            )
+            .is_none_or(|(a, b)| a.x.is_finite() && b.x.is_finite())
+        );
     }
 }

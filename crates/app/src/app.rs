@@ -8,7 +8,7 @@ use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
 use glam::DVec3;
 use nucleo::herrajes::{DatosHerrajes, PiezasDeLaUnion, TipoMaterial};
 use nucleo::union::TipoUnion;
-use nucleo::{Catalogo, Comando, IdMaterial, Material, Pieza, Union};
+use nucleo::{Ancla, Catalogo, Comando, IdMaterial, Material, Pieza, Union};
 use render::{Proyeccion, Vista};
 
 use crate::archivo::{Archivo, Pedido};
@@ -168,6 +168,25 @@ impl AppGarlopa {
             || std::env::var_os("GARLOPA_CAPTURA").is_some();
         if std::env::var_os("GARLOPA_DEMO").is_some() {
             cargar_demo(&mut doc);
+        }
+        // Solo para desarrollo: `GARLOPA_ANOTACIONES` suma cotas del ancho y el alto y una
+        // guía a 340 mm del piso (para ver cómo se dibujan).
+        if std::env::var_os("GARLOPA_ANOTACIONES").is_some()
+            && let Some((min, max)) = doc.proyecto.caja_envolvente()
+        {
+            let base = DVec3::new(min.x, min.y, min.z);
+            doc.crear_cota(
+                Ancla::Libre(base),
+                Ancla::Libre(DVec3::new(max.x, min.y, min.z)),
+                DVec3::new(0.0, -80.0, 0.0),
+            );
+            doc.crear_cota(
+                Ancla::Libre(base),
+                Ancla::Libre(DVec3::new(min.x, min.y, max.z)),
+                DVec3::new(-80.0, 0.0, 0.0),
+            );
+            doc.crear_guia(base + DVec3::Z * 340.0, DVec3::X);
+            doc.elegir_anotacion(None);
         }
         // Primer uso: el asistente del perfil de taller (no en las corridas de prueba).
         // `GARLOPA_BIENVENIDA` la abre siempre y `GARLOPA_TOUR=n` abre el tour en el paso n
@@ -370,6 +389,18 @@ impl AppGarlopa {
                 i.consume_key(Modifiers::NONE, Key::G),
             )
         });
+        let (cinta, acotar) = ctx.input_mut(|i| {
+            (
+                i.consume_key(Modifiers::NONE, Key::T),
+                i.consume_key(Modifiers::NONE, Key::D),
+            )
+        });
+        if cinta {
+            self.elegir_herramienta(Herramienta::cinta());
+        }
+        if acotar {
+            self.elegir_herramienta(Herramienta::acotar());
+        }
         if mover {
             self.elegir_herramienta(Herramienta::mover());
         }
@@ -395,8 +426,12 @@ impl AppGarlopa {
         if seleccionar {
             self.elegir_herramienta(Herramienta::seleccionar());
         }
-        // Supr con un elemento de unión elegido saca ese elemento, no las piezas.
-        if borrar && !self.visor.editor().sacar_elegido(&mut self.doc) {
+        // Supr con un elemento de unión elegido saca ese elemento, no las piezas; con una
+        // cota o guía elegida, la borra.
+        if borrar
+            && !self.visor.editor().sacar_elegido(&mut self.doc)
+            && !self.doc.borrar_anotacion()
+        {
             self.herramienta.cancelar();
             self.doc.borrar_seleccion();
         }
@@ -469,15 +504,25 @@ impl AppGarlopa {
             self.rehacer();
         }
         ui.separator();
-        let hay_seleccion = !self.doc.seleccion().is_empty();
+        let hay_seleccion = !self.doc.seleccion().is_empty() || self.doc.anotacion().is_some();
         if ui
             .add_enabled(
                 hay_seleccion,
                 Button::new(t::EDITAR_BORRAR).shortcut_text(t::ATAJO_BORRAR),
             )
             .clicked()
+            && !self.doc.borrar_anotacion()
         {
             self.doc.borrar_seleccion();
+        }
+        if ui
+            .add_enabled(
+                !self.doc.proyecto.guias.is_empty(),
+                Button::new(t::EDITAR_BORRAR_GUIAS),
+            )
+            .clicked()
+        {
+            self.doc.borrar_guias();
         }
         if ui
             .add(Button::new(t::EDITAR_SELECCIONAR_TODO).shortcut_text(t::ATAJO_SELECCIONAR_TODO))
@@ -613,6 +658,25 @@ impl AppGarlopa {
             self.elegir_herramienta(Herramienta::rotar());
         }
         ui.separator();
+        if ui
+            .add(
+                Button::selectable(self.herramienta.es_cinta(), t::HERRAMIENTA_CINTA)
+                    .shortcut_text(t::ATAJO_CINTA),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::cinta());
+        }
+        if ui
+            .add(
+                Button::selectable(self.herramienta.es_acotar(), t::HERRAMIENTA_ACOTAR)
+                    .shortcut_text(t::ATAJO_ACOTAR),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::acotar());
+        }
+        ui.separator();
         if ui.button(t::HERRAMIENTA_PIEZA_CON_MEDIDAS).clicked() {
             self.abrir_dialogo_pieza();
         }
@@ -722,6 +786,27 @@ impl AppGarlopa {
             {
                 self.elegir_herramienta(Herramienta::rotar());
             }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_cinta(),
+                    t::HERRAMIENTA_CINTA,
+                ))
+                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_CINTA, t::ATAJO_CINTA))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::cinta());
+            }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_acotar(),
+                    t::HERRAMIENTA_ACOTAR,
+                ))
+                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_ACOTAR, t::ATAJO_ACOTAR))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::acotar());
+            }
+            ui.separator();
             ui.label(RichText::new(t::HERRAMIENTAS_MATERIAL).color(self.paleta.texto_tenue));
             self.selector_material(ui);
             ui.separator();

@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
 use crate::grupo::{Grupo, IdGrupo};
 use crate::material::{IdMaterial, Material};
@@ -41,6 +42,14 @@ pub enum Comando {
     ReemplazarUniones(Vec<Union>),
     /// Cambia las opciones del despiece (sobremedidas, hoja de sierra).
     CambiarOpcionesDespiece(OpcionesDespiece),
+    /// Agrega cotas (con ids reservados con [`Proyecto::reservar_id_cota`]).
+    CrearCotas(Vec<Cota>),
+    /// Saca cotas.
+    BorrarCotas(Vec<IdCota>),
+    /// Agrega guías (con ids reservados con [`Proyecto::reservar_id_guia`]).
+    CrearGuias(Vec<Guia>),
+    /// Saca guías.
+    BorrarGuias(Vec<IdGuia>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -80,6 +89,18 @@ pub enum ErrorModelo {
     PiezaConUniones(IdPieza),
     #[error("las opciones del despiece tienen un valor negativo o inválido")]
     OpcionesInvalidas,
+    #[error("la cota {0:?} no existe")]
+    CotaInexistente(IdCota),
+    #[error("ya hay una cota o una guía con el id {0}")]
+    AnotacionRepetida(u64),
+    #[error("la cota {0:?} tiene puntos inválidos o mide 0")]
+    CotaInvalida(IdCota),
+    #[error("la guía {0:?} no existe")]
+    GuiaInexistente(IdGuia),
+    #[error("la guía {0:?} tiene un punto o una dirección inválidos")]
+    GuiaInvalida(IdGuia),
+    #[error("la pieza {0:?} tiene cotas: primero hay que borrarlas")]
+    PiezaConCotas(IdPieza),
 }
 
 impl Comando {
@@ -117,12 +138,18 @@ impl Comando {
                 if let Some(id) = ids.iter().find(|id| proyecto.grupo_de(**id).is_some()) {
                     return Err(ErrorModelo::PiezaEnGrupo(*id));
                 }
-                // Tampoco una unión.
+                // Tampoco una unión ni una cota.
                 if let Some(id) = ids
                     .iter()
                     .find(|id| proyecto.uniones_de(**id).next().is_some())
                 {
                     return Err(ErrorModelo::PiezaConUniones(*id));
+                }
+                if let Some(id) = ids
+                    .iter()
+                    .find(|id| proyecto.cotas_de(**id).next().is_some())
+                {
+                    return Err(ErrorModelo::PiezaConCotas(*id));
                 }
             }
             Comando::ReemplazarPiezas(piezas) => {
@@ -229,6 +256,60 @@ impl Comando {
                     return Err(ErrorModelo::Vacio);
                 }
             }
+            Comando::CrearCotas(cotas) => {
+                if cotas.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for c in cotas {
+                    if proyecto.cotas.contains_key(&c.id)
+                        || proyecto.guias.contains_key(&IdGuia(c.id.0))
+                        || !vistos.insert(c.id)
+                    {
+                        return Err(ErrorModelo::AnotacionRepetida(c.id.0));
+                    }
+                    if let Some(id) = c.piezas().find(|id| !proyecto.piezas.contains_key(id)) {
+                        return Err(ErrorModelo::PiezaInexistente(id));
+                    }
+                    let mide = c.geometria(proyecto).is_some_and(|g| g.medida > 1e-9);
+                    if !c.es_valida() || !mide {
+                        return Err(ErrorModelo::CotaInvalida(c.id));
+                    }
+                }
+            }
+            Comando::BorrarCotas(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.cotas.contains_key(id)) {
+                    return Err(ErrorModelo::CotaInexistente(*id));
+                }
+            }
+            Comando::CrearGuias(guias) => {
+                if guias.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for g in guias {
+                    if proyecto.guias.contains_key(&g.id)
+                        || proyecto.cotas.contains_key(&IdCota(g.id.0))
+                        || !vistos.insert(g.id)
+                    {
+                        return Err(ErrorModelo::AnotacionRepetida(g.id.0));
+                    }
+                    if !g.es_valida() {
+                        return Err(ErrorModelo::GuiaInvalida(g.id));
+                    }
+                }
+            }
+            Comando::BorrarGuias(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.guias.contains_key(id)) {
+                    return Err(ErrorModelo::GuiaInexistente(*id));
+                }
+            }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -321,6 +402,34 @@ impl Comando {
             Comando::CambiarOpcionesDespiece(o) => Comando::CambiarOpcionesDespiece(
                 std::mem::replace(&mut proyecto.opciones_despiece, o),
             ),
+            Comando::CrearCotas(cotas) => {
+                let ids = cotas.iter().map(|c| c.id).collect();
+                for c in cotas {
+                    proyecto.cotas.insert(c.id, c);
+                }
+                Comando::BorrarCotas(ids)
+            }
+            Comando::BorrarCotas(ids) => {
+                let borradas = ids
+                    .iter()
+                    .filter_map(|id| proyecto.cotas.remove(id))
+                    .collect();
+                Comando::CrearCotas(borradas)
+            }
+            Comando::CrearGuias(guias) => {
+                let ids = guias.iter().map(|g| g.id).collect();
+                for g in guias {
+                    proyecto.guias.insert(g.id, g);
+                }
+                Comando::BorrarGuias(ids)
+            }
+            Comando::BorrarGuias(ids) => {
+                let borradas = ids
+                    .iter()
+                    .filter_map(|id| proyecto.guias.remove(id))
+                    .collect();
+                Comando::CrearGuias(borradas)
+            }
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
                     .into_iter()
@@ -376,6 +485,7 @@ mod tests {
     use glam::DVec3;
 
     use super::*;
+    use crate::cota::Ancla;
     use crate::material::IdMaterial;
 
     fn tabla(p: &mut Proyecto, x: f64) -> Pieza {
@@ -728,5 +838,74 @@ mod tests {
             Comando::CambiarOpcionesDespiece(negativa).aplicar(&mut p),
             Err(ErrorModelo::OpcionesInvalidas)
         );
+    }
+
+    #[test]
+    fn cotas_y_guias_ida_y_vuelta() {
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let ia = a.id;
+        Comando::CrearPiezas(vec![a])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let cota = Cota {
+            id: p.reservar_id_cota(),
+            a: Ancla::EnPieza {
+                pieza: ia,
+                local: DVec3::ZERO,
+            },
+            b: Ancla::Libre(DVec3::new(600.0, 0.0, 0.0)),
+            desplazamiento: DVec3::new(0.0, -50.0, 0.0),
+        };
+        let guia = Guia::nueva(p.reservar_id_guia(), DVec3::new(0.0, 0.0, 340.0), DVec3::X)
+            .unwrap_or_else(|| panic!("guía válida"));
+        // Cotas y guías comparten el contador: los ids no se pisan.
+        assert_ne!(cota.id.0, guia.id.0);
+        let antes = p.clone();
+        let inverso = Comando::Lote(vec![
+            Comando::CrearCotas(vec![cota]),
+            Comando::CrearGuias(vec![guia]),
+        ])
+        .aplicar(&mut p)
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((p.cotas.len(), p.guias.len()), (1, 1));
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p, antes);
+
+        // Una cota que mide 0 o que apunta a una pieza que no existe no se crea.
+        let mut cero = cota;
+        cero.b = Ancla::Libre(DVec3::ZERO);
+        assert_eq!(
+            Comando::CrearCotas(vec![cero]).aplicar(&mut p),
+            Err(ErrorModelo::CotaInvalida(cota.id))
+        );
+        let mut huerfana = cota;
+        huerfana.a = Ancla::EnPieza {
+            pieza: IdPieza(99),
+            local: DVec3::ZERO,
+        };
+        assert_eq!(
+            Comando::CrearCotas(vec![huerfana]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaInexistente(IdPieza(99)))
+        );
+
+        // Una pieza con cotas no se borra sola; con un lote que borra antes la cota, sí.
+        Comando::CrearCotas(vec![cota])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            Comando::BorrarPiezas(vec![ia]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaConCotas(ia))
+        );
+        let deshacer = Comando::Lote(vec![
+            Comando::BorrarCotas(vec![cota.id]),
+            Comando::BorrarPiezas(vec![ia]),
+        ])
+        .aplicar(&mut p)
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert!(p.piezas.is_empty() && p.cotas.is_empty());
+        deshacer.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.cotas.len(), 1);
+        assert_eq!(p.piezas.len(), 1);
     }
 }

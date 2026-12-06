@@ -70,6 +70,9 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Tornillos de fijación de bisagras, correderas y placas** (Fase 3 → Fase 6). La lista de compras no los cuenta (las uniones no los modelan); la nota lo dice.
 - **Aprovechar el ancho sobrante del macizo** (Fase 3 → Fase 8, optimizador). Hoy cada pieza va en la tabla más angosta que la contiene; dos listones angostos podrían salir de una tabla ancha.
 - **Ranura ciega con nombre propio** (Fase 3 → Fase 6). Una ranura que no llega de punta a punta (el fondo en el techo, por ejemplo) sale en el despiece como «caja».
+- **Cotas al copiar piezas** (Fase 3 → más adelante). Copiar piezas no copia sus cotas, y el desplazamiento de una cota no gira con la pieza.
+- **Puntos guía de la Cinta** (Fase 3 → más adelante). En SketchUp, la Cinta desde un punto deja un punto guía; acá desde un punto solo mide.
+- **Cotas angulares, radiales y de texto libre** (Fase 3 → más adelante). Por ahora solo hay cotas lineales alineadas.
 
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

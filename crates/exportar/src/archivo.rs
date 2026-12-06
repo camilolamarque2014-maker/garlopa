@@ -20,7 +20,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Versión del esquema que escribe esta app.
-pub const VERSION_FORMATO: u32 = 3;
+pub const VERSION_FORMATO: u32 = 4;
 /// Extensión de los archivos de proyecto, sin el punto.
 pub const EXTENSION: &str = "garlopa";
 
@@ -312,7 +312,7 @@ fn leer_parte(
 type Migracion = fn(&mut Value) -> Result<(), String>;
 
 /// `MIGRACIONES[n]` lleva `proyecto.json` del formato `n` al `n + 1`.
-const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [de_0_a_1, de_1_a_2, de_2_a_3];
+const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [de_0_a_1, de_1_a_2, de_2_a_3, de_3_a_4];
 
 fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
     for paso in MIGRACIONES.iter().skip(desde as usize) {
@@ -356,6 +356,13 @@ fn de_1_a_2(_proyecto: &mut Value) -> Result<(), String> {
 /// archivo del formato 2 no las tiene y quedan las de los datos. Sube por lo mismo que
 /// el 2: que una app vieja avise en vez de perderlas.
 fn de_2_a_3(_proyecto: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+/// Formato 4: el proyecto suma `cotas` y `guias` (Acotar y Cinta métrica). Un archivo del
+/// formato 3 no las tiene y quedan vacías. Sube para que una app vieja avise en vez de
+/// abrirlo y perderlas.
+fn de_3_a_4(_proyecto: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
@@ -496,6 +503,24 @@ mod tests {
         }
         .aplicar(&mut p)
         .unwrap_or_else(|e| panic!("{e}"));
+        // Una cota anclada a una pata y una guía.
+        let cota = nucleo::Cota {
+            id: p.reservar_id_cota(),
+            a: nucleo::Ancla::EnPieza {
+                pieza: patas[0],
+                local: DVec3::ZERO,
+            },
+            b: nucleo::Ancla::Libre(DVec3::new(545.0, 0.0, 0.0)),
+            desplazamiento: DVec3::new(0.0, -60.0, 0.0),
+        };
+        let guia = nucleo::Guia::nueva(p.reservar_id_guia(), DVec3::new(0.0, 0.0, 340.0), DVec3::X)
+            .unwrap_or_else(|| panic!("guía válida"));
+        Comando::Lote(vec![
+            Comando::CrearCotas(vec![cota]),
+            Comando::CrearGuias(vec![guia]),
+        ])
+        .aplicar(&mut p)
+        .unwrap_or_else(|e| panic!("{e}"));
         p
     }
 
@@ -571,6 +596,8 @@ mod tests {
             p.opciones_despiece,
             nucleo::despiece::OpcionesDespiece::default()
         );
+        // Ni cotas ni guías (formato 4).
+        assert!(p.cotas.is_empty() && p.guias.is_empty());
         // El contador de ids sigue después de la pieza 7.
         let mut p = abierto.proyecto;
         assert_eq!(p.reservar_id(), nucleo::IdPieza(8));

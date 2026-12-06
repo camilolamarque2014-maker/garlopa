@@ -71,6 +71,14 @@ impl Seleccion {
             }
         }
         if e.clic {
+            // Una cota o una guía bajo el mouse gana sobre las piezas.
+            if !agregar
+                && let Some(p) = e.puntero
+                && let Some(a) = crate::anotaciones::bajo_puntero(&e.proyector, p, doc)
+            {
+                doc.elegir_anotacion(Some(a));
+                return;
+            }
             let tocada = e
                 .rayo
                 .and_then(|r| picking::pieza_bajo_rayo(&r, doc.piezas_elegibles(), &e.mallas));

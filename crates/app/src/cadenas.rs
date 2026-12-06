@@ -53,6 +53,7 @@ pub const EDITAR_CREAR_COMPONENTE: &str = "Crear componente";
 pub const EDITAR_DESAGRUPAR: &str = "Desagrupar";
 pub const EDITAR_ENTRAR_GRUPO: &str = "Editar grupo";
 pub const EDITAR_SALIR_GRUPO: &str = "Salir del grupo";
+pub const EDITAR_BORRAR_GUIAS: &str = "Borrar guías";
 
 pub const VER_TEMA: &str = "Tema";
 pub const VER_VISTAS: &str = "Vistas";
@@ -119,6 +120,8 @@ pub const ATAJO_SELECCIONAR: &str = "Espacio";
 pub const ATAJO_PIEZA_NUEVA: &str = "P";
 pub const ATAJO_MOVER: &str = "M";
 pub const ATAJO_ROTAR: &str = "Q";
+pub const ATAJO_CINTA: &str = "T";
+pub const ATAJO_ACOTAR: &str = "D";
 pub const ATAJO_OCULTAR: &str = "Ctrl+H";
 pub const ATAJO_AISLAR: &str = "Alt+H";
 pub const ATAJO_MOSTRAR_TODO: &str = "Ctrl+Shift+H";
@@ -661,12 +664,46 @@ en grados y Enter. Ctrl: copiar.";
 pub const MEDIDAS_DISTANCIA: &str = "Distancia:";
 pub const MEDIDAS_ANGULO: &str = "Ángulo:";
 pub const MEDIDAS_COPIAS: &str = "Copias (x4, /4):";
+pub const MEDIDAS_DESPLAZAMIENTO: &str = "Desplazamiento:";
+
+// --- Cinta métrica y Acotar ---
+pub const HERRAMIENTA_CINTA: &str = "Cinta métrica";
+pub const HERRAMIENTA_ACOTAR: &str = "Acotar";
+pub const INSTRUCCION_CINTA_INICIO: &str = "Clic en una arista para dejar una guía paralela, o en \
+un punto para medir. Ctrl: solo medir.";
+pub const INSTRUCCION_CINTA_INICIO_MEDIR: &str =
+    "Midiendo (sin guías): clic en el primer punto. Ctrl vuelve a dejar guías.";
+pub const INSTRUCCION_CINTA_GUIA: &str = "Clic donde va la guía, o escribí la distancia y Enter. \
+Ctrl: solo medir.";
+pub const INSTRUCCION_CINTA_MEDIR: &str =
+    "Clic en el segundo punto. Flechas: bloquear a un eje (→ rojo, ← verde, ↑ azul).";
+pub const INSTRUCCION_ACOTAR_PRIMERO: &str = "Clic en el primer punto de la cota.";
+pub const INSTRUCCION_ACOTAR_SEGUNDO: &str =
+    "Clic en el segundo punto. Flechas: bloquear a un eje (→ rojo, ← verde, ↑ azul).";
+pub const INSTRUCCION_ACOTAR_DESPLAZAR: &str =
+    "Mové el mouse para correr la cota y hacé clic, o escribí cuánto se corre y Enter.";
+pub const MENSAJE_CINTA_GUIA: &str = "Cinta métrica: deja guías.";
+pub const MENSAJE_CINTA_MEDIR: &str = "Cinta métrica: solo mide.";
+pub const MENSAJE_DISTANCIA: &str = "Distancia:";
+pub const MENSAJE_GUIA_A: &str = "Guía a";
+pub const MENSAJE_GUIA_SOBRE_ARISTA: &str =
+    "La guía quedaría sobre la arista: alejá el mouse o escribí la distancia.";
+pub const MENSAJE_COTA_CREADA: &str =
+    "Cota agregada. Se elige con Seleccionar y se borra con Supr.";
+pub const MENSAJE_SIN_GUIAS: &str = "No hay guías para borrar.";
+pub const ERROR_UNA_DISTANCIA: &str = "Escribí un solo valor: la distancia, por ejemplo 340.";
+pub const ERROR_DISTANCIA_POSITIVA: &str = "La distancia tiene que ser mayor que 0.";
+pub const ERROR_CINTA_SOLO_MIDE: &str = "Así la Cinta solo mide. Para dejar una guía a una \
+distancia, empezá con un clic en una arista (sin Ctrl).";
+pub const ERROR_GUIA: &str = "No se pudo dejar la guía: falta su dirección.";
 
 // --- Snaps (rótulo junto al mouse) ---
 pub const SNAP_PUNTO_FINAL: &str = "Punto final";
 pub const SNAP_PUNTO_MEDIO: &str = "Punto medio";
 pub const SNAP_CENTRO_CARA: &str = "Centro de cara";
 pub const SNAP_EN_ARISTA: &str = "En arista";
+pub const SNAP_EN_GUIA: &str = "En guía";
+pub const SNAP_CRUCE: &str = "Cruce";
 pub const SNAP_EN_CARA: &str = "En cara";
 pub const SNAP_EN_PISO: &str = "En el piso";
 pub const SNAP_EJE_ROJO: &str = "Sobre eje rojo";
@@ -680,6 +717,10 @@ pub const SNAP_ENCASTRE: &str = "Encastre: cara contra cara";
 pub const ACCION_PIEZA_NUEVA: &str = "Pieza nueva";
 pub const ACCION_BORRAR: &str = "Borrar";
 pub const ACCION_MOVER: &str = "Mover";
+pub const ACCION_ACOTAR: &str = "Acotar";
+pub const ACCION_GUIA: &str = "Guía";
+pub const ACCION_BORRAR_ANOTACION: &str = "Borrar cota o guía";
+pub const ACCION_BORRAR_GUIAS: &str = "Borrar guías";
 pub const ACCION_COPIAR: &str = "Copiar";
 pub const ACCION_ARREGLO: &str = "Arreglo de copias";
 pub const ACCION_ROTAR: &str = "Rotar";

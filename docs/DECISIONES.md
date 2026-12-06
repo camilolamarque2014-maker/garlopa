@@ -422,3 +422,15 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Fuente del informe:** DejaVu Sans Condensed (licencia Bitstream Vera, permisiva, en `data/fuentes/`): angosta para que entren las tablas, y con negrita. Para los planos, la sesión de datos eligió OpenGost Type A (OFL 1.1), parecida a la letra normalizada IRAM 4503 (`docs/FUENTES_DIBUJO.md`); solo tiene regular, por eso no reemplaza a DejaVu en el informe.
 - **CSV:** separador `;`, coma decimal, UTF-8 con BOM y CRLF, para que Excel y LibreOffice lo abran bien en una PC en castellano.
 - **Fecha local:** con `jiff` 1.1.0 (ya venía con `env_logger`), con la zona horaria de la PC.
+
+## 2026-12-06 · Cinta métrica, guías y cotas (entrega 2 de la Fase 3)
+**Qué:** `nucleo::cota` con `Cota` (dos `Ancla` y un desplazamiento) y `Guia` (punto y dirección), guardadas en el proyecto y cambiadas solo con `CrearCotas`, `BorrarCotas`, `CrearGuias` y `BorrarGuias`. Herramientas Cinta métrica (T) y Acotar (D).
+- **Anclas:** cada punta de una cota es un punto libre o un punto de una pieza en los ejes de la pieza; así la cota sigue a la pieza cuando se mueve o se rota. El desplazamiento queda en coordenadas del modelo (no gira con la pieza): alcanza para las cotas generales de un mueble.
+- **Borrar una pieza con cotas:** el comando `BorrarPiezas` lo rechaza, como con las uniones; la app arma un lote que borra antes las cotas ancladas, y deshacer devuelve todo junto.
+- **Cotas y guías comparten el contador de ids** (`siguiente_id_anotacion`): un solo número identifica a cualquiera de las dos.
+- **Formato 4** con migración vacía: el formato 3 ya se publicó con la entrega 1, y una app vieja tiene que avisar en vez de abrir el archivo y perder las cotas.
+- **Cinta:** si el primer clic cae en una arista (o en su punto medio, o en una guía) deja una guía paralela por el segundo clic o a la distancia escrita, del lado del mouse; desde un punto, solo mide. Ctrl alterna dejar guía o solo medir. Escribir otra distancia después corrige la última guía (deshace y la vuelve a dejar), como en Mover.
+- **Acotar:** la línea de cota se corre en el plano que contiene el segmento y un eje del modelo y más mira a la cámara; un snap de punto (una esquina) la alinea con él.
+- **Snaps nuevos:** «En guía» (con el rango de «En arista») y «Cruce» de una guía con una arista o con otra guía (con el rango del punto medio).
+- **Dibujo:** cotas y guías se dibujan con el pintor de egui encima del visor (el texto siempre mira a la pantalla y no cuesta nada en la GPU). Las guías se recortan contra el plano cercano y el visor en f64: en f32, con puntos a un millón de mm, el recorte daba NaN.
+- **Elegir y borrar:** Seleccionar elige una cota o una guía (ganan sobre las piezas a menos de 6 puntos); Supr la borra; Editar → Borrar guías las saca todas. La anotación elegida no entra al historial, como la selección.

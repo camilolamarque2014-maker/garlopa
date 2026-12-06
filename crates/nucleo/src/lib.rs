@@ -7,6 +7,7 @@
 pub mod comando;
 pub mod comercial;
 pub mod compras;
+pub mod cota;
 pub mod despiece;
 pub mod grupo;
 pub mod herrajes;
@@ -20,6 +21,7 @@ pub mod taller;
 pub mod union;
 
 pub use comando::{Comando, ErrorModelo};
+pub use cota::{Ancla, Cota, Guia, IdCota, IdGuia};
 pub use grupo::{Grupo, IdComponente, IdGrupo};
 pub use historial::Historial;
 pub use material::{Catalogo, IdMaterial, Material};

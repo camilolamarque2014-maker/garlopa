@@ -1485,6 +1485,10 @@ pub const VUELCO_ANGULO: &str = "Ángulo crítico";
 pub const VUELCO_AGREGAR_ANCLAJE: &str = "Agregar anclaje a la pared";
 pub const VUELCO_AGREGAR_ANCLAJE_AYUDA: &str = "Pone un anclaje atrás y arriba del mueble: \
      un fleje o escuadra antivuelco, con tarugo y tornillo a la pared.";
+pub const VUELCO_VER_COMO: &str = "Ver cómo vuelca";
+pub const VUELCO_VER_COMO_AYUDA: &str = "Una animación del mueble cayendo (con rapier, como un \
+     solo cuerpo rígido). Es solo para mirar: el resultado es el de arriba.";
+pub const VUELCO_DETENER: &str = "Detener";
 pub const VUELCO_SACAR_ANCLAJE: &str = "Sacar el anclaje";
 pub const ACCION_ANCLAR: &str = "Anclar a la pared";
 pub const ACCION_SACAR_ANCLAJE: &str = "Sacar anclaje";
@@ -1495,6 +1499,62 @@ pub const CARGA_SOSTENIDA: &str = "Sostenida";
 pub const CARGA_SOSTENIDA_AYUDA: &str = "Queda puesta mucho tiempo (libros en un estante): \
      con los meses, la madera se sigue curvando (fluencia).";
 pub const CARGA_BORRAR: &str = "Borrar la carga";
+
+// --- Resistencia de uniones (Fase 5) ---
+pub const RESISTENCIA_TITULO: &str = "Uniones";
+pub const RESISTENCIA_AYUDA: &str = "Cuánto peso le llega a cada unión (de las cargas, de los \
+     cajones y de las puertas) y cuánto aguanta según el fabricante. Verde: no pasa de lo \
+     que declara el fabricante; rojo: lo pasa.";
+pub const RESISTENCIA_NINGUNA: &str = "Ninguna unión sostiene peso. Poné cargas con la \
+     herramienta Cargas (K), o agregá cajones con correderas y puertas con bisagras.";
+pub const RESISTENCIA_SIN_UNIONES: &str = "El proyecto no tiene uniones.";
+pub const RESISTENCIA_POR_CONTACTO: &str =
+    "La pieza se apoya en la otra: el peso pasa por contacto y la unión casi no trabaja.";
+pub const RESISTENCIA_VER: &str = "Ver";
+pub const RESISTENCIA_VER_AYUDA: &str = "Selecciona las dos piezas de la unión.";
+pub const RESISTENCIA_DECLARADA_AYUDA: &str = "Lo que declara el fabricante ya trae su margen: \
+     por eso no hay amarillo. Soportes: Häfele; correderas: Accuride; bisagras: Blum (ver \
+     docs/FUENTES_HERRAJES.md y FUENTES_SIMULACION.md).";
+
+/// «3 uniones no sostienen peso.»
+pub fn resistencia_sin_carga(n: usize) -> String {
+    if n == 1 {
+        "1 unión no sostiene peso.".to_owned()
+    } else {
+        format!("{n} uniones no sostienen peso.")
+    }
+}
+
+/// El renglón de una unión: «Sistema 32: Lateral – Estante».
+pub fn resistencia_titulo(union: &str, a: &str, b: &str) -> String {
+    format!("{union}: {a} – {b}")
+}
+
+/// Lo que sostiene una unión (`n` en N) y de qué.
+pub fn resistencia_sostiene(n: f64, de: &str) -> String {
+    format!(
+        "Sostiene {} ({} N) de {de}.",
+        kg(n / simulacion::flexion::GRAVEDAD),
+        decimal(n, 0)
+    )
+}
+
+/// Lo que aguanta y cuánto usa.
+pub fn resistencia_aguanta(capacidad_n: f64, uso: f64) -> String {
+    format!(
+        "Aguanta {} según el fabricante: usa el {} %.",
+        kg(capacidad_n / simulacion::flexion::GRAVEDAD),
+        decimal(uso * 100.0, 0)
+    )
+}
+
+pub const RESISTENCIA_SIN_DATO: &str =
+    "No hay un dato con fuente de cuánto aguanta esta unión de costado (al corte).";
+
+/// No se pudo pesar la puerta o el cajón.
+pub fn resistencia_sin_peso(de: &str) -> String {
+    format!("No se pudo pesar {de}: a una pieza le falta la densidad del material.")
+}
 
 pub fn decimal(valor: f64, decimales: usize) -> String {
     nucleo::medida::formatear(valor, decimales)

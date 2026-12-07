@@ -236,16 +236,29 @@ Todo se calcula en un hilo aparte: la app no se traba mientras calcula. El panel
 
 Si a un material le falta un dato (por ejemplo el MOR), la app avisa qué no pudo calcular.
 
+### Uniones
+
+La sección **Uniones** dice cuánto peso le llega a cada unión y cuánto aguanta. El peso sale de las cargas de los estantes (repartido entre las uniones donde se apoyan), del peso de cada cajón en sus correderas y del peso de cada puerta en sus bisagras.
+
+- **Verde:** no pasa de lo que declara el fabricante. **Rojo:** lo pasa. No hay amarillo porque lo declarado ya trae su margen.
+- Hoy hay datos para los **soportes de estante** (Häfele), las **correderas** (Accuride) y las **bisagras** (Blum).
+- Para las demás uniones (tarugos, tornillos, minifix, ensambles) la app calcula el peso que sostienen, pero dice **sin dato**: todavía no hay un dato con fuente de cuánto aguantan de costado.
+- Si un estante se apoya *encima* de otra pieza, o en una ranura, el peso pasa por contacto y la unión casi no trabaja.
+
+Las uniones también muestran su semáforo en **Herrajes y ensambles**, debajo de cada una, y con **Ver simulación** (y Rayos X) los herrajes se pintan de su color. El botón **Ver** selecciona las dos piezas de la unión.
+
 ### Vuelco
 
 El panel calcula si el mueble se cae hacia adelante en distintos escenarios, que podés marcar:
 
-- **Cajones y puertas abiertos:** todo lo que da cada corredera y cada bisagra.
+- **Cajones y puertas abiertos:** los cajones, todo lo que da su corredera; las puertas, a 90°.
 - **Carga en el cajón abierto:** el peso del ensayo ASTM F2057-23 (27,2 kg).
 - **Fuerza horizontal arriba:** alguien que se apoya o tira (44,5 N, del mismo ensayo).
 - **Con las cargas de uso:** las que pusiste con Cargas.
 
 Muestra si vuelca o no, el peso, el margen hasta el borde, la fuerza que lo vuelca y el ángulo crítico. Con **Agregar anclaje a la pared** se pone un anclaje atrás y arriba, y el mueble deja de volcar. En el visor, con Ver simulación, se ven el centro de masa, la base de apoyo y el borde por donde volcaría.
+
+Si vuelca, **Ver cómo vuelca** muestra una animación del mueble cayendo (hecha con rapier, como un solo cuerpo rígido). Es solo para mirar: el resultado es el del cálculo. Mientras cae no se ven los herrajes, y un cajón abierto puede atravesar el piso.
 
 ### Choques al abrir
 

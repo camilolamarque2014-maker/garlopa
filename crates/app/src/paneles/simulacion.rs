@@ -10,6 +10,7 @@ use glam::DVec3;
 use nucleo::carga::{Anclaje, Carga, IdCarga, TipoCarga};
 use nucleo::{Comando, IdPieza};
 use simulacion::flexion::{Calculo, ResultadoPieza, Semaforo};
+use simulacion::uniones::{Estado as EstadoUnion, Origen, ResultadoUnion};
 use simulacion::vuelco::{self, Escenarios};
 
 use crate::cadenas as t;
@@ -44,6 +45,10 @@ pub fn ui(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado
         ui.separator();
         flexion(ui, doc, paleta, estado, sim);
         ui.add_space(8.0);
+        ui.label(RichText::new(t::RESISTENCIA_TITULO).heading())
+            .on_hover_text(t::RESISTENCIA_AYUDA);
+        seccion_uniones(ui, doc, paleta, sim);
+        ui.add_space(8.0);
         ui.label(RichText::new(t::VUELCO_TITULO).heading());
         seccion_vuelco(ui, doc, paleta, sim);
         ui.add_space(8.0);
@@ -51,6 +56,156 @@ pub fn ui(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado
             .on_hover_text(t::CHOQUES_AYUDA);
         seccion_choques(ui, doc, paleta, sim);
     });
+}
+
+/// La resistencia de las uniones que sostienen algo: primero las que no aguantan.
+fn seccion_uniones(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, sim: &Simulador) {
+    if doc.proyecto.uniones.is_empty() {
+        ui.label(RichText::new(t::RESISTENCIA_SIN_UNIONES).color(paleta.texto_tenue));
+        return;
+    }
+    if sim.calculando(doc) {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label(RichText::new(t::SIMULACION_CALCULANDO).color(paleta.texto_tenue));
+        });
+    }
+    let mut lista: Vec<ResultadoUnion> = sim
+        .uniones()
+        .iter()
+        .filter(|r| r.estado != EstadoUnion::SinCarga)
+        .cloned()
+        .collect();
+    let sin_carga = sim.uniones().len() - lista.len();
+    if lista.is_empty() {
+        ui.label(RichText::new(t::RESISTENCIA_NINGUNA).color(paleta.texto_tenue));
+        return;
+    }
+    lista.sort_by_key(|r| (orden(r), r.union));
+    for r in &lista {
+        fila_union(ui, doc, paleta, r, true);
+    }
+    if sin_carga > 0 {
+        ui.label(RichText::new(t::resistencia_sin_carga(sin_carga)).color(paleta.texto_tenue));
+    }
+}
+
+/// Primero lo que no aguanta, después lo que no se pudo calcular y al final lo que anda.
+fn orden(r: &ResultadoUnion) -> u8 {
+    match r.estado {
+        EstadoUnion::Calculada {
+            semaforo: Semaforo::Rojo,
+            ..
+        } => 0,
+        EstadoUnion::Calculada {
+            semaforo: Semaforo::Amarillo,
+            ..
+        } => 1,
+        EstadoUnion::SinPeso => 2,
+        EstadoUnion::SinDato => 3,
+        EstadoUnion::Calculada { .. } => 4,
+        EstadoUnion::PorContacto => 5,
+        EstadoUnion::SinCarga => 6,
+    }
+}
+
+/// Una unión con su semáforo y lo que sostiene. `con_titulo` agrega el nombre de la unión
+/// y de sus piezas, con el botón para seleccionarlas (en el panel de la unión ya se ven).
+pub fn fila_union(
+    ui: &mut Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    r: &ResultadoUnion,
+    con_titulo: bool,
+) {
+    let Some(texto) = texto_resistencia(doc, r) else {
+        return;
+    };
+    let Some(piezas) = doc.proyecto.uniones.get(&r.union).map(|u| u.piezas) else {
+        return;
+    };
+    let color = r
+        .semaforo()
+        .map_or(paleta.texto_tenue, |s| color_semaforo(s, paleta));
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new("●").color(color));
+        if con_titulo {
+            let nombre = |id: IdPieza| {
+                doc.proyecto
+                    .pieza(id)
+                    .map(|p| p.nombre.clone())
+                    .unwrap_or_default()
+            };
+            ui.label(t::resistencia_titulo(
+                crate::paneles::uniones::nombre_union(r.tipo),
+                &nombre(piezas[0]),
+                &nombre(piezas[1]),
+            ));
+            if ui
+                .small_button(t::RESISTENCIA_VER)
+                .on_hover_text(t::RESISTENCIA_VER_AYUDA)
+                .clicked()
+            {
+                doc.seleccionar(piezas, false);
+            }
+        } else {
+            let l = ui.label(RichText::new(&texto).color(paleta.texto_tenue));
+            if matches!(r.estado, EstadoUnion::Calculada { .. }) {
+                l.on_hover_text(t::RESISTENCIA_DECLARADA_AYUDA);
+            }
+        }
+    });
+    if con_titulo {
+        let l = ui.label(RichText::new(texto).color(paleta.texto_tenue));
+        if matches!(r.estado, EstadoUnion::Calculada { .. }) {
+            l.on_hover_text(t::RESISTENCIA_DECLARADA_AYUDA);
+        }
+    }
+}
+
+/// Lo que se dice de una unión (`None` si no sostiene nada).
+pub fn texto_resistencia(doc: &Documento, r: &ResultadoUnion) -> Option<String> {
+    let de = || {
+        r.origenes
+            .iter()
+            .map(|o| nombre_origen(doc, *o))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    Some(match r.estado {
+        EstadoUnion::SinCarga => return None,
+        EstadoUnion::PorContacto => t::RESISTENCIA_POR_CONTACTO.to_owned(),
+        EstadoUnion::SinDato => format!(
+            "{} {}",
+            t::resistencia_sostiene(r.fuerza_n, &de()),
+            t::RESISTENCIA_SIN_DATO
+        ),
+        EstadoUnion::SinPeso => t::resistencia_sin_peso(&de()),
+        EstadoUnion::Calculada {
+            capacidad_n, uso, ..
+        } => format!(
+            "{} {}",
+            t::resistencia_sostiene(r.fuerza_n, &de()),
+            t::resistencia_aguanta(capacidad_n, uso)
+        ),
+    })
+}
+
+fn nombre_origen(doc: &Documento, o: Origen) -> String {
+    match o {
+        Origen::Pieza(id) => doc
+            .proyecto
+            .pieza(id)
+            .map(|p| p.nombre.clone())
+            .unwrap_or_default(),
+        Origen::Cajon(u) | Origen::Puerta(u) => doc
+            .moviles()
+            .moviles
+            .iter()
+            .find(|m| m.union == u)
+            .map(|m| doc.nombre_movil(m))
+            .unwrap_or_default(),
+    }
 }
 
 /// La lista del barrido de choques, con un botón para ver cada uno.
@@ -209,13 +364,28 @@ fn seccion_vuelco(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, sim: &Simul
     ui.add_space(4.0);
     match r.estado {
         vuelco::Estado::Vuelca => {
-            if ui
-                .button(t::VUELCO_AGREGAR_ANCLAJE)
-                .on_hover_text(t::VUELCO_AGREGAR_ANCLAJE_AYUDA)
-                .clicked()
-            {
-                agregar_anclaje(doc);
-            }
+            ui.horizontal_wrapped(|ui| {
+                if ui
+                    .button(t::VUELCO_AGREGAR_ANCLAJE)
+                    .on_hover_text(t::VUELCO_AGREGAR_ANCLAJE_AYUDA)
+                    .clicked()
+                {
+                    agregar_anclaje(doc);
+                }
+                let hay = sim.animacion().is_some();
+                if doc.reproducir_vuelco.is_some() {
+                    if ui.button(t::VUELCO_DETENER).clicked() {
+                        doc.reproducir_vuelco = None;
+                    }
+                } else if ui
+                    .add_enabled(hay, egui::Button::new(t::VUELCO_VER_COMO))
+                    .on_hover_text(t::VUELCO_VER_COMO_AYUDA)
+                    .on_disabled_hover_text(t::SIMULACION_CALCULANDO)
+                    .clicked()
+                {
+                    doc.reproducir_vuelco = Some(std::time::Instant::now());
+                }
+            });
         }
         vuelco::Estado::Anclado => {
             if ui.button(t::VUELCO_SACAR_ANCLAJE).clicked() {

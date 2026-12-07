@@ -13,9 +13,9 @@
 use std::collections::BTreeSet;
 
 use glam::{DVec3, Vec3};
-use nucleo::{IdPieza, Pieza};
+use nucleo::{IdPieza, IdUnion, Pieza};
 use render::Escena;
-use simulacion::flexion::{Calculo, ResultadoPieza, SEGURIDAD_AMARILLA, SEGURIDAD_VERDE};
+use simulacion::flexion::{Calculo, ResultadoPieza, SEGURIDAD_AMARILLA, SEGURIDAD_VERDE, Semaforo};
 use simulacion::vuelco;
 
 use crate::documento::Documento;
@@ -84,20 +84,24 @@ pub struct EscenaSimulacion {
     /// Con el vuelco, el modelo se ve en rayos X: así se ven el centro de masa y la base,
     /// que quedan adentro y abajo del mueble.
     pub transparente: bool,
+    /// Las uniones cuyos herrajes se dibujan acá, con el color de su semáforo (el modelo
+    /// no los dibuja mientras tanto).
+    pub uniones_coloreadas: BTreeSet<IdUnion>,
 }
 
 pub fn armar(
     piezas: &[(&Pieza, &Calculo)],
     exageracion: f64,
     paleta: &Paleta,
-    seleccion: &BTreeSet<IdPieza>,
     clave: (u64, u64),
-    vuelco: Option<(&Documento, &vuelco::Resultado)>,
+    doc: &Documento,
+    vuelco: Option<&vuelco::Resultado>,
+    uniones: &[(IdUnion, Semaforo)],
 ) -> EscenaSimulacion {
     let mut escena = Escena::default();
     let mut ocultas = BTreeSet::new();
     for (p, c) in piezas {
-        let arista = crate::escena_modelo::color(if seleccion.contains(&p.id) {
+        let arista = crate::escena_modelo::color(if doc.esta_seleccionada(p.id) {
             paleta.seleccion_visor
         } else {
             paleta.aristas
@@ -105,14 +109,34 @@ pub fn armar(
         agregar(&mut escena, p, c, exageracion, paleta, arista);
         ocultas.insert(p.id);
     }
-    if let Some((doc, r)) = vuelco {
+    if let Some(r) = vuelco {
         agregar_vuelco(&mut escena, doc, r, paleta);
+    }
+    // Los herrajes de las uniones con semáforo, de su color (en su lugar sin deformar).
+    let mut uniones_coloreadas = BTreeSet::new();
+    for (id, s) in uniones {
+        let Some(u) = doc.proyecto.uniones.get(id) else {
+            continue;
+        };
+        let visibles = u
+            .piezas
+            .iter()
+            .all(|p| doc.proyecto.pieza(*p).is_some_and(|p| !p.oculta));
+        if !visibles {
+            continue;
+        }
+        let c = crate::escena_modelo::color(color_semaforo(*s, paleta));
+        for h in &geometria::uniones::calcular_en(u, &doc.proyecto).herrajes {
+            crate::escena_modelo::agregar_herraje(&mut escena, h, Some(c));
+        }
+        uniones_coloreadas.insert(*id);
     }
     EscenaSimulacion {
         clave,
         ocultas,
         escena,
         transparente: vuelco.is_some(),
+        uniones_coloreadas,
     }
 }
 

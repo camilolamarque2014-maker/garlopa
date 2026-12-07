@@ -27,7 +27,7 @@ use glam::DVec3;
 use nucleo::carga::TipoCarga;
 use nucleo::pieza::Veta;
 use nucleo::union::TipoUnion;
-use nucleo::{IdMaterial, IdPieza, Pieza, Proyecto};
+use nucleo::{IdMaterial, IdPieza, IdUnion, Pieza, Proyecto};
 
 use crate::viga::{self, Apoyo, Puntual, Repartida, Solucion, TipoApoyo, Viga};
 
@@ -47,6 +47,9 @@ const HORIZONTAL: f64 = 0.98;
 const CRUCE_MINIMO: f64 = 0.5;
 /// Dos apoyos más cerca que esto (mm) son el mismo.
 const MISMO_APOYO: f64 = 1.0;
+/// Una pieza cuyo tope queda hasta esto (mm) por encima de la base de la cargada la
+/// sostiene desde abajo (por contacto).
+const DEBAJO: f64 = 1.0;
 
 /// Lo que la flexión necesita de un material (de la ficha y de los datos).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -163,6 +166,24 @@ pub struct Calculo {
     pub curva: Curva,
     /// Las reacciones de los apoyos (para las uniones, en la Fase 5).
     pub reacciones: Vec<viga::Reaccion>,
+    /// Qué uniones forman cada apoyo (en la posición `x` de su reacción).
+    pub apoyos: Vec<ApoyoUnion>,
+}
+
+/// Un apoyo de la viga y las uniones que lo forman.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ApoyoUnion {
+    /// Posición a lo largo de la luz (mm), la misma que la de su reacción.
+    pub x: f64,
+    pub uniones: Vec<UnionDelApoyo>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct UnionDelApoyo {
+    pub union: IdUnion,
+    /// La pieza cargada se apoya en la otra (la otra está debajo, o la sostiene una
+    /// ranura): la carga pasa por contacto y la unión casi no trabaja.
+    pub por_contacto: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -199,33 +220,37 @@ struct Huella {
     min: [f64; 2],
     max: [f64; 2],
     tipo: TipoUnion,
+    union: UnionDelApoyo,
 }
 
 /// Las piezas unidas que sostienen a `p`, proyectadas en sus ejes.
 fn huellas(proyecto: &Proyecto, p: &Pieza) -> Vec<Huella> {
     let centro_z = p.transformacion.aplicar(p.medidas.como_vector() * 0.5).z;
+    let base_z = esquinas(p)
+        .iter()
+        .map(|e| e.z)
+        .fold(f64::INFINITY, f64::min);
     proyecto
         .uniones_de(p.id)
         .filter(|u| !matches!(u.tipo(), TipoUnion::Bisagras | TipoUnion::Correderas))
         .filter_map(|u| {
             let otra = u.piezas.iter().find(|id| **id != p.id)?;
             let o = proyecto.pieza(*otra)?;
-            let esquinas: Vec<DVec3> = (0..8)
-                .map(|i| {
-                    let m = o.medidas.como_vector();
-                    let local = DVec3::new(
-                        if i & 1 == 0 { 0.0 } else { m.x },
-                        if i & 2 == 0 { 0.0 } else { m.y },
-                        if i & 4 == 0 { 0.0 } else { m.z },
-                    );
-                    o.transformacion.aplicar(local)
-                })
-                .collect();
+            let esquinas = esquinas(o);
             // Solo sostiene si baja más que el medio de la cargada.
             let baja = esquinas.iter().map(|e| e.z).fold(f64::INFINITY, f64::min);
             if baja >= centro_z {
                 return None;
             }
+            let tope = esquinas
+                .iter()
+                .map(|e| e.z)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let por_contacto = tope <= base_z + DEBAJO
+                || matches!(
+                    u.tipo(),
+                    TipoUnion::RanuraEstante | TipoUnion::ColaMilanoDeslizante
+                );
             let locales: Vec<DVec3> = esquinas
                 .iter()
                 .map(|e| p.transformacion.invertir(*e))
@@ -241,15 +266,37 @@ fn huellas(proyecto: &Proyecto, p: &Pieza) -> Vec<Huella> {
                 min: [min(0), min(1)],
                 max: [max(0), max(1)],
                 tipo: u.tipo(),
+                union: UnionDelApoyo {
+                    union: u.id,
+                    por_contacto,
+                },
             })
         })
         .collect()
 }
 
+/// Las 8 esquinas de una pieza, en el modelo.
+fn esquinas(p: &Pieza) -> Vec<DVec3> {
+    let m = p.medidas.como_vector();
+    (0..8)
+        .map(|i| {
+            let local = DVec3::new(
+                if i & 1 == 0 { 0.0 } else { m.x },
+                if i & 2 == 0 { 0.0 } else { m.y },
+                if i & 4 == 0 { 0.0 } else { m.z },
+            );
+            p.transformacion.aplicar(local)
+        })
+        .collect()
+}
+
+/// Un apoyo a lo largo de un eje: posición, tipo (del primero) y sus uniones.
+type ApoyoEn = (f64, TipoUnion, Vec<UnionDelApoyo>);
+
 /// Los apoyos a lo largo del eje `k` (0: largo, 1: ancho).
-fn apoyos_en(huellas: &[Huella], tamano: [f64; 2], k: usize) -> Vec<(f64, TipoUnion)> {
+fn apoyos_en(huellas: &[Huella], tamano: [f64; 2], k: usize) -> Vec<ApoyoEn> {
     let otro = 1 - k;
-    let mut v: Vec<(f64, TipoUnion)> = huellas
+    let mut v: Vec<ApoyoEn> = huellas
         .iter()
         .filter_map(|h| {
             let tramo = |i: usize| {
@@ -268,11 +315,17 @@ fn apoyos_en(huellas: &[Huella], tamano: [f64; 2], k: usize) -> Vec<(f64, TipoUn
             if d - c > CRUCE_MINIMO * tamano[k] {
                 return None;
             }
-            Some(((c + d) * 0.5, h.tipo))
+            Some(((c + d) * 0.5, h.tipo, vec![h.union]))
         })
         .collect();
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
-    v.dedup_by(|a, b| (a.0 - b.0).abs() < MISMO_APOYO);
+    v.dedup_by(|a, b| {
+        let mismo = (a.0 - b.0).abs() < MISMO_APOYO;
+        if mismo {
+            b.2.append(&mut a.2);
+        }
+        mismo
+    });
     v
 }
 
@@ -468,7 +521,7 @@ fn calcular_pieza(proyecto: &Proyecto, p: &Pieza, m: &Propiedades) -> Result<Cal
     let huellas = huellas(proyecto, p);
 
     let mut avisos = Vec::new();
-    let mut mejor: Option<(usize, Caso, Evaluacion)> = None;
+    let mut mejor: Option<(usize, Caso, Evaluacion, Vec<ApoyoEn>)> = None;
     let mut contra_la_veta = false;
     for k in [0, 1] {
         let apoyos = apoyos_en(&huellas, tamano, k);
@@ -516,11 +569,14 @@ fn calcular_pieza(proyecto: &Proyecto, p: &Pieza, m: &Propiedades) -> Result<Cal
             continue;
         };
         // Del lado seguro: la dirección que más flecha da.
-        if mejor.as_ref().is_none_or(|(_, _, b)| e.flecha > b.flecha) {
-            mejor = Some((k, caso, e));
+        if mejor
+            .as_ref()
+            .is_none_or(|(_, _, b, _)| e.flecha > b.flecha)
+        {
+            mejor = Some((k, caso, e, apoyos));
         }
     }
-    let Some((k, caso, e)) = mejor else {
+    let Some((k, caso, e, apoyos)) = mejor else {
         return Err(if contra_la_veta {
             SinCalcular::ContraLaVeta
         } else {
@@ -598,6 +654,10 @@ fn calcular_pieza(proyecto: &Proyecto, p: &Pieza, m: &Propiedades) -> Result<Cal
             tension: e.curva_tension,
         },
         reacciones: e.reacciones,
+        apoyos: apoyos
+            .into_iter()
+            .map(|(x, _, uniones)| ApoyoUnion { x, uniones })
+            .collect(),
     })
 }
 

@@ -89,6 +89,10 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Agujeros de los tiradores** (Fase 5 → Fase 6). El tirador se dibuja y se compra, pero sus agujeros no se cortan en la pieza ni salen en los planos.
 - **Tiradores sobre la cara** (Fase 5 → más adelante). No se avisa si un tirador queda fuera de la cara de su pieza.
 - **Choques: lo que falta** (Fase 5 → Fase 6). Las paredes de la habitación (cuando exista) y otros muebles como objetos aparte. Los herrajes no chocan (bisagras y correderas quedan dentro del mueble). Las formas son cajas: un tirador de barra choca como su caja entera, no como la barra y las patas.
+- **Uniones: capacidades de corte** (Fase 5 → datos). Tarugos, minifix, confirmat, tornillo oculto, galletas y ensambles no tienen un dato con fuente de cuánto aguantan al corte (el peso de un estante): dicen «sin dato». Para los tornillos en madera maciza alcanza con sumar al catálogo si cada madera es latifoliada o conífera (Wood Handbook, tabla 8-4) y usar `fijaciones.tornillo_lateral`. Para tableros, buscar ensayos de corte.
+- **Uniones: momento y extracción** (más adelante). Hay datos de extracción y de momento de tarugos, minifix y confirmat, pero ninguna fuerza los pide todavía: harían falta las fuerzas de un mueble que se deforma de costado (racking) o de una pieza colgada.
+- **Uniones: peso de los tiradores y las bisagras de Blum por alto** (más adelante). Los tiradores no se pesan (sin dato de masa). La tabla de Blum también limita el alto de la puerta para cada cantidad de bisagras; hoy solo se mira el peso.
+- **Animación del vuelco** (Fase 5 → más adelante). Mientras cae no se dibujan los herrajes, y un cajón abierto puede atravesar el piso (no choca con él, a propósito: ver DECISIONES). No se ve el piso ni el taco del ensayo ASTM.
 - **Probar en el menú Herramientas** (Fase 5). Está en la barra y con la tecla A, pero falta en el menú Herramientas, al lado de las demás.
 - **Probar con una medida** (Fase 5). La caja de medidas no sirve en Probar (por ejemplo, escribir «45» para abrir una puerta a 45°).
 

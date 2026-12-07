@@ -12,7 +12,7 @@ Está hecha para alumnos y profesores de escuelas técnicas de Argentina. Si ven
 - **Maderas y tableros reales:** 31 maderas y 8 tipos de tablero, con densidad, resistencia y medidas comerciales, cada dato con su fuente.
 - **Uniones y herrajes:** tarugos, tornillos, minifix, tornillo oculto, bisagras de cazoleta, correderas, sistema 32, ranuras, rebajes, caja y espiga, media madera, cola de milano, ingletes y más. Los agujeros y los cortes se ven en la pieza (con Rayos X, por dentro). La app te dice cuáles podés hacer con las herramientas de tu taller.
 - **Tiradores, puertas y cajones:** manijas y pomos; con la herramienta Probar se abren las puertas y los cajones con el mouse, y la app avisa si algo choca al abrirse.
-- **Simulación:** cuánto se flexiona un estante con su carga (con un semáforo y la deformación exagerada en colores) y si el mueble vuelca, con los escenarios del ensayo ASTM F2057-23.
+- **Simulación:** cuánto se flexiona un estante con su carga (con un semáforo y la deformación exagerada en colores), cuánto peso sostiene cada unión contra lo que declara el fabricante, y si el mueble vuelca, con los escenarios del ensayo ASTM F2057-23 y una animación de cómo cae.
 - **Despiece y compras:** lista de cortes, placas, herrajes, tapacanto y cola, en CSV o PDF.
 - **Planos:** láminas en PDF con vistas en método E (ISO-E), líneas ocultas, cotas y rótulo IRAM; una lámina por pieza con sus mecanizados.
 - **Exportar:** DXF (vistas y piezas), STL y OBJ.
@@ -87,7 +87,7 @@ Para probar sin dibujar, la app carga un modelo de muestra si arranca con la var
 | `GARLOPA_DEMO=caja cargo run -p garlopa` | Cajas y un marco de macizo con ensambles |
 | `GARLOPA_DEMO=500 cargo run -p garlopa` | 500 piezas, para medir el rendimiento |
 
-Se combinan con otras variables, por ejemplo `GARLOPA_RAYOS_X=1` (arranca con Rayos X), `GARLOPA_PROBAR=1` (abre las puertas y los cajones), `GARLOPA_CARGAS=20` (pone cargas en los estantes) y `GARLOPA_SIMULACION=1` (arranca con «Ver simulación»).
+Se combinan con otras variables, por ejemplo `GARLOPA_RAYOS_X=1` (arranca con Rayos X), `GARLOPA_PROBAR=1` (abre las puertas y los cajones), `GARLOPA_CARGAS=20` (pone cargas en los estantes) y `GARLOPA_SIMULACION=1` (arranca con «Ver simulación») y `GARLOPA_VUELCO=ac GARLOPA_VER_VUELCO=1` (con la cómoda: escenarios de vuelco y la animación).
 
 ## Cómo está armado
 

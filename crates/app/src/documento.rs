@@ -59,6 +59,8 @@ pub struct Documento {
     pub preset_carga: Option<String>,
     /// Los escenarios de vuelco que se suman (panel Simulación). Ajuste de la interfaz.
     pub escenarios_vuelco: simulacion::vuelco::Escenarios,
+    /// Desde cuándo se reproduce la animación del vuelco («Ver cómo vuelca»).
+    pub reproducir_vuelco: Option<std::time::Instant>,
     /// El perfil de taller del usuario. Es una preferencia de la app, no del proyecto:
     /// no se guarda en el archivo ni cambia al abrir otro.
     pub taller: Taller,
@@ -109,6 +111,7 @@ impl Documento {
             datos_simulacion: DatosSimulacion::default(),
             preset_carga: None,
             escenarios_vuelco: simulacion::vuelco::Escenarios::default(),
+            reproducir_vuelco: None,
             taller: Taller::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,

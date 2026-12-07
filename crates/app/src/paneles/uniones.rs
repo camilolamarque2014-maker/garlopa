@@ -40,7 +40,13 @@ pub struct Estado {
     tirador_editado: Option<Tirador>,
 }
 
-pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado) {
+pub fn ui(
+    ui: &mut egui::Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    estado: &mut Estado,
+    resistencia: &[simulacion::uniones::ResultadoUnion],
+) {
     let ids: Vec<IdPieza> = doc.seleccion().iter().copied().collect();
     let par = match ids.as_slice() {
         [a, b] => match (doc.proyecto.pieza(*a), doc.proyecto.pieza(*b)) {
@@ -72,7 +78,9 @@ pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut 
     }
 
     match (&par, ids.len()) {
-        (Some((a, b)), _) => con_margen(ui, |ui| dos_piezas(ui, doc, paleta, estado, a, b)),
+        (Some((a, b)), _) => con_margen(ui, |ui| {
+            dos_piezas(ui, doc, paleta, resistencia, estado, a, b)
+        }),
         (None, 1) => con_margen(ui, |ui| una_pieza(ui, doc, paleta, ids[0], estado)),
         _ if !doc.avisos().is_empty() => con_margen(ui, |ui| {
             ui.label(RichText::new(t::UNIONES_VACIO).color(paleta.texto_tenue));
@@ -92,6 +100,7 @@ fn dos_piezas(
     ui: &mut egui::Ui,
     doc: &mut Documento,
     paleta: &Paleta,
+    resistencia: &[simulacion::uniones::ResultadoUnion],
     estado: &mut Estado,
     a: &Pieza,
     b: &Pieza,
@@ -149,6 +158,9 @@ fn dos_piezas(
                     }
                 });
             });
+            if let Some(r) = resistencia.iter().find(|r| r.union == u.id) {
+                crate::paneles::simulacion::fila_union(ui, doc, paleta, r, false);
+            }
         }
         let avisos: Vec<Aviso> = doc
             .avisos()
@@ -1676,7 +1688,7 @@ pub fn nombre_contacto(tipo: TipoContacto) -> &'static str {
     }
 }
 
-fn nombre_union(tipo: TipoUnion) -> &'static str {
+pub fn nombre_union(tipo: TipoUnion) -> &'static str {
     match tipo {
         TipoUnion::Tarugos => t::UNION_TARUGOS,
         TipoUnion::Tornillos => t::UNION_TORNILLOS,

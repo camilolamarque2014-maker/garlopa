@@ -162,6 +162,8 @@ pub struct FilaBisagrasPorAlto {
     /// Alto máximo de la puerta para esta cantidad (en `max`).
     pub hasta_mm: Dato,
     pub cantidad: u32,
+    /// Peso máximo de la puerta para esta cantidad (kg).
+    pub peso_max_kg: Dato,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -192,6 +194,8 @@ pub struct CorrederaTelescopica {
     pub largos_mm: Vec<Dato>,
     pub alto_mm: Dato,
     pub retroceso_frente_interior_mm: Dato,
+    /// Carga que aguanta el par de correderas (kg), según el fabricante.
+    pub carga_kg: Dato,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -703,6 +707,24 @@ impl DatosHerrajes {
         })
     }
 
+    /// El peso máximo de una puerta (kg) con `cantidad` bisagras, según «Hinges per door»
+    /// de Blum: el de la fila con más bisagras que no pase de `cantidad`. `None` sin datos
+    /// (o con menos bisagras que la primera fila).
+    pub fn peso_max_puerta_kg(&self, cantidad: u32) -> Option<f64> {
+        self.bisagra_cazoleta
+            .cantidad_por_alto
+            .iter()
+            .filter(|f| f.cantidad <= cantidad)
+            .filter_map(|f| Some((f.cantidad, f.peso_max_kg.valor_o_centro()?)))
+            .max_by_key(|(n, _)| *n)
+            .map(|(_, kg)| kg)
+    }
+
+    /// La carga que aguanta un par de correderas telescópicas (kg), según el fabricante.
+    pub fn carga_correderas_kg(&self) -> Option<f64> {
+        self.correderas.telescopicas.carga_kg.valor_o_centro()
+    }
+
     /// Los ángulos de apertura de bisagra que hay en los datos (grados, de menor a mayor).
     pub fn aperturas_bisagra(&self) -> Vec<f64> {
         let mut v: Vec<f64> = self
@@ -1055,6 +1077,13 @@ mod tests {
         assert_eq!(cantidad(700.0), 2);
         assert_eq!(cantidad(1016.0), 2);
         assert_eq!(cantidad(1200.0), 3);
+        // El peso que aguantan: 2 bisagras, 6,8 kg (15 lb); 3, 13,6; con 1 no hay dato.
+        assert_eq!(d.peso_max_puerta_kg(2), Some(6.8));
+        assert_eq!(d.peso_max_puerta_kg(3), Some(13.6));
+        assert_eq!(d.peso_max_puerta_kg(9), Some(27.2));
+        assert_eq!(d.peso_max_puerta_kg(1), None);
+        // Accuride 3832: 100 lb (45,5 kg) el par.
+        assert_eq!(d.carga_correderas_kg(), Some(45.5));
         let piezas = PiezasDeLaUnion {
             cubre: 18.0,
             ..placas(18.0, TipoMaterial::Tablero)

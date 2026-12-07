@@ -14,7 +14,11 @@ use std::hash::{Hash, Hasher};
 
 use nucleo::{IdMaterial, Material};
 use simulacion::flexion::{Propiedades, ResultadoPieza, flexion};
+use simulacion::uniones::DatosUniones;
 use simulacion::vuelco::{self, DatosVuelco};
+
+/// Hasta cuántas bisagras por puerta se buscan en la tabla del fabricante.
+const MAX_BISAGRAS: u32 = 12;
 
 use crate::documento::Documento;
 
@@ -30,6 +34,10 @@ pub struct Resultados {
     pub vuelco: Result<vuelco::Resultado, vuelco::SinCalcular>,
     /// El barrido de choques al abrir (cada puerta y cajón solo, el resto cerrado).
     pub choques: Vec<simulacion::choques::Choque>,
+    /// La resistencia de cada unión.
+    pub uniones: Vec<simulacion::uniones::ResultadoUnion>,
+    /// La animación del vuelco, si vuelca.
+    pub animacion: Option<simulacion::animacion::Animacion>,
 }
 
 #[derive(Default)]
@@ -70,6 +78,20 @@ impl Simulador {
         self.resultado.as_ref().map(|(_, r)| r.choques.as_slice())
     }
 
+    /// La última resistencia de las uniones.
+    pub fn uniones(&self) -> &[simulacion::uniones::ResultadoUnion] {
+        self.resultado
+            .as_ref()
+            .map_or(&[], |(_, r)| r.uniones.as_slice())
+    }
+
+    /// La animación del último vuelco (solo si vuelca).
+    pub fn animacion(&self) -> Option<&simulacion::animacion::Animacion> {
+        self.resultado
+            .as_ref()
+            .and_then(|(_, r)| r.animacion.as_ref())
+    }
+
     /// De qué clave (modelo y escenarios) es el último resultado.
     pub fn modelo_resultado(&self) -> Option<u64> {
         self.resultado.as_ref().map(|(m, _)| *m)
@@ -108,6 +130,8 @@ impl Simulador {
                     flexion: Vec::new(),
                     vuelco: Err(vuelco::SinCalcular::SinPiezas),
                     choques: Vec::new(),
+                    uniones: Vec::new(),
+                    animacion: None,
                 },
             ));
             return;
@@ -135,6 +159,7 @@ impl Simulador {
         let proyecto = doc.proyecto.clone();
         let materiales = propiedades(doc);
         let datos = datos_vuelco(doc);
+        let datos_uniones = datos_uniones(doc, &datos);
         let escenarios = doc.escenarios_vuelco;
         let (tx, rx) = mpsc::channel();
         let hilo = std::thread::Builder::new()
@@ -144,12 +169,20 @@ impl Simulador {
                 let flexion = flexion(&proyecto, &materiales);
                 let medio = inicio.elapsed();
                 let vuelco = vuelco::vuelco(&proyecto, &datos, escenarios);
+                let animacion = match &vuelco {
+                    Ok(r) if r.estado == vuelco::Estado::Vuelca => Some(
+                        simulacion::animacion::animar(&proyecto, &datos, escenarios, r),
+                    ),
+                    _ => None,
+                };
                 let tercio = inicio.elapsed();
                 let moviles = simulacion::cinematica::moviles(&proyecto);
                 let choques = simulacion::choques::barrido(&proyecto, &moviles);
+                let uniones =
+                    simulacion::uniones::uniones(&proyecto, &flexion, &moviles, &datos_uniones);
                 log::info!(
-                    "flexión de {} piezas cargadas en {medio:?}; vuelco en {:?}; choques de {} \
-                     móviles en {:?}",
+                    "flexión de {} piezas cargadas en {medio:?}; vuelco y su animación en \
+                     {:?}; choques y uniones de {} móviles en {:?}",
                     flexion.len(),
                     tercio - medio,
                     moviles.moviles.len(),
@@ -159,6 +192,8 @@ impl Simulador {
                     flexion,
                     vuelco,
                     choques,
+                    uniones,
+                    animacion,
                 })
                 .ok();
             });
@@ -205,6 +240,23 @@ pub fn datos_vuelco(doc: &Documento) -> DatosVuelco {
         carga_cajon_kg: v.carga_cajon_kg.valor_o_centro(),
         fuerza_n: v.fuerza_horizontal_n.valor_o_centro(),
         altura_minima_mm: v.altura_minima_mueble_mm.valor_o_centro(),
+    }
+}
+
+/// Lo que la resistencia de las uniones necesita: las densidades (las mismas del vuelco)
+/// y las cargas declaradas de los herrajes (con fuente; `None` si faltan).
+pub fn datos_uniones(doc: &Documento, vuelco: &DatosVuelco) -> DatosUniones {
+    use nucleo::datos_simulacion::{Esfuerzo, Por};
+    DatosUniones {
+        densidades: vuelco.densidades.clone(),
+        soporte_n: doc
+            .datos_simulacion
+            .capacidad("soporte_estante", Esfuerzo::Corte, Por::Elemento)
+            .and_then(|c| c.valor_n.valor_o_centro()),
+        correderas_par_kg: doc.herrajes.carga_correderas_kg(),
+        bisagras_kg: (1..=MAX_BISAGRAS)
+            .filter_map(|n| Some((n, doc.herrajes.peso_max_puerta_kg(n)?)))
+            .collect(),
     }
 }
 

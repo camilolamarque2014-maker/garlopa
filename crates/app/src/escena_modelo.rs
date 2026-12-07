@@ -63,6 +63,7 @@ pub fn geometria_del_proyecto(
     doc: &Documento,
     reemplazadas: &BTreeSet<IdPieza>,
     tiradores_rojos: &BTreeSet<nucleo::IdTirador>,
+    sin_herrajes: &BTreeSet<nucleo::IdUnion>,
     cache: &mut CacheMallas,
 ) -> GeometriaModelo {
     let previa = doc.previa_union();
@@ -82,7 +83,8 @@ pub fn geometria_del_proyecto(
         let visibles = union.piezas.iter().all(|id| {
             doc.proyecto.piezas.get(id).is_some_and(|p| !p.oculta) && !reemplazadas.contains(id)
         });
-        if visibles {
+        // Los de `sin_herrajes` los dibuja «Ver simulación», con el color de su semáforo.
+        if visibles && !sin_herrajes.contains(&union.id) {
             herrajes.extend(r.herrajes);
         }
     }
@@ -339,7 +341,7 @@ fn agregar_pieza_cortada(
 
 /// Un herraje con las formas de [`geometria::herrajes`]. Con `color`, todo de ese color
 /// (vista previa); si no, el de su clase.
-fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
+pub fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
     let c = color.unwrap_or_else(|| srgb(color_herraje(herrajes::clase(&h.tipo))));
     for t in herrajes::triangulos(h) {
         e.agregar_triangulo_herraje(t.map(DVec3::as_vec3), c);

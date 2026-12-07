@@ -38,6 +38,7 @@ struct ClaveGeometria {
     reemplazadas: BTreeSet<IdPieza>,
     tiradores_rojos: BTreeSet<nucleo::IdTirador>,
     previa: Option<IdUnion>,
+    sin_herrajes: BTreeSet<IdUnion>,
 }
 
 /// Acciones de cámara que vienen de menús, botones o atajos.
@@ -108,6 +109,8 @@ pub struct Visor {
     arrastre: ArrastreContinuo,
     /// Las piezas cargadas deformadas y con el mapa de colores («Ver simulación»).
     simulacion: Option<EscenaSimulacion>,
+    /// La animación del vuelco: el cuadro y todas las piezas en su lugar de ese cuadro.
+    vuelco: Option<(usize, Vec<nucleo::Pieza>)>,
 }
 
 impl Visor {
@@ -140,6 +143,21 @@ impl Visor {
             rect: None,
             arrastre: ArrastreContinuo::default(),
             simulacion: None,
+            vuelco: None,
+        }
+    }
+
+    /// El cuadro de la animación del vuelco que se está mostrando.
+    pub fn cuadro_vuelco(&self) -> Option<usize> {
+        self.vuelco.as_ref().map(|v| v.0)
+    }
+
+    /// Pone (o saca) un cuadro de la animación del vuelco: las piezas se dibujan en su
+    /// lugar de ese cuadro, en lugar del suyo.
+    pub fn poner_vuelco(&mut self, v: Option<(usize, Vec<nucleo::Pieza>)>) {
+        if self.cuadro_vuelco() != v.as_ref().map(|v| v.0) {
+            self.vuelco = v;
+            self.version_escena = None;
         }
     }
 
@@ -257,13 +275,23 @@ impl Visor {
             let mut ajustes = herramienta.ajustes_escena(doc);
             // Los cajones y puertas abiertos se dibujan movidos (si la herramienta no los
             // está moviendo ya).
-            for p in doc.piezas_abiertas() {
+            // Con la animación del vuelco, todo el mueble va en su lugar del cuadro.
+            let abiertas = match &self.vuelco {
+                Some((_, piezas)) => piezas.clone(),
+                None => doc.piezas_abiertas(),
+            };
+            for p in abiertas {
                 if ajustes.reemplazadas.insert(p.id) {
                     ajustes.abiertas.push(p);
                 }
             }
             // Lo que choca con lo abierto, en rojo.
-            for c in doc.chocando() {
+            let chocando = if self.vuelco.is_some() {
+                &BTreeSet::new()
+            } else {
+                doc.chocando()
+            };
+            for c in chocando {
                 match c {
                     simulacion::choques::Cosa::Pieza(id) => {
                         ajustes.rojas.insert(*id);
@@ -278,11 +306,17 @@ impl Visor {
             }
             // La geometría se rearma solo si cambió el modelo, qué piezas se están moviendo
             // o qué unión se ve como vista previa. Elegir o resaltar cambia solo los colores.
+            let sin_herrajes = self
+                .simulacion
+                .as_ref()
+                .map(|s| s.uniones_coloreadas.clone())
+                .unwrap_or_default();
             let clave_geometria = ClaveGeometria {
                 modelo: doc.modelo(),
                 reemplazadas: ajustes.reemplazadas.clone(),
                 tiradores_rojos: ajustes.tiradores_rojos.clone(),
                 previa: doc.previa_union().map(|u| u.id),
+                sin_herrajes: sin_herrajes.clone(),
             };
             if self.clave_geometria.as_ref() != Some(&clave_geometria) {
                 let inicio = Instant::now();
@@ -290,6 +324,7 @@ impl Visor {
                     doc,
                     &ajustes.reemplazadas,
                     &ajustes.tiradores_rojos,
+                    &sin_herrajes,
                     &mut self.cache,
                 );
                 self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;

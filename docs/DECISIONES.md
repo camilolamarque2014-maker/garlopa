@@ -536,3 +536,18 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 ## 2026-12-07 · Licencia: GPL-3.0-or-later
 **Qué:** Camilo eligió la GPL 3. Va como «GPL 3 o posterior», la forma que recomienda la FSF, en `LICENSE` (el texto oficial) y en el campo `license` de todos los crates.
 **Por qué:** cualquiera puede usar, estudiar y modificar Garlopa, pero las versiones que se distribuyan tienen que seguir siendo libres. Las dependencias (MIT/Apache) y las tipografías (OFL y la licencia de DejaVu) son compatibles con la GPL.
+
+## 2026-12-07 · Resistencia de uniones (Fase 5, entrega 3)
+**Qué:** `simulacion::uniones` da, para cada unión, la fuerza vertical que sostiene y lo que aguanta, con un semáforo. Se ve en el panel Simulación (sección «Uniones»), debajo de cada unión en Herrajes y ensambles, y con «Ver simulación» los herrajes se pintan del color de su semáforo.
+- **Fuerzas:** las reacciones de la flexión, repartidas entre las uniones de cada apoyo (la flexión ahora guarda qué uniones forman cada apoyo); el peso de cada cajón con lo que tiene cargado, repartido entre sus correderas; el peso de cada puerta en sus bisagras. Los tiradores no se pesan (no hay dato de masa).
+- **Por contacto:** si la pieza cargada se apoya en la otra (la otra termina debajo, o es una ranura de estante o una cola de milano deslizante), la carga pasa por contacto y la unión no cuenta fuerza.
+- **Capacidades:** solo las que tienen fuente. Soporte de estante: 196,2 N cada uno (Häfele, 80 kg los 4). Correderas: 45,5 kg el par (Accuride 3832), la mitad cada una. Bisagras: el peso de puerta de «Hinges per door» de Blum para esa cantidad de bisagras.
+- **Semáforo:** como son cargas **declaradas por el fabricante**, que ya traen su margen, es verde hasta lo declarado y rojo si lo pasa; no hay amarillo. Los factores 3 y 2 de 6.1 quedan para capacidades de rotura, que todavía no hay para el corte de estas uniones.
+- **Sin dato:** tarugos, tornillos, minifix y ensambles tienen datos de extracción y de momento, pero no de corte (que es lo que hace el peso de un estante). La fuerza se calcula igual y la unión dice «sin dato». Para los tornillos hay fórmula de corte en el Wood Handbook (ec. 8-13), pero su K depende de si la madera es latifoliada o conífera, y el catálogo no lo dice.
+
+## 2026-12-07 · Animación del vuelco con rapier
+**Qué:** «Ver cómo vuelca» (panel Simulación, cuando el resultado es «Vuelca») reproduce en el visor cómo cae el mueble. `simulacion::animacion` lo simula en el hilo de la simulación, junto con el vuelco.
+- **Modelo:** todo el mueble es un solo cuerpo rígido de rapier, con una caja por pieza visible y la masa de cada una (densidad × volumen), en la posición del escenario (cajones y puertas como los deja `vuelco`). La carga del cajón y las cargas de uso son masas puntuales. Piso fijo, rozamiento 0,8, gravedad 9,81. La fuerza horizontal del escenario empuja durante 1 s. Se simulan 3 s a 60 cuadros por segundo.
+- **Choques con el piso:** solo el cuerpo del mueble toca el piso; los cajones y puertas abiertos y las cargas no. Así coincide con el cálculo, que apoya el mueble en lo que toca el piso cerrado. Si no, el frente del cajón de abajo, que queda a pocos mm del piso, frenaba el vuelco de la cómoda apenas empezaba. Por eso, al caer, un cajón abierto puede atravesar el piso.
+- **Solo visual:** el «vuelca / no vuelca» sigue saliendo del cálculo estático. Las piezas no se separan ni se rompen.
+- **Visor:** cada cuadro mueve todas las piezas como si estuvieran abiertas (la misma capa que usa Probar). Mientras dura, se saca la escena de «Ver simulación».

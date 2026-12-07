@@ -27,6 +27,8 @@ use crate::tema::{self, Paleta, Tema};
 use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
+/// Cuánto se queda quieto el último cuadro de «Ver cómo vuelca» (s).
+const QUIETO_AL_FINAL: f64 = 1.5;
 const CLAVE_TEMA: &str = "tema";
 /// Clave de los perfiles de taller (JSON). Si no está, es la primera vez que se abre la app.
 const CLAVE_TALLER: &str = "taller";
@@ -83,6 +85,8 @@ pub struct AppGarlopa {
     simulador: Simulador,
     /// «Ver simulación»: las piezas cargadas deformadas y con el mapa de colores.
     ver_simulacion: bool,
+    /// Arrancar la animación del vuelco en cuanto esté calculada (`GARLOPA_VER_VUELCO`).
+    vuelco_al_arrancar: bool,
     /// La exageración elegida con el deslizador (`None`: automática).
     exageracion: Option<f64>,
     /// Escuela y profesor del último rótulo (preferencias).
@@ -245,6 +249,7 @@ impl AppGarlopa {
             simulador: Simulador::default(),
             // `GARLOPA_SIMULACION` arranca con «Ver simulación» prendido (útil para capturas).
             ver_simulacion: std::env::var_os("GARLOPA_SIMULACION").is_some(),
+            vuelco_al_arrancar: false,
             exageracion: None,
             recordado,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
@@ -317,6 +322,9 @@ impl AppGarlopa {
                 app.dock.set_active_tab(lugar).ok();
             }
         }
+        // Solo para desarrollo: `GARLOPA_VER_VUELCO=1` arranca la animación del vuelco en
+        // cuanto está calculada (con `GARLOPA_DEMO=comoda` y `GARLOPA_VUELCO`).
+        app.vuelco_al_arrancar = std::env::var_os("GARLOPA_VER_VUELCO").is_some();
         // Solo para desarrollo: `GARLOPA_PROBAR=1` arranca con Probar y todo abierto
         // (`GARLOPA_PROBAR=0.5`, todo abierto a la mitad).
         if let Ok(valor) = std::env::var("GARLOPA_PROBAR") {
@@ -1062,10 +1070,42 @@ impl AppGarlopa {
         }
     }
 
+    /// «Ver cómo vuelca»: pone en el visor el cuadro que toca. Al terminar (con un rato
+    /// quieto en el último cuadro), o si el resultado cambió, vuelve todo a su lugar.
+    fn actualizar_animacion_vuelco(&mut self, ctx: &egui::Context) {
+        if self.vuelco_al_arrancar && self.simulador.animacion().is_some() {
+            self.vuelco_al_arrancar = false;
+            self.doc.reproducir_vuelco = Some(Instant::now());
+        }
+        let cuadro = self.doc.reproducir_vuelco.and_then(|inicio| {
+            let a = self.simulador.animacion()?;
+            let t = inicio.elapsed().as_secs_f64();
+            (t <= a.duracion() + QUIETO_AL_FINAL).then_some((a, t))
+        });
+        let Some((a, t)) = cuadro else {
+            self.doc.reproducir_vuelco = None;
+            self.visor.poner_vuelco(None);
+            return;
+        };
+        ctx.request_repaint();
+        let i = ((t / a.paso) as usize).min(a.cuadros.len().saturating_sub(1));
+        if self.visor.cuadro_vuelco() == Some(i) {
+            return;
+        }
+        let piezas = self
+            .doc
+            .proyecto
+            .piezas_visibles()
+            .filter_map(|p| Some(a.movimiento_de(p.id, t)?.aplicar(p)))
+            .collect();
+        self.visor.poner_vuelco(Some((i, piezas)));
+    }
+
     /// Rearma la escena de «Ver simulación» si cambió el resultado, el modelo, la selección
     /// o la exageración (si no, no hace nada: es barato llamarla en cada cuadro).
     fn actualizar_escena_simulacion(&mut self) {
-        if !self.ver_simulacion {
+        // Mientras se ve cómo vuelca, la escena de la simulación se saca.
+        if !self.ver_simulacion || self.doc.reproducir_vuelco.is_some() {
             if self.visor.clave_simulacion().is_some() {
                 self.visor.poner_simulacion(None);
             }
@@ -1095,16 +1135,23 @@ impl AppGarlopa {
             })
             .collect();
         let vuelco = match self.simulador.vuelco() {
-            Some(Ok(r)) => Some((&self.doc, r)),
+            Some(Ok(r)) => Some(r),
             _ => None,
         };
+        let uniones: Vec<_> = self
+            .simulador
+            .uniones()
+            .iter()
+            .filter_map(|r| Some((r.union, r.semaforo()?)))
+            .collect();
         let escena = crate::escena_simulacion::armar(
             &piezas,
             exageracion,
             &self.paleta,
-            self.doc.seleccion(),
             clave,
+            &self.doc,
             vuelco,
+            &uniones,
         );
         self.visor.poner_simulacion(Some(escena));
     }
@@ -1498,6 +1545,7 @@ impl eframe::App for AppGarlopa {
             .response
             .rect;
 
+        self.actualizar_animacion_vuelco(ui.ctx());
         self.actualizar_escena_simulacion();
         let central = egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
@@ -2222,7 +2270,13 @@ impl TabViewer for VisorDePestanas<'_> {
                 paneles::materiales::ui(ui, self.doc, self.paleta, &mut self.paneles.materiales)
             }
             Pestana::Uniones => {
-                paneles::uniones::ui(ui, self.doc, self.paleta, &mut self.paneles.uniones);
+                paneles::uniones::ui(
+                    ui,
+                    self.doc,
+                    self.paleta,
+                    &mut self.paneles.uniones,
+                    self.simulador.uniones(),
+                );
             }
             Pestana::Simulacion => {
                 paneles::simulacion::ui(
@@ -2504,6 +2558,80 @@ mod tests {
     /// test, no está en los datos), cada puerta lleva el suyo cerca del canto libre y el
     /// cajón al centro; «Abrir todo» abre las dos puertas y el cajón, y «Cerrar todo» los
     /// vuelve a su lugar.
+    /// El módulo con 20 kg en el estante (melamina de 680 kg/m³, con fuente):
+    /// - Estante de 564 × 380 × 18: pesa 0,00385776 m³ × 680 = 2,623 kg. Cada lado
+    ///   sostiene la mitad de 22,623 kg: 110,97 N. Dos soportes por lado aguantan
+    ///   2 × 196,2 = 392,4 N (Häfele): usa el 28 %, verde.
+    /// - Puerta de 299 × 18 × 516: 1,888 kg = 18,53 N (el tirador no se pesa). Con 2
+    ///   bisagras Blum admite 6,8 kg = 66,71 N: verde.
+    /// - Cajón (frente de 600 × 18 × 200 y dos costados de 18 × 380 × 150): 2,864 kg =
+    ///   28,10 N, la mitad en cada corredera; el par aguanta 45,5 kg (Accuride), cada una
+    ///   223,18 N: verde.
+    ///
+    /// Las demás uniones (tarugos del piso, minifix del techo, ranuras del fondo y el frente
+    /// encolado) no sostienen nada.
+    #[test]
+    fn el_modulo_cargado_tiene_semaforo_en_sus_uniones() {
+        use simulacion::flexion::Semaforo;
+        use simulacion::uniones::{Estado, uniones};
+        let mut doc = documento_con_datos();
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        let estante = doc
+            .proyecto
+            .piezas
+            .values()
+            .find(|p| p.nombre == "Estante")
+            .map(|p| p.id)
+            .unwrap_or_else(|| panic!("estante"));
+        let carga = nucleo::Carga {
+            id: doc.proyecto.reservar_id_carga(),
+            pieza: estante,
+            tipo: nucleo::TipoCarga::Distribuida { kg: 20.0 },
+            sostenida: true,
+            nombre: String::new(),
+        };
+        doc.proyecto.cargas.insert(carga.id, carga);
+        let flexion =
+            simulacion::flexion::flexion(&doc.proyecto, &crate::simulador::propiedades(&doc));
+        let moviles = simulacion::cinematica::moviles(&doc.proyecto);
+        let datos = crate::simulador::datos_uniones(&doc, &crate::simulador::datos_vuelco(&doc));
+        let r = uniones(&doc.proyecto, &flexion, &moviles, &datos);
+        assert_eq!(r.len(), doc.proyecto.uniones.len());
+        let g = simulacion::flexion::GRAVEDAD;
+        let esperado = |tipo: TipoUnion| match tipo {
+            TipoUnion::Sistema32 => Some((22.6232768 * g / 2.0, 2.0 * 196.2)),
+            TipoUnion::Bisagras => Some((0.299 * 0.018 * 0.516 * 680.0 * g, 6.8 * g)),
+            TipoUnion::Correderas => Some((
+                (0.6 * 0.018 * 0.2 + 2.0 * 0.018 * 0.38 * 0.15) * 680.0 * g / 2.0,
+                45.5 * g / 2.0,
+            )),
+            _ => None,
+        };
+        for u in &r {
+            match (esperado(u.tipo), u.estado) {
+                (
+                    Some((fuerza, capacidad)),
+                    Estado::Calculada {
+                        capacidad_n,
+                        semaforo,
+                        ..
+                    },
+                ) => {
+                    assert!(
+                        (u.fuerza_n - fuerza).abs() < 1e-3,
+                        "{:?}: {}",
+                        u.tipo,
+                        u.fuerza_n
+                    );
+                    assert!((capacidad_n - capacidad).abs() < 1e-6, "{:?}", u.tipo);
+                    assert_eq!(semaforo, Semaforo::Verde);
+                }
+                (None, Estado::SinCarga) => {}
+                otro => panic!("{:?}: {otro:?}", u.tipo),
+            }
+        }
+    }
+
     #[test]
     fn el_modulo_lleva_tiradores_y_se_abre_todo() {
         use nucleo::herrajes::ModeloTirador;

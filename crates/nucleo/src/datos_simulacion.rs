@@ -93,6 +93,54 @@ pub struct DatosSimulacion {
     pub presets_carga: Vec<PresetCarga>,
     #[serde(default)]
     pub vuelco: DatosVuelco,
+    /// Capacidades medidas o declaradas de las uniones (cada una con su condición).
+    #[serde(default)]
+    pub capacidades_uniones: Vec<CapacidadUnion>,
+}
+
+/// Qué esfuerzo aguanta una capacidad de [`CapacidadUnion`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Esfuerzo {
+    #[default]
+    Extraccion,
+    Corte,
+    Momento,
+}
+
+/// Si una capacidad es de un elemento (un tarugo, un soporte) o de la unión entera.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Por {
+    #[default]
+    Elemento,
+    Union,
+}
+
+/// Lo que aguanta un tipo de unión en una condición de ensayo (`capacidades_uniones`).
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct CapacidadUnion {
+    /// El id del ensamble (`data/ensambles.json`).
+    pub id: String,
+    pub esfuerzo: Esfuerzo,
+    pub por: Por,
+    /// N o N·mm.
+    pub unidad: String,
+    pub condicion: String,
+    pub valor_n: Dato,
+}
+
+impl DatosSimulacion {
+    /// La primera capacidad con valor de `id` para `esfuerzo`, por elemento o por unión.
+    pub fn capacidad(&self, id: &str, esfuerzo: Esfuerzo, por: Por) -> Option<&CapacidadUnion> {
+        self.capacidades_uniones.iter().find(|c| {
+            c.id == id
+                && c.esfuerzo == esfuerzo
+                && c.por == por
+                && c.valor_n.valor_o_centro().is_some()
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -148,6 +196,14 @@ mod tests {
                 .iter()
                 .all(|p| p.valor.tiene_fuente_si_tiene_valor())
         );
+        assert!(
+            d.capacidades_uniones
+                .iter()
+                .all(|c| c.valor_n.tiene_fuente_si_tiene_valor())
+        );
+        // El soporte de estante de Häfele: 80 kg para 4, 196,2 N cada uno.
+        let soporte = d.capacidad("soporte_estante", Esfuerzo::Corte, Por::Elemento);
+        assert_eq!(soporte.and_then(|c| c.valor_n.valor), Some(196.2));
     }
 
     #[test]

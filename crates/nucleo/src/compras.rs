@@ -117,6 +117,16 @@ pub struct ItemHerraje {
     pub cantidad: u32,
 }
 
+/// Tiradores de un mismo modelo.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CompraTirador {
+    /// Id del modelo en los datos.
+    pub modelo: String,
+    pub tipo: crate::tirador::TipoTirador,
+    pub entre_agujeros: f64,
+    pub cantidad: u32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompraTapacanto {
     pub tipo: Tapacanto,
@@ -136,6 +146,8 @@ pub struct Compras {
     pub maderas: Vec<CompraMadera>,
     pub placas: Vec<CompraPlaca>,
     pub herrajes: Vec<ItemHerraje>,
+    /// Tiradores por modelo (visibles o no: se compran igual que los herrajes).
+    pub tiradores: Vec<CompraTirador>,
     pub tapacantos: Vec<CompraTapacanto>,
     pub cola: Option<CompraCola>,
     /// Piezas que no salen de ninguna tabla o placa comercial (más grandes que todas).
@@ -231,6 +243,17 @@ pub fn compras<'m>(
     }
 
     c.herrajes = contar_herrajes(proyecto, mecanizados);
+    for t in proyecto.tiradores.values() {
+        match c.tiradores.iter_mut().find(|x| x.modelo == t.modelo) {
+            Some(x) => x.cantidad += 1,
+            None => c.tiradores.push(CompraTirador {
+                modelo: t.modelo.clone(),
+                tipo: t.tipo,
+                entre_agujeros: t.entre_agujeros,
+                cantidad: 1,
+            }),
+        }
+    }
     c.tapacantos = contar_tapacantos(despiece, insumos, &mut faltan);
 
     let area_mm2: f64 = mecanizados.encolado_mm2.iter().map(|(_, a)| a).sum();

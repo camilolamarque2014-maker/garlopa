@@ -8,7 +8,7 @@ use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
 use glam::DVec3;
 use nucleo::herrajes::{DatosHerrajes, PiezasDeLaUnion, TipoMaterial};
 use nucleo::union::TipoUnion;
-use nucleo::{Ancla, Catalogo, Comando, IdMaterial, Material, Pieza, Union};
+use nucleo::{Ancla, Catalogo, Comando, IdMaterial, IdPieza, Material, Pieza, Union};
 use render::{Proyeccion, Vista};
 
 use crate::archivo::{Archivo, Pedido};
@@ -317,6 +317,17 @@ impl AppGarlopa {
                 app.dock.set_active_tab(lugar).ok();
             }
         }
+        // Solo para desarrollo: `GARLOPA_PROBAR=1` arranca con Probar y todo abierto
+        // (`GARLOPA_PROBAR=0.5`, todo abierto a la mitad).
+        if let Ok(valor) = std::env::var("GARLOPA_PROBAR") {
+            app.herramienta = Herramienta::probar();
+            app.doc.actualizar_moviles();
+            let f: f64 = valor.replace(',', ".").parse().unwrap_or(1.0);
+            let uniones: Vec<_> = app.doc.moviles().moviles.iter().map(|m| m.union).collect();
+            for u in uniones {
+                app.doc.abrir(u, f);
+            }
+        }
         // Solo para desarrollo: arrancar con la pestaña Despiece al frente
         // (`GARLOPA_DESPIECE=1`, o `compras` para la lista de compras).
         if let Ok(valor) = std::env::var("GARLOPA_DESPIECE") {
@@ -481,6 +492,9 @@ impl AppGarlopa {
                 i.consume_key(Modifiers::NONE, Key::K),
             )
         });
+        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::A)) {
+            self.elegir_herramienta(Herramienta::probar());
+        }
         if cargas {
             self.elegir_herramienta(Herramienta::cargas());
         }
@@ -940,6 +954,38 @@ impl AppGarlopa {
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::cargas());
+            }
+            if ui
+                .add(Button::selectable(
+                    self.herramienta.es_probar(),
+                    t::HERRAMIENTA_PROBAR,
+                ))
+                .on_hover_text(format!(
+                    "{} ({}). {}",
+                    t::HERRAMIENTA_PROBAR,
+                    t::ATAJO_PROBAR,
+                    t::PROBAR_AYUDA
+                ))
+                .clicked()
+            {
+                self.elegir_herramienta(Herramienta::probar());
+            }
+            if self.herramienta.es_probar() || self.doc.hay_abiertos() {
+                if ui
+                    .add_enabled(
+                        !self.doc.moviles().moviles.is_empty(),
+                        Button::new(t::PROBAR_ABRIR_TODO),
+                    )
+                    .clicked()
+                {
+                    self.doc.abrir_todo();
+                }
+                if ui
+                    .add_enabled(self.doc.hay_abiertos(), Button::new(t::PROBAR_CERRAR_TODO))
+                    .clicked()
+                {
+                    self.doc.cerrar_todo();
+                }
             }
             ui.separator();
             ui.label(RichText::new(t::HERRAMIENTAS_MATERIAL).color(self.paleta.texto_tenue));
@@ -1431,6 +1477,7 @@ impl eframe::App for AppGarlopa {
         let ctx = ui.ctx().clone();
         self.rendimiento.registrar_cuadro();
         self.doc.actualizar_avisos();
+        self.doc.actualizar_moviles();
         // Con una ventana de bienvenida o del taller abierta, las teclas son de ella.
         if self.bienvenida.is_none() && self.asistente_taller.is_none() {
             self.atajos(&ctx);
@@ -1727,7 +1774,8 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         otro => otro,
     };
     let ranura = nucleo::union::Parametros::Ranura { holgura: 0.0 };
-    let pares: [(usize, usize, &nucleo::union::Parametros); 14] = [
+    let cola = nucleo::union::Parametros::Encolado;
+    let pares: [(usize, usize, &nucleo::union::Parametros); 16] = [
         (2, 0, &tarugos),
         (2, 1, &tarugos),
         (3, 0, &sistema_32),
@@ -1742,6 +1790,8 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         (7, 1, &bisagras),
         (0, 9, &correderas),
         (1, 10, &correderas),
+        (8, 9, &cola),
+        (8, 10, &cola),
     ];
     let mut uniones = Vec::new();
     for (a, b, parametros) in pares {
@@ -1756,6 +1806,12 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         });
     }
     doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);
+    // Tiradores en las puertas y el cajón, si los datos traen algún modelo.
+    let frentes: Vec<IdPieza> = [6, 7, 8]
+        .iter()
+        .filter_map(|i| ids.get(*i).copied())
+        .collect();
+    doc.poner_tiradores(&frentes);
 }
 
 /// Cómoda alta y angosta de melamina de 18, de 500 × 450 × 1400, con cinco cajones de
@@ -1880,6 +1936,10 @@ fn cargar_demo_comoda(doc: &mut Documento) {
         });
     }
     doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);
+    let frentes: Vec<IdPieza> = (0..CAJONES)
+        .filter_map(|k| ids.get(5 + k * 5).copied())
+        .collect();
+    doc.poner_tiradores(&frentes);
 }
 
 /// Dos cajas de algarrobo de 400 × 250 × 120 con tablas de 18 (las esquinas
@@ -2406,6 +2466,81 @@ mod tests {
         doc.seleccionar([estante], false);
         doc.borrar_seleccion();
         assert!(doc.proyecto.cargas.is_empty());
+    }
+
+    /// Modo Probar y tiradores en el módulo: con un modelo de tirador (inventado para el
+    /// test, no está en los datos), cada puerta lleva el suyo cerca del canto libre y el
+    /// cajón al centro; «Abrir todo» abre las dos puertas y el cajón, y «Cerrar todo» los
+    /// vuelve a su lugar.
+    #[test]
+    fn el_modulo_lleva_tiradores_y_se_abre_todo() {
+        use nucleo::herrajes::ModeloTirador;
+        use nucleo::material::Dato;
+        let mut doc = documento_con_datos();
+        let mm = |v: f64| Dato {
+            valor: Some(v),
+            ..Dato::default()
+        };
+        doc.herrajes.tiradores = vec![ModeloTirador {
+            id: "prueba".into(),
+            nombre: "Prueba".into(),
+            tipo: nucleo::TipoTirador::Barra,
+            entre_agujeros_mm: mm(128.0),
+            largo_mm: mm(148.0),
+            sobresale_mm: mm(35.0),
+            diametro_mm: mm(12.0),
+            fuente_general: String::new(),
+        }];
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        doc.actualizar_moviles();
+        assert_eq!(doc.moviles().moviles.len(), 3, "{:?}", doc.moviles());
+        assert_eq!(doc.proyecto.tiradores.len(), 3);
+        let en_modelo = |doc: &Documento, nombre: &str| {
+            let p = doc
+                .proyecto
+                .piezas
+                .values()
+                .find(|p| p.nombre == nombre)
+                .unwrap_or_else(|| panic!("{nombre}"));
+            let t = doc
+                .proyecto
+                .tiradores_de(p.id)
+                .next()
+                .unwrap_or_else(|| panic!("tirador de {nombre}"));
+            (
+                p.transformacion.aplicar(t.centro),
+                p.transformacion.rotacion * t.direccion,
+            )
+        };
+        // Puerta izquierda (x de 0 a 299, bisagras a la izquierda): canto libre en 299,
+        // tirador vertical en x = 249, a media altura (202 + 258 = 460), en la cara de afuera.
+        let (c, d) = en_modelo(&doc, "Puerta izquierda");
+        assert!(c.distance(DVec3::new(249.0, -18.0, 460.0)) < 1e-6, "{c}");
+        assert!(d.z.abs() > 0.999);
+        // Puerta derecha (x de 301 a 600): canto libre en 301, tirador en 351.
+        let (c, _) = en_modelo(&doc, "Puerta derecha");
+        assert!((c.x - 351.0).abs() < 1e-6, "{c}");
+        // Cajón: al centro del frente, horizontal.
+        let (c, d) = en_modelo(&doc, "Frente del cajón");
+        assert!(c.distance(DVec3::new(300.0, -18.0, 100.0)) < 1e-6, "{c}");
+        assert!(d.z.abs() < 1e-9);
+
+        doc.abrir_todo();
+        let abiertas = doc.piezas_abiertas();
+        assert_eq!(
+            abiertas.len(),
+            5,
+            "dos puertas y el cajón (frente y costados)"
+        );
+        let frente = abiertas
+            .iter()
+            .find(|p| p.nombre == "Frente del cajón")
+            .unwrap_or_else(|| panic!("frente"));
+        assert!(frente.transformacion.aplicar(DVec3::ZERO).y < -18.0 - 100.0);
+        let modelo = doc.modelo();
+        doc.cerrar_todo();
+        assert!(!doc.hay_abiertos() && doc.piezas_abiertas().is_empty());
+        assert_eq!(doc.modelo(), modelo, "abrir no cambia el modelo");
     }
 
     /// El criterio de cierre de la Fase 4: la cómoda alta y angosta vacía no vuelca; con

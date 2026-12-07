@@ -428,6 +428,30 @@ fn secciones_compras(doc: &Documento, c: &Compras) -> Vec<Seccion> {
         });
     }
 
+    if !c.tiradores.is_empty() {
+        let filas = c
+            .tiradores
+            .iter()
+            .map(|x| {
+                vec![
+                    t::nombre_tirador(x.tipo, x.entre_agujeros),
+                    x.modelo.clone(),
+                    x.cantidad.to_string(),
+                ]
+            })
+            .collect();
+        v.push(Seccion {
+            titulo: t::COMPRAS_TIRADORES.to_owned(),
+            columnas: vec![
+                Columna::new(t::COL_HERRAJE, 3.0, Alineacion::Izquierda),
+                Columna::new(t::COL_MODELO, 2.0, Alineacion::Izquierda),
+                Columna::new(t::COL_CANTIDAD, 1.2, Alineacion::Derecha),
+            ],
+            filas,
+            notas: Vec::new(),
+        });
+    }
+
     let mut filas = Vec::new();
     for tc in &c.tapacantos {
         filas.push(vec![

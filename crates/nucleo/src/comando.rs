@@ -14,6 +14,7 @@ use crate::grupo::{Grupo, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdPieza, Pieza};
 use crate::proyecto::Proyecto;
+use crate::tirador::{IdTirador, Tirador};
 use crate::union::{IdUnion, Union};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -64,6 +65,12 @@ pub enum Comando {
     CrearAnclajes(Vec<Anclaje>),
     /// Saca anclajes.
     BorrarAnclajes(Vec<IdAnclaje>),
+    /// Agrega tiradores (con ids de [`Proyecto::reservar_id_tirador`]).
+    CrearTiradores(Vec<Tirador>),
+    /// Saca tiradores.
+    BorrarTiradores(Vec<IdTirador>),
+    /// Cambia tiradores que ya existen (el lugar o el modelo).
+    ReemplazarTiradores(Vec<Tirador>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -129,6 +136,14 @@ pub enum ErrorModelo {
     AnclajeInvalido(IdAnclaje),
     #[error("la pieza {0:?} tiene cargas o anclajes: primero hay que borrarlos")]
     PiezaConCargas(IdPieza),
+    #[error("el tirador {0:?} no existe")]
+    TiradorInexistente(IdTirador),
+    #[error("ya hay un tirador con el id {0:?}")]
+    TiradorRepetido(IdTirador),
+    #[error("el tirador {0:?} tiene medidas o ejes inválidos")]
+    TiradorInvalido(IdTirador),
+    #[error("la pieza {0:?} tiene tiradores: primero hay que borrarlos")]
+    PiezaConTiradores(IdPieza),
 }
 
 impl Comando {
@@ -181,6 +196,12 @@ impl Comando {
                 }
                 if let Some(id) = ids.iter().find(|id| proyecto.tiene_cargas_o_anclajes(**id)) {
                     return Err(ErrorModelo::PiezaConCargas(*id));
+                }
+                if let Some(id) = ids
+                    .iter()
+                    .find(|id| proyecto.tiradores_de(**id).next().is_some())
+                {
+                    return Err(ErrorModelo::PiezaConTiradores(*id));
                 }
             }
             Comando::ReemplazarPiezas(piezas) => {
@@ -411,6 +432,37 @@ impl Comando {
                     return Err(ErrorModelo::AnclajeInexistente(*id));
                 }
             }
+            Comando::CrearTiradores(tiradores) => {
+                if tiradores.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for t in tiradores {
+                    if proyecto.tiradores.contains_key(&t.id) || !vistos.insert(t.id) {
+                        return Err(ErrorModelo::TiradorRepetido(t.id));
+                    }
+                    validar_tirador(proyecto, t)?;
+                }
+            }
+            Comando::BorrarTiradores(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.tiradores.contains_key(id)) {
+                    return Err(ErrorModelo::TiradorInexistente(*id));
+                }
+            }
+            Comando::ReemplazarTiradores(tiradores) => {
+                if tiradores.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                for t in tiradores {
+                    if !proyecto.tiradores.contains_key(&t.id) {
+                        return Err(ErrorModelo::TiradorInexistente(t.id));
+                    }
+                    validar_tirador(proyecto, t)?;
+                }
+            }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -569,6 +621,27 @@ impl Comando {
                     .collect();
                 Comando::CrearAnclajes(borrados)
             }
+            Comando::CrearTiradores(tiradores) => {
+                let ids = tiradores.iter().map(|t| t.id).collect();
+                for t in tiradores {
+                    proyecto.tiradores.insert(t.id, t);
+                }
+                Comando::BorrarTiradores(ids)
+            }
+            Comando::BorrarTiradores(ids) => {
+                let borrados = ids
+                    .iter()
+                    .filter_map(|id| proyecto.tiradores.remove(id))
+                    .collect();
+                Comando::CrearTiradores(borrados)
+            }
+            Comando::ReemplazarTiradores(tiradores) => {
+                let anteriores = tiradores
+                    .into_iter()
+                    .filter_map(|t| proyecto.tiradores.insert(t.id, t))
+                    .collect();
+                Comando::ReemplazarTiradores(anteriores)
+            }
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
                     .into_iter()
@@ -579,6 +652,17 @@ impl Comando {
             }
         }
     }
+}
+
+/// Un tirador tiene que estar sobre una pieza que exista, con medidas válidas.
+fn validar_tirador(proyecto: &Proyecto, t: &Tirador) -> Result<(), ErrorModelo> {
+    if !proyecto.piezas.contains_key(&t.pieza) {
+        return Err(ErrorModelo::PiezaInexistente(t.pieza));
+    }
+    if !t.es_valido() {
+        return Err(ErrorModelo::TiradorInvalido(t.id));
+    }
+    Ok(())
 }
 
 /// Una carga tiene que estar sobre una pieza que exista, con un peso válido.
@@ -987,6 +1071,59 @@ mod tests {
         assert_eq!(
             Comando::CambiarOpcionesDespiece(negativa).aplicar(&mut p),
             Err(ErrorModelo::OpcionesInvalidas)
+        );
+    }
+
+    #[test]
+    fn tiradores_ida_y_vuelta() {
+        use crate::tirador::{TipoTirador, Tirador};
+        use glam::DVec3;
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let ia = a.id;
+        if let Err(e) = Comando::CrearPiezas(vec![a]).aplicar(&mut p) {
+            panic!("{e}");
+        }
+        let vacio = p.clone();
+        let t = Tirador {
+            id: p.reservar_id_tirador(),
+            pieza: ia,
+            modelo: "barra".into(),
+            tipo: TipoTirador::Barra,
+            entre_agujeros: 128.0,
+            largo: 148.0,
+            sobresale: 35.0,
+            diametro: 12.0,
+            centro: DVec3::new(100.0, 50.0, 18.0),
+            normal: DVec3::Z,
+            direccion: DVec3::X,
+        };
+        let inverso = Comando::CrearTiradores(vec![t.clone()])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.tiradores.len(), 1);
+        // La pieza no se puede borrar mientras tenga el tirador.
+        assert_eq!(
+            Comando::BorrarPiezas(vec![ia]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaConTiradores(ia))
+        );
+        // Moverlo y deshacer.
+        let mut movido = t.clone();
+        movido.centro.x = 200.0;
+        let vuelta = Comando::ReemplazarTiradores(vec![movido])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.tiradores[&t.id].centro.x, 200.0);
+        vuelta.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.tiradores[&t.id], t);
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.tiradores, vacio.tiradores);
+        // Uno inválido no entra.
+        let mut malo = t;
+        malo.diametro = 0.0;
+        assert_eq!(
+            Comando::CrearTiradores(vec![malo.clone()]).aplicar(&mut p),
+            Err(ErrorModelo::TiradorInvalido(malo.id))
         );
     }
 

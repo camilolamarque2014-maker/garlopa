@@ -114,6 +114,17 @@ impl Documento {
         if !anclajes.is_empty() {
             comandos.insert(0, Comando::BorrarAnclajes(anclajes));
         }
+        // Y con los tiradores.
+        let tiradores: Vec<nucleo::IdTirador> = self
+            .proyecto
+            .tiradores
+            .values()
+            .filter(|t| ids.contains(&t.pieza))
+            .map(|t| t.id)
+            .collect();
+        if !tiradores.is_empty() {
+            comandos.insert(0, Comando::BorrarTiradores(tiradores));
+        }
         comandos.push(Comando::BorrarPiezas(ids.into_iter().collect()));
         self.ejecutar(lote(comandos), t::ACCION_BORRAR);
     }

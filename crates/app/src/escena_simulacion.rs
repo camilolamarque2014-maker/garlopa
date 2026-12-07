@@ -252,6 +252,9 @@ fn agregar_vuelco(e: &mut Escena, doc: &Documento, r: &vuelco::Resultado, paleta
             let mut cara = srgb(doc.color_de_pieza(p));
             cara[3] = OPACIDAD_ABIERTOS;
             crate::escena_modelo::agregar_pieza(e, &movida, cara, tenue);
+            for t in doc.proyecto.tiradores_de(*id) {
+                crate::escena_modelo::agregar_tirador(e, t, &movida, None);
+            }
         }
     }
 

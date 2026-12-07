@@ -21,6 +21,7 @@ pub mod medida;
 pub mod pieza;
 pub mod proyecto;
 pub mod taller;
+pub mod tirador;
 pub mod union;
 
 pub use carga::{Anclaje, Carga, IdAnclaje, IdCarga, TipoCarga};
@@ -31,4 +32,5 @@ pub use historial::Historial;
 pub use material::{Catalogo, IdMaterial, Material};
 pub use pieza::{IdPieza, Medidas, Movimiento, Pieza, Transformacion};
 pub use proyecto::Proyecto;
+pub use tirador::{IdTirador, TipoTirador, Tirador};
 pub use union::{IdUnion, Union};

@@ -18,12 +18,9 @@
 //! Escenarios (seleccionables y combinables): mueble vacío (ninguno marcado), cajones y
 //! puertas abiertos, carga en el cajón abierto, fuerza horizontal arriba y cargas de uso.
 //!
-//! - **Cajones:** el costado con corredera, más todo lo que está unido a él por uniones
-//!   fijas, se corre hacia afuera el largo de la corredera (extracción total). La corredera
-//!   dice dónde está el frente.
-//! - **Puertas:** giran 90° alrededor del eje de sus bisagras (solo las de eje vertical),
-//!   hacia afuera del mueble.
-//! - Se mueven solo para el cálculo: el modelo no cambia.
+//! - **Cajones y puertas** ([`crate::cinematica`]): los cajones salen todo lo que da la
+//!   corredera y las puertas giran 90° (6.2), aunque su bisagra abra más. Se mueven solo
+//!   para el cálculo: el modelo no cambia.
 //! - **Carga en el cajón:** la del ensayo ASTM F2057-23 (con fuente en
 //!   `data/simulacion.json`), colgada del frente del cajón abierto que más lo hace volcar.
 //!   Como en el ensayo, abre todos los cajones y puertas aunque el escenario 2 no esté
@@ -33,16 +30,14 @@
 //!   no más alto que 1422 mm, en la dirección más desfavorable.
 //! - **Anclaje:** con un anclaje a la pared el mueble no vuelca; igual se calcula el margen.
 
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::HashMap;
 
-use geometria::contacto::TipoContacto;
-use geometria::uniones::calcular_en;
 use glam::{DVec2, DVec3};
 use nucleo::carga::TipoCarga;
 use nucleo::pieza::Movimiento;
-use nucleo::union::{Parametros, TipoHerraje, TipoUnion};
 use nucleo::{IdMaterial, IdPieza, Pieza, Proyecto};
 
+use crate::cinematica;
 use crate::flexion::GRAVEDAD;
 
 /// Una esquina que está a menos de esto (mm) del punto más bajo toca el piso.
@@ -52,8 +47,6 @@ const TOLERANCIA_PISO: f64 = 0.5;
 pub const ALTURA_MAXIMA_FUERZA: f64 = 1422.0;
 /// Ángulo de apertura de las puertas en el escenario 2 (6.2).
 const APERTURA_PUERTA: f64 = std::f64::consts::FRAC_PI_2;
-/// Coseno mínimo entre el eje de las bisagras y la vertical para abrir la puerta.
-const EJE_VERTICAL: f64 = 0.9;
 
 /// Qué escenarios se suman. Todos en `false` es el mueble vacío.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -422,148 +415,25 @@ pub fn envolvente(puntos: &[DVec2]) -> Vec<DVec2> {
     casco
 }
 
-/// Las piezas que se mueven juntas con `inicio`: las unidas por uniones fijas (no
-/// bisagras ni correderas). `None` si llega a una pieza del cuerpo del mueble.
-fn grupo(proyecto: &Proyecto, inicio: IdPieza, cuerpo: &HashSet<IdPieza>) -> Option<Vec<IdPieza>> {
-    let mut vistos = BTreeSet::from([inicio]);
-    let mut cola = VecDeque::from([inicio]);
-    while let Some(id) = cola.pop_front() {
-        for u in proyecto.uniones_de(id) {
-            if matches!(u.tipo(), TipoUnion::Bisagras | TipoUnion::Correderas) {
-                continue;
-            }
-            let Some(otra) = u.otra(id) else {
-                continue;
-            };
-            if cuerpo.contains(&otra) {
-                return None;
-            }
-            if vistos.insert(otra) {
-                cola.push_back(otra);
-            }
-        }
-    }
-    Some(vistos.into_iter().collect())
-}
-
-/// Los cajones (con su corredera) y las puertas (con sus bisagras), con el movimiento
-/// que los abre.
+/// Los cajones y puertas abiertos para el vuelco: los cajones todo afuera y las puertas a
+/// 90° (6.2), con los avisos de lo que no se pudo abrir.
 pub fn moviles(proyecto: &Proyecto, avisos: &mut Vec<Aviso>) -> Vec<Movil> {
-    // Cada movimiento posible: (lo que se mueve, el cuerpo donde se apoya, cómo, si es
-    // cajón, hacia afuera).
-    let mut candidatos: Vec<(IdPieza, IdPieza, Movimiento, bool, DVec3)> = Vec::new();
-    let mut no_verticales = 0;
-    for u in proyecto.uniones.values() {
-        match u.parametros {
-            Parametros::Correderas { largo, .. } => {
-                let r = calcular_en(u, proyecto);
-                let (Some(c), Some(h)) = (r.contacto.as_ref(), r.herrajes.first()) else {
-                    continue;
-                };
-                if !matches!(h.tipo, TipoHerraje::Corredera { .. }) {
-                    continue;
-                }
-                // `eje` apunta hacia atrás del cajón.
-                let afuera = -h.eje;
-                candidatos.push((
-                    c.entrante,
-                    c.base,
-                    Movimiento::traslacion(afuera * largo),
-                    true,
-                    afuera,
-                ));
-            }
-            Parametros::Bisagras { .. } => {
-                let r = calcular_en(u, proyecto);
-                let Some(c) = r.contacto.as_ref() else {
-                    continue;
-                };
-                let (puerta, lateral) = if c.tipo == TipoContacto::ConLuz {
-                    (c.entrante, c.base)
-                } else {
-                    (c.base, c.entrante)
-                };
-                let (Some(pp), Some(pl)) = (proyecto.pieza(puerta), proyecto.pieza(lateral)) else {
-                    continue;
-                };
-                if c.u.z.abs() < EJE_VERTICAL {
-                    no_verticales += 1;
-                    continue;
-                }
-                match abrir_puerta(pp, pl, c.u) {
-                    Some((m, afuera)) => candidatos.push((puerta, lateral, m, false, afuera)),
-                    None => no_verticales += 1,
-                }
-            }
-            _ => {}
-        }
+    let m = cinematica::moviles(proyecto);
+    if m.no_verticales > 0 {
+        avisos.push(Aviso::PuertaNoVertical(m.no_verticales));
     }
-    if no_verticales > 0 {
-        avisos.push(Aviso::PuertaNoVertical(no_verticales));
+    if m.trabados > 0 {
+        avisos.push(Aviso::MovilTrabado(m.trabados));
     }
-    let cuerpo: HashSet<IdPieza> = candidatos.iter().map(|c| c.1).collect();
-    let mut hechos: HashSet<Vec<IdPieza>> = HashSet::new();
-    let mut trabados = 0;
-    let mut v = Vec::new();
-    for (inicio, _, movimiento, es_cajon, afuera) in candidatos {
-        let Some(piezas) = grupo(proyecto, inicio, &cuerpo) else {
-            trabados += 1;
-            continue;
-        };
-        // Un cajón con dos correderas aparece dos veces: se mueve una sola.
-        if !hechos.insert(piezas.clone()) {
-            continue;
-        }
-        v.push(Movil {
-            piezas,
-            movimiento,
-            es_cajon,
-            afuera,
-        });
-    }
-    if trabados > 0 {
-        avisos.push(Aviso::MovilTrabado(trabados));
-    }
-    v
-}
-
-/// Gira la puerta 90° alrededor del eje de sus bisagras, hacia afuera del mueble. Devuelve
-/// el movimiento y hacia dónde queda afuera.
-fn abrir_puerta(puerta: &Pieza, lateral: &Pieza, eje: DVec3) -> Option<(Movimiento, DVec3)> {
-    let centro = |p: &Pieza| p.transformacion.aplicar(p.medidas.como_vector() * 0.5);
-    let (cp, cl) = (centro(puerta), centro(lateral));
-    let eje = DVec3::new(0.0, 0.0, eje.z.signum());
-    // Afuera: la normal de la cara grande de la puerta que mira lejos del lateral.
-    let mut afuera = (puerta.transformacion.rotacion * DVec3::Z).with_z(0.0);
-    afuera = afuera.normalize_or_zero();
-    if afuera == DVec3::ZERO {
-        return None;
-    }
-    if afuera.dot(cp - cl) < 0.0 {
-        afuera = -afuera;
-    }
-    // A lo ancho de la puerta, hacia el lado de las bisagras (donde está el lateral).
-    let mut hacia = eje.cross(afuera).normalize_or_zero();
-    if hacia.dot(cl - cp) < 0.0 {
-        hacia = -hacia;
-    }
-    let esquinas = puerta.esquinas();
-    let max = |d: DVec3| {
-        esquinas
-            .iter()
-            .map(|e| e.dot(d))
-            .fold(f64::NEG_INFINITY, f64::max)
-    };
-    // El pivote: el canto de las bisagras, en la cara de afuera.
-    let pivote = hacia * max(hacia) + afuera * max(afuera) + DVec3::Z * cp.z;
-    // Se elige el sentido que lleva la puerta (que está hacia −hacia del pivote) afuera.
-    let mas = Movimiento::rotacion(pivote, eje, APERTURA_PUERTA);
-    let m = if (mas.rotacion * -hacia).dot(afuera) > 0.0 {
-        mas
-    } else {
-        Movimiento::rotacion(pivote, eje, -APERTURA_PUERTA)
-    };
-    Some((m, afuera))
+    m.moviles
+        .into_iter()
+        .map(|x| Movil {
+            movimiento: x.girada(APERTURA_PUERTA),
+            es_cajon: x.es_cajon(),
+            afuera: x.afuera,
+            piezas: x.piezas,
+        })
+        .collect()
 }
 
 /// El punto del frente de un cajón abierto: lo más afuera del cajón, al medio a lo ancho y
@@ -596,7 +466,7 @@ mod tests {
     use super::*;
     use nucleo::Union;
     use nucleo::carga::{Anclaje, Carga, IdAnclaje, IdCarga};
-    use nucleo::union::IdUnion;
+    use nucleo::union::{IdUnion, Parametros};
 
     /// Todo de 1000 kg/m³ (1 kg por dm³), para hacer las cuentas a mano.
     fn datos() -> DatosVuelco {
@@ -827,23 +697,6 @@ mod tests {
         assert_eq!(r.estado, Estado::Anclado);
         // El cálculo sigue diciendo cuánto le falta: sin el anclaje volcaría.
         assert!(r.margen < 0.0);
-    }
-
-    #[test]
-    fn la_puerta_gira_hacia_afuera_sobre_el_canto_de_las_bisagras() {
-        // Lateral en x 0..18; puerta de 300 × 18 × 600 delante (y −18..0), con las bisagras
-        // del lado del lateral. El pivote es la esquina de afuera de ese canto (0, −18), y
-        // la punta libre (300, −18) termina en (0, −318).
-        let lateral = pieza(1, [0.0, 0.0, 0.0], [18.0, 400.0, 600.0]);
-        let puerta = pieza(2, [0.0, -18.0, 0.0], [300.0, 18.0, 600.0]);
-        let (m, afuera) =
-            abrir_puerta(&puerta, &lateral, DVec3::Z).unwrap_or_else(|| panic!("no abrió"));
-        assert!(afuera.distance(DVec3::NEG_Y) < 1e-9);
-        let punta = m.aplicar_punto(DVec3::new(300.0, -18.0, 300.0));
-        assert!(
-            punta.distance(DVec3::new(0.0, -318.0, 300.0)) < 1e-9,
-            "{punta}"
-        );
     }
 
     #[test]

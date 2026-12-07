@@ -4,6 +4,7 @@
 //! `nucleo`. La selección no es parte del modelo: no entra al historial.
 
 mod anotaciones;
+mod aperturas;
 mod edicion;
 mod uniones;
 
@@ -85,6 +86,11 @@ pub struct Documento {
     /// Los avisos de las uniones (validaciones en vivo) y de qué estado del modelo son.
     avisos: Vec<Aviso>,
     modelo_avisos: Option<u64>,
+    /// Cajones y puertas del modelo (modo Probar) y de qué estado del modelo son.
+    moviles: simulacion::cinematica::Moviles,
+    modelo_moviles: Option<u64>,
+    /// Cuánto está abierto cada cajón o puerta (por su unión). Estado de la interfaz.
+    aperturas: std::collections::BTreeMap<nucleo::IdUnion, f64>,
 }
 
 impl Documento {
@@ -111,6 +117,9 @@ impl Documento {
             modelo: 0,
             avisos: Vec::new(),
             modelo_avisos: None,
+            moviles: simulacion::cinematica::Moviles::default(),
+            modelo_moviles: None,
+            aperturas: std::collections::BTreeMap::new(),
         }
     }
 

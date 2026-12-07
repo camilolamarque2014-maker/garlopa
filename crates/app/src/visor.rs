@@ -254,6 +254,13 @@ impl Visor {
         let clave_escena = (doc.version(), herramienta.clave_escena(), self.rayos_x);
         if self.version_escena != Some(clave_escena) {
             let mut ajustes = herramienta.ajustes_escena(doc);
+            // Los cajones y puertas abiertos se dibujan movidos (si la herramienta no los
+            // está moviendo ya).
+            for p in doc.piezas_abiertas() {
+                if ajustes.reemplazadas.insert(p.id) {
+                    ajustes.abiertas.push(p);
+                }
+            }
             if let Some(s) = &self.simulacion {
                 ajustes.reemplazadas.extend(s.ocultas.iter().copied());
             }

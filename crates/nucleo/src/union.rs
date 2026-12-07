@@ -229,6 +229,10 @@ pub enum Parametros {
         retiro_base: f64,
         /// Entre los dos agujeros de la base.
         separacion_base: f64,
+        /// Ángulo de apertura del modelo de bisagra (radianes). `None` en archivos de antes
+        /// del formato 7: se abre a 90°.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        apertura: Option<f64>,
     },
     /// Una corredera por costado. Sus tornillos van en agujeros del sistema 32 del
     /// lateral: el primero a `retiro_primer` del frente y después cada `paso`.
@@ -545,9 +549,11 @@ impl Parametros {
                 profundidad_base,
                 retiro_base,
                 separacion_base,
+                apertura,
                 ..
             } => {
-                cantidad > 0
+                apertura.is_none_or(|a| a.is_finite() && a > 0.0 && a <= std::f64::consts::PI)
+                    && cantidad > 0
                     && no_negativo(margen)
                     && no_negativo(distancia_c)
                     && positivo(diametro_cazoleta)
@@ -791,11 +797,15 @@ pub enum TipoHerraje {
         alto: f64,
     },
     /// La cazoleta de una bisagra: un disco de `alto` mm. El brazo va de `inicio` hasta
-    /// `brazo` (en el modelo), donde está la base.
+    /// `brazo` (en el modelo), donde está la base, atornillada en dos agujeros de
+    /// `diametro_base` separados `separacion` a lo largo de `vertical` (el eje de giro).
     Cazoleta {
         diametro: f64,
         alto: f64,
         brazo: DVec3,
+        vertical: DVec3,
+        separacion: f64,
+        diametro_base: f64,
     },
     /// Una corredera: una caja de `largo` (a lo largo de `eje`) por `alto` (hacia
     /// `arriba`) por `espesor` (hacia `costado`, del lateral al cajón). `inicio` es la

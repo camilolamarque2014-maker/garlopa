@@ -8,6 +8,7 @@ mod cinta;
 mod encastre;
 mod mover;
 mod pieza_nueva;
+mod probar;
 mod rotar;
 mod seleccion;
 
@@ -30,6 +31,7 @@ pub use cargas::Cargas;
 pub use cinta::Cinta;
 pub use mover::Mover;
 pub use pieza_nueva::PiezaNueva;
+pub use probar::Probar;
 pub use rotar::Rotar;
 pub use seleccion::Seleccion;
 
@@ -50,6 +52,8 @@ pub struct AjustesEscena {
     pub reemplazadas: BTreeSet<IdPieza>,
     /// Piezas provisorias (movidas o copias), dibujadas como seleccionadas.
     pub extra: Vec<Pieza>,
+    /// Cajones y puertas abiertos (modo Probar), dibujados con su color.
+    pub abiertas: Vec<Pieza>,
 }
 
 /// Lo que pasó con el mouse en el visor en este cuadro.
@@ -193,6 +197,7 @@ pub enum Herramienta {
     Cinta(Cinta),
     Acotar(Acotar),
     Cargas(Cargas),
+    Probar(Probar),
 }
 
 impl Default for Herramienta {
@@ -228,6 +233,14 @@ impl Herramienta {
 
     pub fn cargas() -> Self {
         Herramienta::Cargas(Cargas::default())
+    }
+
+    pub fn probar() -> Self {
+        Herramienta::Probar(Probar::default())
+    }
+
+    pub fn es_probar(&self) -> bool {
+        matches!(self, Herramienta::Probar(_))
     }
 
     pub fn es_cargas(&self) -> bool {
@@ -267,6 +280,7 @@ impl Herramienta {
             Herramienta::Cinta(_) => t::HERRAMIENTA_CINTA,
             Herramienta::Acotar(_) => t::HERRAMIENTA_ACOTAR,
             Herramienta::Cargas(_) => t::HERRAMIENTA_CARGAS,
+            Herramienta::Probar(_) => t::HERRAMIENTA_PROBAR,
         }
     }
 
@@ -279,6 +293,7 @@ impl Herramienta {
             Herramienta::Cinta(h) => h.instruccion(),
             Herramienta::Acotar(h) => h.instruccion(),
             Herramienta::Cargas(h) => h.instruccion(),
+            Herramienta::Probar(h) => h.instruccion(),
         }
     }
 
@@ -292,6 +307,7 @@ impl Herramienta {
             Herramienta::Cinta(h) => h.medidas(),
             Herramienta::Acotar(h) => h.medidas(),
             Herramienta::Cargas(h) => h.medidas(),
+            Herramienta::Probar(h) => h.medidas(),
         }
     }
 
@@ -304,6 +320,7 @@ impl Herramienta {
             Herramienta::Cinta(h) => h.manejar(entrada, doc),
             Herramienta::Acotar(h) => h.manejar(entrada, doc),
             Herramienta::Cargas(h) => h.manejar(entrada, doc),
+            Herramienta::Probar(h) => h.manejar(entrada, doc),
         }
     }
 
@@ -324,6 +341,7 @@ impl Herramienta {
             Herramienta::Cinta(h) => h.aplicar_medida(&entrada, doc),
             Herramienta::Acotar(h) => h.aplicar_medida(&entrada, doc),
             Herramienta::Cargas(h) => h.aplicar_medida(&entrada, doc),
+            Herramienta::Probar(_) => doc.avisar(t::MENSAJE_MEDIDA_SIN_HERRAMIENTA.to_owned()),
         }
     }
 
@@ -337,6 +355,7 @@ impl Herramienta {
             Herramienta::Cinta(h) => h.cancelar(),
             Herramienta::Acotar(h) => h.cancelar(),
             Herramienta::Cargas(h) => h.cancelar(),
+            Herramienta::Probar(h) => h.cancelar(),
         }
     }
 
@@ -366,6 +385,7 @@ impl Herramienta {
             Herramienta::Mover(h) => h.ajustes_escena(doc),
             Herramienta::Rotar(h) => h.ajustes_escena(doc),
             Herramienta::Cargas(h) => h.ajustes_escena(),
+            Herramienta::Probar(h) => h.ajustes_escena(),
         }
     }
 
@@ -379,6 +399,7 @@ impl Herramienta {
             Herramienta::Cinta(_) => (4, 0),
             Herramienta::Acotar(_) => (5, 0),
             Herramienta::Cargas(h) => (6, h.version()),
+            Herramienta::Probar(h) => (7, h.version()),
         }
     }
 
@@ -392,6 +413,7 @@ impl Herramienta {
             Herramienta::Cinta(h) => h.dibujar_encima(painter, paleta, proyector),
             Herramienta::Acotar(h) => h.dibujar_encima(painter, paleta, proyector),
             Herramienta::Cargas(_) => {}
+            Herramienta::Probar(h) => h.dibujar_encima(painter, paleta),
         }
     }
 
@@ -405,6 +427,7 @@ impl Herramienta {
             | Herramienta::Acotar(_)
             | Herramienta::Cargas(_) => egui::CursorIcon::Crosshair,
             Herramienta::Mover(_) => egui::CursorIcon::Move,
+            Herramienta::Probar(_) => egui::CursorIcon::Grab,
         }
     }
 }

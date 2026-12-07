@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use egui::Color32;
 use geometria::cache::{CacheMallas, MallaPieza};
-use geometria::herrajes::{self, Clase};
+use geometria::herrajes::{self, Clase, Lado};
 use geometria::picking::MallasPiezas;
 use geometria::pieza::{Cara, aristas, esquinas_de_cara, normal};
 use geometria::uniones::calcular_en;
@@ -109,6 +109,14 @@ pub fn geometria_del_proyecto(
     for h in &herrajes {
         agregar_herraje(&mut g.escena, h, None);
     }
+    for t in doc.proyecto.tiradores.values() {
+        if reemplazadas.contains(&t.pieza) {
+            continue;
+        }
+        if let Some(p) = doc.proyecto.pieza(t.pieza).filter(|p| !p.oculta) {
+            agregar_tirador(&mut g.escena, t, p, None);
+        }
+    }
     let vivas: HashSet<IdPieza> = doc.proyecto.piezas.keys().copied().collect();
     cache.retener(&vivas);
     g
@@ -187,13 +195,97 @@ pub fn moviles(
             Some(m) => agregar_pieza_cortada(&mut e, p, &m, cara, seleccion),
             None => agregar_pieza(&mut e, p, cara, seleccion),
         }
+        // Los tiradores van con su pieza.
+        for t in doc.proyecto.tiradores_de(p.id) {
+            agregar_tirador(&mut e, t, p, None);
+        }
     }
+    for p in &ajustes.abiertas {
+        let base = srgb(doc.color_de_pieza(p));
+        let (cara, arista) = if doc.esta_seleccionada(p.id) {
+            (mezclar(base, seleccion, TINTE_SELECCION), seleccion)
+        } else {
+            (base, color(paleta.aristas))
+        };
+        let cara = con_opacidad(cara, opacidad);
+        let malla = geometria
+            .operaciones
+            .get(&p.id)
+            .and_then(|ops| cache.malla(p.id, &p.medidas, ops));
+        match malla {
+            Some(m) => agregar_pieza_cortada(&mut e, p, &m, cara, arista),
+            None => agregar_pieza(&mut e, p, cara, arista),
+        }
+        for t in doc.proyecto.tiradores_de(p.id) {
+            agregar_tirador(&mut e, t, p, None);
+        }
+    }
+    agregar_herrajes_abiertos(&mut e, doc);
     if let Some(u) = doc.previa_union() {
         for h in &calcular_en(u, &doc.proyecto).herrajes {
             agregar_herraje(&mut e, h, Some(seleccion));
         }
     }
     e
+}
+
+/// Los herrajes de las uniones de los cajones y puertas abiertos (la geometría los saca,
+/// porque tienen una pieza movida). Cada parte va con su pieza: la cazoleta y el brazo con
+/// la puerta, el riel del cajón con el cajón, el del medio a mitad de camino y lo que está
+/// en el lateral, quieto. Las uniones de adentro del cajón (entre dos piezas que se mueven
+/// juntas) van enteras con él.
+fn agregar_herrajes_abiertos(e: &mut Escena, doc: &Documento) {
+    use simulacion::cinematica::Tipo;
+    let abiertos = doc.abiertos();
+    if abiertos.is_empty() {
+        return;
+    }
+    for union in doc.proyecto.uniones.values() {
+        if doc.previa_union().is_some_and(|p| p.id == union.id) {
+            continue;
+        }
+        let ocultas = union
+            .piezas
+            .iter()
+            .any(|id| doc.proyecto.pieza(*id).is_none_or(|p| p.oculta));
+        if ocultas {
+            continue;
+        }
+        let de = |id| abiertos.iter().find(|(m, _)| m.piezas.contains(id));
+        let (a, b) = (de(&union.piezas[0]), de(&union.piezas[1]));
+        let (movil, f, entera) = match (a, b) {
+            (Some(x), Some(y)) if x.0.union == y.0.union => (x.0, x.1, true),
+            (Some(x), None) | (None, Some(x)) => (x.0, x.1, false),
+            _ => continue,
+        };
+        let total = movil.movimiento(f);
+        let medio = match movil.tipo {
+            Tipo::Cajon { .. } => movil.movimiento(f / 2.0),
+            Tipo::Puerta { .. } => movil.movimiento(f),
+        };
+        for h in &calcular_en(union, &doc.proyecto).herrajes {
+            let c = srgb(color_herraje(herrajes::clase(&h.tipo)));
+            for (lado, tris) in herrajes::partes(h) {
+                let mov = match (entera, lado) {
+                    (true, _) | (false, Lado::Movil) => Some(&total),
+                    (false, Lado::Medio) => Some(&medio),
+                    (false, Lado::Fijo) => None,
+                    // El brazo va de la cazoleta movida a la base quieta.
+                    (false, Lado::Brazo) => {
+                        let mover = |p: DVec3| total.aplicar_punto(p);
+                        for t in herrajes::brazo_movido(h, &mover) {
+                            e.agregar_triangulo_herraje(t.map(DVec3::as_vec3), c);
+                        }
+                        continue;
+                    }
+                };
+                for t in tris {
+                    let t = mov.map_or(t, |m| t.map(|v| m.aplicar_punto(v)));
+                    e.agregar_triangulo_herraje(t.map(DVec3::as_vec3), c);
+                }
+            }
+        }
+    }
 }
 
 /// Una pieza con sus cortes: la malla está en las coordenadas de la pieza.
@@ -228,6 +320,14 @@ fn agregar_herraje(e: &mut Escena, h: &Herraje, color: Option<Color>) {
     let c = color.unwrap_or_else(|| srgb(color_herraje(herrajes::clase(&h.tipo))));
     for t in herrajes::triangulos(h) {
         e.agregar_triangulo_herraje(t.map(DVec3::as_vec3), c);
+    }
+}
+
+/// Un tirador sobre su pieza (que puede estar movida). Con `color`, todo de ese color.
+pub fn agregar_tirador(e: &mut Escena, t: &nucleo::Tirador, p: &Pieza, color: Option<Color>) {
+    let c = color.unwrap_or_else(|| srgb(color_herraje(Clase::Metal)));
+    for tri in herrajes::triangulos_tirador(t, p) {
+        e.agregar_triangulo_herraje(tri.map(DVec3::as_vec3), c);
     }
 }
 

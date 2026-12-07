@@ -181,6 +181,8 @@ pub struct BisagraCazoleta {
     pub base: BaseBisagra,
     pub codos: Vec<Codo>,
     pub cantidad_por_alto: Vec<FilaBisagrasPorAlto>,
+    /// Ángulos de apertura de los modelos (grados).
+    pub aperturas_grados: Vec<Dato>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -213,6 +215,42 @@ struct ArchivoHerrajes {
     bisagra_cazoleta: BisagraCazoleta,
     #[serde(default)]
     correderas: Correderas,
+    #[serde(default)]
+    tiradores: Vec<ModeloTirador>,
+}
+
+/// Un modelo de tirador de los datos (`tiradores` en `data/herrajes.json`).
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct ModeloTirador {
+    pub id: String,
+    pub nombre: String,
+    pub tipo: crate::tirador::TipoTirador,
+    pub entre_agujeros_mm: Dato,
+    pub largo_mm: Dato,
+    pub sobresale_mm: Dato,
+    pub diametro_mm: Dato,
+    pub fuente_general: String,
+}
+
+impl ModeloTirador {
+    /// Las medidas (entre agujeros, largo, sobresale, diámetro), si están todas. En un pomo
+    /// el entre agujeros puede faltar (es 0) y el largo es el diámetro.
+    pub fn medidas(&self) -> Option<[f64; 4]> {
+        let d = self.diametro_mm.valor_o_centro()?;
+        let s = self.sobresale_mm.valor_o_centro()?;
+        let (e, l) = match self.tipo {
+            crate::tirador::TipoTirador::Pomo => (
+                self.entre_agujeros_mm.valor_o_centro().unwrap_or(0.0),
+                self.largo_mm.valor_o_centro().unwrap_or(d),
+            ),
+            _ => (
+                self.entre_agujeros_mm.valor_o_centro()?,
+                self.largo_mm.valor_o_centro()?,
+            ),
+        };
+        Some([e, l, s, d])
+    }
 }
 
 /// Un tamaño de galleta Lamello.
@@ -326,6 +364,8 @@ pub struct DatosHerrajes {
     pub soporte_estante: SoporteEstante,
     pub bisagra_cazoleta: BisagraCazoleta,
     pub correderas: Correderas,
+    /// Modelos de tirador (solo los que tienen todas las medidas sirven para poner).
+    pub tiradores: Vec<ModeloTirador>,
     pub ensambles: Vec<Ensamble>,
     /// Herramientas del perfil de taller, agrupadas.
     pub grupos_herramientas: Vec<GrupoHerramientas>,
@@ -364,6 +404,7 @@ impl DatosHerrajes {
             soporte_estante: h.soporte_estante,
             bisagra_cazoleta: h.bisagra_cazoleta,
             correderas: h.correderas,
+            tiradores: h.tiradores,
             ensambles: e.ensambles,
             grupos_herramientas: t.grupos,
             requisitos: t.requisitos,
@@ -658,7 +699,32 @@ impl DatosHerrajes {
             profundidad_base: self.profundidad_sistema_32()?,
             retiro_base: b.base.retiro_desde_frente_mm.valor?,
             separacion_base: b.base.separacion_agujeros_mm.valor?,
+            apertura: self.apertura_propuesta().map(f64::to_radians),
         })
+    }
+
+    /// Los ángulos de apertura de bisagra que hay en los datos (grados, de menor a mayor).
+    pub fn aperturas_bisagra(&self) -> Vec<f64> {
+        let mut v: Vec<f64> = self
+            .bisagra_cazoleta
+            .aperturas_grados
+            .iter()
+            .filter_map(|d| d.valor)
+            .collect();
+        v.sort_by(f64::total_cmp);
+        v.dedup();
+        v
+    }
+
+    /// La apertura que se propone: 110° si está en los datos (la bisagra estándar de la
+    /// línea CLIP top de Blum), si no la más chica (criterio del proyecto: abrir de menos
+    /// es lo que menos choca). `None` si no hay datos.
+    pub fn apertura_propuesta(&self) -> Option<f64> {
+        let v = self.aperturas_bisagra();
+        v.iter()
+            .copied()
+            .find(|a| (*a - 110.0).abs() < 1e-9)
+            .or_else(|| v.first().copied())
     }
 
     /// Corredera telescópica (Accuride 3832): el largo comercial más largo que entra en

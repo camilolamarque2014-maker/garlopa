@@ -139,6 +139,7 @@ pub const ATAJO_ROTAR: &str = "Q";
 pub const ATAJO_CINTA: &str = "T";
 pub const ATAJO_ACOTAR: &str = "D";
 pub const ATAJO_CARGAS: &str = "K";
+pub const ATAJO_PROBAR: &str = "A";
 pub const ATAJO_OCULTAR: &str = "Ctrl+H";
 pub const ATAJO_AISLAR: &str = "Alt+H";
 pub const ATAJO_MOSTRAR_TODO: &str = "Ctrl+Shift+H";
@@ -301,6 +302,30 @@ pub const UNIONES_CANCELAR: &str = "Cancelar";
 pub const UNIONES_DE_LA_PIEZA: &str = "Uniones de esta pieza";
 pub const UNIONES_PIEZA_SIN_UNIONES: &str = "Esta pieza no tiene uniones.";
 pub const UNIONES_PARA_EDITAR: &str = "Para cambiar una unión, seleccioná las dos piezas que une.";
+pub const TIRADORES_TITULO: &str = "Tiradores";
+pub const TIRADORES_MODELO: &str = "Modelo";
+pub const TIRADORES_AGREGAR: &str = "Agregar tirador";
+pub const TIRADORES_AGREGAR_AYUDA: &str = "En un cajón va al centro del frente; en una puerta, vertical y cerca del canto libre. Después lo podés mover.";
+pub const TIRADORES_SIN_DATOS: &str =
+    "No hay modelos de tirador con medidas y fuente en los datos todavía.";
+pub const TIRADORES_NINGUNO: &str = "Esta pieza no tiene tiradores.";
+pub const TIRADORES_GIRAR: &str = "Girar 90°";
+pub const TIRADORES_OTRA_CARA: &str = "Pasar a la otra cara";
+pub const TIRADORES_BORRAR: &str = "Borrar";
+pub const TIRADORES_POSICION_AYUDA: &str =
+    "Posición del centro, medida desde la esquina de la pieza.";
+pub const DESC_AGREGAR_TIRADOR: &str = "Agregar tirador";
+pub const DESC_EDITAR_TIRADOR: &str = "Mover tirador";
+pub const DESC_BORRAR_TIRADOR: &str = "Borrar tirador";
+
+/// El nombre de un eje de la pieza para mover un tirador sobre su cara.
+pub fn eje_de_pieza(eje: usize) -> &'static str {
+    match eje {
+        0 => "A lo largo",
+        1 => "A lo ancho",
+        _ => "En el espesor",
+    }
+}
 pub const UBICACION: &str = "Ubicación:";
 pub const UBICACION_PAREJO: &str = "Repartir parejo";
 pub const UBICACION_A_MANO: &str = "A mano";
@@ -687,6 +712,13 @@ pub const MEDIDAS_DESPLAZAMIENTO: &str = "Desplazamiento:";
 pub const HERRAMIENTA_CINTA: &str = "Cinta métrica";
 pub const HERRAMIENTA_ACOTAR: &str = "Acotar";
 pub const HERRAMIENTA_CARGAS: &str = "Cargas";
+pub const HERRAMIENTA_PROBAR: &str = "Probar";
+pub const INSTRUCCION_PROBAR: &str =
+    "Arrastrá un cajón o una puerta para abrirlo. Clic: abrir o cerrar del todo.";
+pub const INSTRUCCION_PROBAR_ARRASTRANDO: &str = "Soltá para dejarlo así.";
+pub const PROBAR_ABRIR_TODO: &str = "Abrir todo";
+pub const PROBAR_CERRAR_TODO: &str = "Cerrar todo";
+pub const PROBAR_AYUDA: &str = "Abrir y cerrar cajones y puertas. No cambia el proyecto.";
 pub const INSTRUCCION_CINTA_INICIO: &str = "Clic en una arista para dejar una guía paralela, o en \
 un punto para medir. Ctrl: solo medir.";
 pub const INSTRUCCION_CINTA_INICIO_MEDIR: &str =
@@ -1175,6 +1207,8 @@ pub const COL_DETALLE: &str = "Detalle";
 pub const COMPRAS_MACIZO: &str = "Madera maciza";
 pub const COMPRAS_PLACAS: &str = "Placas";
 pub const COMPRAS_HERRAJES: &str = "Herrajes";
+pub const COMPRAS_TIRADORES: &str = "Tiradores";
+pub const COL_MODELO: &str = "Modelo";
 pub const COMPRAS_INSUMOS: &str = "Tapacanto y cola";
 pub const NOTA_ESTIMADO_MACIZO: &str = "Estimado: cada pieza en la tabla comercial más angosta que la contiene, y los largos acomodados de mayor a menor con la hoja de sierra. No se aprovecha el ancho sobrante (para eso, el optimizador de cortes de la Fase 8). Medidas comerciales orientativas: confirmalas en el aserradero.";
 pub const NOTA_ESTIMADO_PLACAS: &str = "Estimado: las piezas acomodadas en franjas a lo largo de la placa, como en una escuadradora, respetando la veta. Un optimizador de cortes puede ahorrar algo.";
@@ -1312,6 +1346,19 @@ pub fn no_entran(nombres: &str) -> String {
     format!("No salen de ninguna tabla o placa comercial (son más grandes): {nombres}.")
 }
 
+/// «Tirador de barra, 128 mm entre agujeros» o «Pomo».
+pub fn nombre_tirador(tipo: nucleo::TipoTirador, entre_agujeros: f64) -> String {
+    use nucleo::TipoTirador;
+    match tipo {
+        TipoTirador::Barra => format!(
+            "Tirador de barra, {} entre agujeros",
+            mm_texto(entre_agujeros)
+        ),
+        TipoTirador::Perfil => format!("Tirador de perfil, {}", mm_texto(entre_agujeros)),
+        TipoTirador::Pomo => "Pomo".to_owned(),
+    }
+}
+
 pub fn codo(n: u32) -> String {
     format!("codo {n}")
 }
@@ -1398,6 +1445,10 @@ pub const SIMULACION_FLECHA: &str = "Flecha";
 pub const SIMULACION_LUZ: &str = "Luz";
 pub const SIMULACION_SEGURIDAD: &str = "Factor de seguridad";
 pub const SIMULACION_CARGA_MAXIMA: &str = "Aguanta hasta";
+pub const PARAM_APERTURA: &str = "Apertura";
+pub const PARAM_APERTURA_AYUDA: &str = "Hasta dónde se abre la puerta: el ángulo del modelo de \
+     bisagra (datos de Blum). La herramienta Probar y los choques lo usan.";
+pub const APERTURA_SIN_ELEGIR: &str = "90° (sin elegir)";
 pub const SIMULACION_FLEXION: &str = "Flexión de estantes";
 pub const VUELCO_TITULO: &str = "Vuelco del mueble";
 pub const VUELCO_ABIERTOS: &str = "Cajones y puertas abiertos";

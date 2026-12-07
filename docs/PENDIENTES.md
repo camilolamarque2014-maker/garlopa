@@ -86,6 +86,10 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Vuelco: lo que no se simula** (Fase 4 → Fase 5 o más adelante). La masa de los herrajes (no hay datos con fuente), el taco de 10,9 mm bajo las patas de atrás del ensayo ASTM, la carga de ropa de los cajones (136 kg/m³ de volumen, el ensayo 9.2.1), las puertas rebatibles y la extracción parcial de correderas que no son de extracción total. El frente del mueble se supone hacia −Y (la vista Frontal).
 - **Anclajes en el visor** (Fase 4 → Fase 6). Se dibujan solo con «Ver simulación»; no se pueden elegir ni mover con el mouse (se sacan desde el panel).
 - **Escenarios de vuelco en el archivo** (más adelante). Hoy son un ajuste del panel y no se guardan con el proyecto.
+- **Bisagras y correderas, forma** (Fase 5 → más adelante). El dibujo es esquemático, con proporciones del proyecto y no del fabricante. Con la puerta abierta, el brazo se estira de la cazoleta a la base en vez de seguir el mecanismo real. En la vista de vuelco (fantasmas), los herrajes de lo abierto no se dibujan.
+- **Agujeros de los tiradores** (Fase 5 → Fase 6). El tirador se dibuja y se compra, pero sus agujeros no se cortan en la pieza ni salen en los planos.
+- **Tiradores sobre la cara** (Fase 5). No se avisa si un tirador queda fuera de la cara de su pieza o choca con otro; los choques llegan en la entrega 2.
+- **Probar con una medida** (Fase 5). La caja de medidas no sirve en Probar (por ejemplo, escribir «45» para abrir una puerta a 45°).
 
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

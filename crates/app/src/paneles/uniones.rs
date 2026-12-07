@@ -8,10 +8,11 @@ use geometria::uniones::{
     Estado as EstadoUnion, Resultado, admite, calcular_en, piezas_de_la_union, posiciones,
 };
 use geometria::validaciones::{Aviso, Problema};
+use nucleo::comando::Comando;
 use nucleo::herrajes::TipoMaterial;
 use nucleo::taller::{Disponibilidad, evaluar};
 use nucleo::union::{Parametros, TipoUnion};
-use nucleo::{IdPieza, IdUnion, Pieza, Union};
+use nucleo::{IdPieza, IdUnion, Pieza, Tirador, Union};
 
 use crate::cadenas as t;
 use crate::documento::Documento;
@@ -33,6 +34,10 @@ struct Propuesta {
 #[derive(Default)]
 pub struct Estado {
     propuesta: Option<Propuesta>,
+    /// El modelo de tirador elegido para agregar (id de los datos).
+    modelo_tirador: Option<String>,
+    /// Un tirador mientras se arrastra su posición (se aplica al soltar).
+    tirador_editado: Option<Tirador>,
 }
 
 pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado) {
@@ -68,7 +73,7 @@ pub fn ui(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut 
 
     match (&par, ids.len()) {
         (Some((a, b)), _) => con_margen(ui, |ui| dos_piezas(ui, doc, paleta, estado, a, b)),
-        (None, 1) => con_margen(ui, |ui| una_pieza(ui, doc, paleta, ids[0])),
+        (None, 1) => con_margen(ui, |ui| una_pieza(ui, doc, paleta, ids[0], estado)),
         _ if !doc.avisos().is_empty() => con_margen(ui, |ui| {
             ui.label(RichText::new(t::UNIONES_VACIO).color(paleta.texto_tenue));
             ui.add_space(8.0);
@@ -229,7 +234,8 @@ fn dos_piezas(
         ui.label(RichText::new(t::UNIONES_VISTA_PREVIA).color(paleta.texto_tenue));
         ui.add_space(4.0);
         let a_mano = p.union.posiciones.is_some();
-        editar_parametros(ui, &mut p.union.parametros, a_mano);
+        let aperturas = doc.herrajes.aperturas_bisagra();
+        editar_parametros(ui, &mut p.union.parametros, a_mano, &aperturas);
         ui.add_space(4.0);
         let resultado = calcular_en(&p.union, &doc.proyecto);
         let largo = resultado.contacto.as_ref().map(|c| c.largo);
@@ -320,7 +326,170 @@ fn dos_piezas(
 }
 
 /// Con una sola pieza: la lista de sus uniones.
-fn una_pieza(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, id: IdPieza) {
+fn una_pieza(
+    ui: &mut egui::Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    id: IdPieza,
+    estado: &mut Estado,
+) {
+    uniones_de_una_pieza(ui, doc, paleta, id);
+    ui.add_space(8.0);
+    ui.separator();
+    tiradores(ui, doc, paleta, id, estado);
+}
+
+/// La sección de tiradores de una pieza: agregar, mover, girar y borrar.
+fn tiradores(
+    ui: &mut egui::Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    id: IdPieza,
+    estado: &mut Estado,
+) {
+    ui.label(RichText::new(t::TIRADORES_TITULO).strong());
+    let Some(pieza) = doc.proyecto.pieza(id).cloned() else {
+        return;
+    };
+    let modelos: Vec<_> = doc
+        .herrajes
+        .tiradores
+        .iter()
+        .filter(|m| m.medidas().is_some())
+        .cloned()
+        .collect();
+    if modelos.is_empty() {
+        ui.label(RichText::new(t::TIRADORES_SIN_DATOS).color(paleta.texto_tenue));
+    } else {
+        let elegido = estado
+            .modelo_tirador
+            .as_ref()
+            .and_then(|e| modelos.iter().find(|m| &m.id == e))
+            .unwrap_or(&modelos[0])
+            .clone();
+        ui.horizontal(|ui| {
+            ui.label(t::TIRADORES_MODELO);
+            egui::ComboBox::from_id_salt("modelo_tirador")
+                .selected_text(&elegido.nombre)
+                .show_ui(ui, |ui| {
+                    for m in &modelos {
+                        if ui
+                            .selectable_label(m.id == elegido.id, &m.nombre)
+                            .on_hover_text(&m.fuente_general)
+                            .clicked()
+                        {
+                            estado.modelo_tirador = Some(m.id.clone());
+                        }
+                    }
+                });
+        });
+        if ui
+            .button(t::TIRADORES_AGREGAR)
+            .on_hover_text(t::TIRADORES_AGREGAR_AYUDA)
+            .clicked()
+        {
+            doc.actualizar_moviles();
+            let (afuera, libre) = doc.lugar_del_tirador(&pieza);
+            let nuevo_id = doc.proyecto.reservar_id_tirador();
+            if let Some(nuevo) = Tirador::nuevo(nuevo_id, &pieza, &elegido, afuera, libre) {
+                doc.ejecutar(
+                    Comando::CrearTiradores(vec![nuevo]),
+                    t::DESC_AGREGAR_TIRADOR,
+                );
+            }
+        }
+    }
+    let lista: Vec<Tirador> = doc.proyecto.tiradores_de(id).cloned().collect();
+    if lista.is_empty() {
+        ui.label(RichText::new(t::TIRADORES_NINGUNO).color(paleta.texto_tenue));
+        return;
+    }
+    for original in &lista {
+        ui.add_space(4.0);
+        let mut tirador = estado
+            .tirador_editado
+            .clone()
+            .filter(|e| e.id == original.id)
+            .unwrap_or_else(|| original.clone());
+        let nombre = doc
+            .herrajes
+            .tiradores
+            .iter()
+            .find(|m| m.id == tirador.modelo)
+            .map_or_else(
+                || t::nombre_tirador(tirador.tipo, tirador.entre_agujeros),
+                |m| m.nombre.clone(),
+            );
+        ui.label(nombre);
+        let mut soltado = false;
+        let mut cambiado = false;
+        for eje in tirador.ejes_de_la_cara() {
+            let i = if eje.x != 0.0 {
+                0
+            } else if eje.y != 0.0 {
+                1
+            } else {
+                2
+            };
+            let maximo = pieza.medidas.como_vector()[i];
+            let mut valor = tirador.centro[i];
+            ui.horizontal(|ui| {
+                ui.label(t::eje_de_pieza(i));
+                let r = ui
+                    .add(
+                        DragValue::new(&mut valor)
+                            .range(0.0..=maximo)
+                            .speed(1.0)
+                            .suffix(" mm"),
+                    )
+                    .on_hover_text(t::TIRADORES_POSICION_AYUDA);
+                if r.changed() {
+                    cambiado = true;
+                }
+                if r.drag_stopped() || r.lost_focus() {
+                    soltado = true;
+                }
+            });
+            tirador.centro[i] = valor;
+        }
+        if cambiado {
+            estado.tirador_editado = Some(tirador.clone());
+        }
+        let mut reemplazo = None;
+        let mut borrar = false;
+        ui.horizontal(|ui| {
+            if ui.button(t::TIRADORES_GIRAR).clicked() {
+                reemplazo = Some(tirador.girado());
+            }
+            if ui.button(t::TIRADORES_OTRA_CARA).clicked() {
+                reemplazo = Some(tirador.en_la_otra_cara(&pieza));
+            }
+            if ui.button(t::TIRADORES_BORRAR).clicked() {
+                borrar = true;
+            }
+        });
+        if soltado && &tirador != original {
+            reemplazo = Some(tirador.clone());
+        }
+        if soltado || reemplazo.is_some() || borrar {
+            estado.tirador_editado = None;
+        }
+        if borrar {
+            doc.ejecutar(
+                Comando::BorrarTiradores(vec![original.id]),
+                t::DESC_BORRAR_TIRADOR,
+            );
+        } else if let Some(r) = reemplazo {
+            doc.ejecutar(
+                Comando::ReemplazarTiradores(vec![r]),
+                t::DESC_EDITAR_TIRADOR,
+            );
+        }
+    }
+}
+
+/// Las uniones de una pieza sola, con sus avisos.
+fn uniones_de_una_pieza(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, id: IdPieza) {
     let uniones: Vec<Union> = doc.proyecto.uniones_de(id).cloned().collect();
     if uniones.is_empty() {
         ui.label(RichText::new(t::UNIONES_PIEZA_SIN_UNIONES).color(paleta.texto_tenue));
@@ -637,7 +806,12 @@ fn estado_union(ui: &mut egui::Ui, doc: &Documento, paleta: &Paleta, u: &Union) 
 
 /// Las medidas de la unión. Con los elementos ubicados a mano, la cantidad y el margen no
 /// se usan y no se muestran.
-fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros, a_mano: bool) {
+fn editar_parametros(
+    ui: &mut egui::Ui,
+    parametros: &mut Parametros,
+    a_mano: bool,
+    aperturas: &[f64],
+) {
     egui::Grid::new("parametros_union")
         .num_columns(2)
         .spacing([10.0, 6.0])
@@ -814,6 +988,7 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros, a_mano: boo
                 profundidad_base,
                 retiro_base,
                 separacion_base,
+                apertura,
             } => {
                 if !a_mano {
                     campo_cantidad(ui, cantidad);
@@ -860,6 +1035,24 @@ fn editar_parametros(ui: &mut egui::Ui, parametros: &mut Parametros, a_mano: boo
                     Some(t::PARAM_RETIRO_BASE_AYUDA),
                 );
                 campo_mm(ui, t::PARAM_SEPARACION_BASE, separacion_base, None);
+                ui.label(t::PARAM_APERTURA)
+                    .on_hover_text(t::PARAM_APERTURA_AYUDA);
+                let texto = |a: Option<f64>| match a {
+                    Some(r) => t::grados(r.to_degrees()),
+                    None => t::APERTURA_SIN_ELEGIR.to_owned(),
+                };
+                egui::ComboBox::from_id_salt("apertura_bisagra")
+                    .selected_text(texto(*apertura))
+                    .show_ui(ui, |ui| {
+                        for g in aperturas {
+                            let r = g.to_radians();
+                            let elegida = apertura.is_some_and(|a| (a - r).abs() < 1e-9);
+                            if ui.selectable_label(elegida, t::grados(*g)).clicked() {
+                                *apertura = Some(r);
+                            }
+                        }
+                    });
+                ui.end_row();
             }
             Parametros::Correderas {
                 largo,

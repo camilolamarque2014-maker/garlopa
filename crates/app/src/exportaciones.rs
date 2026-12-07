@@ -200,7 +200,18 @@ pub(crate) fn escribir_modelo(
 ) -> Result<String, String> {
     let m = mecanizados(proyecto);
     let operaciones = m.operaciones;
-    let sueltos = herrajes_visibles(proyecto, &m.herrajes);
+    let mut sueltos = herrajes_visibles(proyecto, &m.herrajes);
+    for t in proyecto.tiradores.values() {
+        let Some(p) = proyecto.pieza(t.pieza).filter(|p| !p.oculta) else {
+            continue;
+        };
+        sueltos.push(Suelto {
+            nombre: t::nombre_tirador(t.tipo, t.entre_agujeros),
+            material: t::MATERIAL_HERRAJE_METAL.to_owned(),
+            color: color_herraje(Clase::Metal),
+            triangulos: herrajes::triangulos_tirador(t, p),
+        });
+    }
     let piezas: Vec<_> = proyecto
         .piezas_visibles()
         .map(|p| {

@@ -564,6 +564,9 @@ fn bisagras(
                 diametro: diametro_cazoleta,
                 alto: profundidad_cazoleta,
                 brazo: punto(s, a_base, b_base),
+                vertical: c.u,
+                separacion: separacion_base,
+                diametro_base,
             },
             inicio: cazoleta,
             eje: -atras,
@@ -1613,6 +1616,7 @@ mod tests {
             profundidad_base: 8.0,
             retiro_base: 37.0,
             separacion_base: 32.0,
+            apertura: None,
         }
     }
 

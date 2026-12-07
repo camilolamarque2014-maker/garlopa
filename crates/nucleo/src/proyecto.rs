@@ -12,6 +12,7 @@ use crate::dibujo::Planos;
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
+use crate::tirador::{IdTirador, Tirador};
 use crate::union::{IdUnion, Union};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -61,6 +62,9 @@ pub struct Proyecto {
     /// Anclajes a la pared (antivuelco).
     #[serde(default)]
     pub anclajes: BTreeMap<IdAnclaje, Anclaje>,
+    /// Tiradores y manijas sobre frentes y puertas.
+    #[serde(default)]
+    pub tiradores: BTreeMap<IdTirador, Tirador>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,
@@ -76,6 +80,9 @@ pub struct Proyecto {
     /// Próximo id libre para cargas y anclajes (comparten el contador).
     #[serde(default = "primer_id")]
     siguiente_id_simulacion: u64,
+    /// Próximo id libre para tiradores.
+    #[serde(default = "primer_id")]
+    siguiente_id_tirador: u64,
 }
 
 fn primer_id() -> u64 {
@@ -90,6 +97,7 @@ impl Proyecto {
             siguiente_id_union: primer_id(),
             siguiente_id_anotacion: primer_id(),
             siguiente_id_simulacion: primer_id(),
+            siguiente_id_tirador: primer_id(),
             ..Self::default()
         }
     }
@@ -183,6 +191,20 @@ impl Proyecto {
         let id = self.siguiente_id_simulacion;
         self.siguiente_id_simulacion += 1;
         id
+    }
+
+    /// Reserva un id nuevo para un tirador.
+    pub fn reservar_id_tirador(&mut self) -> IdTirador {
+        let maximo = self.tiradores.keys().map(|id| id.0).max().unwrap_or(0);
+        self.siguiente_id_tirador = self.siguiente_id_tirador.max(maximo + 1).max(1);
+        let id = self.siguiente_id_tirador;
+        self.siguiente_id_tirador += 1;
+        IdTirador(id)
+    }
+
+    /// Los tiradores de una pieza.
+    pub fn tiradores_de(&self, pieza: IdPieza) -> impl Iterator<Item = &Tirador> {
+        self.tiradores.values().filter(move |t| t.pieza == pieza)
     }
 
     /// Las cargas y los anclajes de una pieza (lo que hay que borrar antes que ella).

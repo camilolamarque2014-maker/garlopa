@@ -990,6 +990,7 @@ mod tests {
             profundidad_base: 8.0,
             retiro_base: 37.0,
             separacion_base: 32.0,
+            apertura: None,
         }
     }
 

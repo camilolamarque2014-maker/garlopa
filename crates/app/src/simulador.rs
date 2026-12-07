@@ -32,6 +32,11 @@ impl Simulador {
         self.resultado.as_ref().map_or(&[], |(_, r)| r.as_slice())
     }
 
+    /// De qué estado del modelo es el último resultado.
+    pub fn modelo_resultado(&self) -> Option<u64> {
+        self.resultado.as_ref().map(|(m, _)| *m)
+    }
+
     /// Si el resultado que se muestra no es del modelo de ahora.
     pub fn calculando(&self, doc: &Documento) -> bool {
         self.resultado

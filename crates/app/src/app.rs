@@ -81,6 +81,10 @@ pub struct AppGarlopa {
     dialogo_planos: Option<DialogoPlanos>,
     exportaciones: Exportaciones,
     simulador: Simulador,
+    /// «Ver simulación»: las piezas cargadas deformadas y con el mapa de colores.
+    ver_simulacion: bool,
+    /// La exageración elegida con el deslizador (`None`: automática).
+    exageracion: Option<f64>,
     /// Escuela y profesor del último rótulo (preferencias).
     recordado: Recordado,
     mostrar_rendimiento: bool,
@@ -239,6 +243,9 @@ impl AppGarlopa {
             dialogo_planos: None,
             exportaciones: Exportaciones::default(),
             simulador: Simulador::default(),
+            // `GARLOPA_SIMULACION` arranca con «Ver simulación» prendido (útil para capturas).
+            ver_simulacion: std::env::var_os("GARLOPA_SIMULACION").is_some(),
+            exageracion: None,
             recordado,
             // `GARLOPA_RENDIMIENTO` abre el panel de F12 desde el arranque (útil para capturas).
             mostrar_rendimiento: std::env::var_os("GARLOPA_RENDIMIENTO").is_some(),
@@ -818,6 +825,8 @@ impl AppGarlopa {
         {
             self.visor.alternar_rayos_x();
         }
+        ui.checkbox(&mut self.ver_simulacion, t::VER_SIMULACION)
+            .on_hover_text(t::AYUDA_VER_SIMULACION);
         if ui
             .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(t::ATAJO_ZOOM_TODO))
             .clicked()
@@ -962,6 +971,13 @@ impl AppGarlopa {
             {
                 self.visor.alternar_rayos_x();
             }
+            if ui
+                .add(Button::selectable(self.ver_simulacion, t::VER_SIMULACION))
+                .on_hover_text(t::AYUDA_VER_SIMULACION)
+                .clicked()
+            {
+                self.ver_simulacion = !self.ver_simulacion;
+            }
         });
     }
 
@@ -983,6 +999,123 @@ impl AppGarlopa {
         if let Some(id) = elegido {
             self.doc.material_actual = id;
         }
+    }
+
+    /// Rearma la escena de «Ver simulación» si cambió el resultado, el modelo, la selección
+    /// o la exageración (si no, no hace nada: es barato llamarla en cada cuadro).
+    fn actualizar_escena_simulacion(&mut self) {
+        if !self.ver_simulacion {
+            if self.visor.clave_simulacion().is_some() {
+                self.visor.poner_simulacion(None);
+            }
+            return;
+        }
+        let resultados = self.simulador.resultados();
+        let exageracion = self
+            .exageracion
+            .unwrap_or_else(|| crate::escena_simulacion::exageracion_automatica(resultados));
+        let clave = {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            self.doc.modelo().hash(&mut h);
+            self.simulador.modelo_resultado().hash(&mut h);
+            self.doc.seleccion().hash(&mut h);
+            self.paleta.aristas.hash(&mut h);
+            (h.finish(), exageracion.to_bits())
+        };
+        if self.visor.clave_simulacion() == Some(clave) {
+            return;
+        }
+        let piezas: Vec<_> = resultados
+            .iter()
+            .filter_map(|r| {
+                let c = r.resultado.as_ref().ok()?;
+                Some((self.doc.proyecto.pieza(r.pieza)?, c))
+            })
+            .collect();
+        let escena = crate::escena_simulacion::armar(
+            &piezas,
+            exageracion,
+            &self.paleta,
+            self.doc.seleccion(),
+            clave,
+        );
+        self.visor.poner_simulacion(Some(escena));
+    }
+
+    /// Encima del visor, con «Ver simulación»: la exageración y la leyenda de colores.
+    fn controles_simulacion(&mut self, ctx: &egui::Context) {
+        use crate::escena_simulacion::{
+            EXAGERACION_MAXIMA, EXAGERACION_MINIMA, exageracion_automatica, paradas,
+        };
+        if !self.ver_simulacion {
+            return;
+        }
+        let Some(rect) = self.visor.rect() else {
+            return;
+        };
+        let resultados = self.simulador.resultados();
+        let hay = resultados.iter().any(|r| r.resultado.is_ok());
+        let automatica = exageracion_automatica(resultados);
+        let paleta = &self.paleta;
+        let exageracion = &mut self.exageracion;
+        egui::Area::new(egui::Id::unique("controles_simulacion"))
+            .pivot(egui::Align2::LEFT_BOTTOM)
+            .fixed_pos(rect.left_bottom() + egui::vec2(10.0, -10.0))
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                egui::Frame::popup(ui.style())
+                    .fill(paleta.fondo_ventana.gamma_multiply(0.92))
+                    .show(ui, |ui| {
+                        if !hay {
+                            ui.label(
+                                RichText::new(t::SIM_VISOR_SIN_RESULTADOS)
+                                    .color(paleta.texto_tenue),
+                            );
+                            return;
+                        }
+                        ui.horizontal(|ui| {
+                            ui.label(t::SIM_EXAGERACION);
+                            let mut valor = exageracion.unwrap_or(automatica);
+                            let r = ui.add(
+                                egui::Slider::new(
+                                    &mut valor,
+                                    EXAGERACION_MINIMA..=EXAGERACION_MAXIMA,
+                                )
+                                .logarithmic(true)
+                                .custom_formatter(|v, _| t::exageracion(v))
+                                .custom_parser(|s| {
+                                    s.trim()
+                                        .trim_start_matches(['×', 'x'])
+                                        .replace(',', ".")
+                                        .parse()
+                                        .ok()
+                                }),
+                            );
+                            if r.changed() {
+                                *exageracion = Some(valor);
+                            }
+                            if ui
+                                .add(egui::Button::selectable(
+                                    exageracion.is_none(),
+                                    t::SIM_AUTOMATICA,
+                                ))
+                                .on_hover_text(t::AYUDA_SIM_AUTOMATICA)
+                                .clicked()
+                            {
+                                *exageracion = None;
+                            }
+                        });
+                        ui.add_space(4.0);
+                        ui.label(RichText::new(t::SIM_LEYENDA).small());
+                        leyenda_tension(ui, &paradas(), paleta);
+                        ui.label(
+                            RichText::new(t::SIM_VISOR_ORIENTATIVO)
+                                .color(paleta.aviso)
+                                .small(),
+                        );
+                    });
+            });
     }
 
     fn panel_rendimiento(&self, ctx: &egui::Context) {
@@ -1291,6 +1424,7 @@ impl eframe::App for AppGarlopa {
             .response
             .rect;
 
+        self.actualizar_escena_simulacion();
         let central = egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
@@ -1336,6 +1470,7 @@ impl eframe::App for AppGarlopa {
             self.camara(AccionCamara::ZoomATodo);
         }
 
+        self.controles_simulacion(&ctx);
         if self.mostrar_rendimiento {
             self.panel_rendimiento(&ctx);
             // Para medir hay que dibujar sin parar; si no, la app solo redibuja cuando hay
@@ -1737,6 +1872,60 @@ fn nombre_corto_vista(vista: Vista) -> &'static str {
         Vista::Superior => t::VISTA_CORTA_SUPERIOR,
         Vista::Inferior => t::VISTA_CORTA_INFERIOR,
         Vista::Isometrica => t::VISTA_CORTA_ISOMETRICA,
+    }
+}
+
+/// La barra de colores del mapa de tensión, con las marcas de los factores de seguridad.
+fn leyenda_tension(ui: &mut egui::Ui, paradas: &[(f64, [u8; 3])], paleta: &Paleta) {
+    const ANCHO: f32 = 220.0;
+    const ALTO: f32 = 12.0;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ANCHO, ALTO + 14.0), egui::Sense::hover());
+    let barra = egui::Rect::from_min_size(rect.min, egui::vec2(ANCHO, ALTO));
+    let Some(&(maximo, _)) = paradas.last() else {
+        return;
+    };
+    // La barra va de 0 a la última parada; un poco más, para que se vea el rojo.
+    let fin = maximo * 1.15;
+    let x = |r: f64| barra.min.x + (r / fin) as f32 * ANCHO;
+    let painter = ui.painter();
+    let mut malla = egui::Mesh::default();
+    let mut tramo = |a: f64, ca: [u8; 3], b: f64, cb: [u8; 3]| {
+        let i = malla.vertices.len() as u32;
+        let col = |c: [u8; 3]| egui::Color32::from_rgb(c[0], c[1], c[2]);
+        malla.colored_vertex(egui::pos2(x(a), barra.min.y), col(ca));
+        malla.colored_vertex(egui::pos2(x(b), barra.min.y), col(cb));
+        malla.colored_vertex(egui::pos2(x(b), barra.max.y), col(cb));
+        malla.colored_vertex(egui::pos2(x(a), barra.max.y), col(ca));
+        malla.add_triangle(i, i + 1, i + 2);
+        malla.add_triangle(i, i + 2, i + 3);
+    };
+    for w in paradas.windows(2) {
+        tramo(w[0].0, w[0].1, w[1].0, w[1].1);
+    }
+    let ultimo = paradas[paradas.len() - 1];
+    tramo(ultimo.0, ultimo.1, fin, ultimo.1);
+    painter.add(egui::Shape::mesh(malla));
+    let marcas = [
+        (paradas[0].0, t::SIM_LEYENDA_CERO, egui::Align2::LEFT_TOP),
+        (paradas[2].0, t::SIM_LEYENDA_FS3, egui::Align2::CENTER_TOP),
+        (maximo, t::SIM_LEYENDA_FS2, egui::Align2::CENTER_TOP),
+    ];
+    for (r, texto, alinear) in marcas {
+        let px = x(r);
+        painter.line_segment(
+            [
+                egui::pos2(px, barra.min.y),
+                egui::pos2(px, barra.max.y + 2.0),
+            ],
+            egui::Stroke::new(1.0, paleta.texto),
+        );
+        painter.text(
+            egui::pos2(px, barra.max.y + 2.0),
+            alinear,
+            texto,
+            egui::FontId::proportional(11.0),
+            paleta.texto_tenue,
+        );
     }
 }
 

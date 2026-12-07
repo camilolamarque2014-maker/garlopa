@@ -17,6 +17,7 @@ use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::editor_union::EditorUnion;
 use crate::escena_modelo::{self, GeometriaModelo, color};
+use crate::escena_simulacion::EscenaSimulacion;
 use crate::herramientas::{EntradaVisor, Herramienta, Proyector, TeclaEje};
 use crate::tema::Paleta;
 
@@ -104,6 +105,8 @@ pub struct Visor {
     rect: Option<Rect>,
     /// Orbitar y desplazar sin que el mouse se trabe en el borde.
     arrastre: ArrastreContinuo,
+    /// Las piezas cargadas deformadas y con el mapa de colores («Ver simulación»).
+    simulacion: Option<EscenaSimulacion>,
 }
 
 impl Visor {
@@ -135,7 +138,19 @@ impl Visor {
             info: InfoVisor::default(),
             rect: None,
             arrastre: ArrastreContinuo::default(),
+            simulacion: None,
         }
+    }
+
+    /// Pone (o saca) la simulación en el visor: se dibuja en lugar de las piezas cargadas.
+    pub fn poner_simulacion(&mut self, s: Option<EscenaSimulacion>) {
+        self.simulacion = s;
+        self.version_escena = None;
+    }
+
+    /// De qué resultado y exageración es la simulación que se ve.
+    pub fn clave_simulacion(&self) -> Option<(u64, u64)> {
+        self.simulacion.as_ref().map(|s| s.clave)
     }
 
     pub fn camara(&self) -> &Camara {
@@ -238,7 +253,10 @@ impl Visor {
         // ¿Cambió el modelo, la selección, lo resaltado, la vista previa o los rayos X?
         let clave_escena = (doc.version(), herramienta.clave_escena(), self.rayos_x);
         if self.version_escena != Some(clave_escena) {
-            let ajustes = herramienta.ajustes_escena(doc);
+            let mut ajustes = herramienta.ajustes_escena(doc);
+            if let Some(s) = &self.simulacion {
+                ajustes.reemplazadas.extend(s.ocultas.iter().copied());
+            }
             // La geometría se rearma solo si cambió el modelo, qué piezas se están moviendo
             // o qué unión se ve como vista previa. Elegir o resaltar cambia solo los colores.
             let clave_geometria = ClaveGeometria {
@@ -275,6 +293,9 @@ impl Visor {
                 rayos_x,
                 &mut self.cache,
             );
+            if let Some(s) = &self.simulacion {
+                self.moviles.extender(&s.escena);
+            }
             self.rayos_x_escena = rayos_x;
             self.info.ms_colores = inicio.elapsed().as_secs_f32() * 1000.0;
             let escena = &self.geometria.escena;

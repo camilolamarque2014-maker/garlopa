@@ -2,7 +2,7 @@
 //! Cargas, y por cada pieza cargada su semáforo, los números, la explicación y sus cargas
 //! (para cambiar el peso, marcarlas sostenidas o borrarlas).
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use egui::{Color32, RichText, Ui};
 use nucleo::carga::{Carga, IdCarga, TipoCarga};
@@ -19,6 +19,9 @@ use crate::tema::Paleta;
 #[derive(Default)]
 pub struct Estado {
     edicion: HashMap<IdCarga, f64>,
+    /// La selección del cuadro anterior: al elegir una pieza en el visor, su fila se trae
+    /// a la vista una sola vez.
+    seleccion_vista: BTreeSet<IdPieza>,
 }
 
 pub fn color_semaforo(s: Semaforo, paleta: &Paleta) -> Color32 {
@@ -53,9 +56,27 @@ pub fn ui(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado
         let resultados: HashMap<IdPieza, &ResultadoPieza> =
             sim.resultados().iter().map(|r| (r.pieza, r)).collect();
         for id in piezas {
-            pieza(ui, doc, paleta, estado, id, resultados.get(&id).copied());
+            let elegida = doc.esta_seleccionada(id);
+            let recien = elegida && !estado.seleccion_vista.contains(&id);
+            let r = egui::Frame::new()
+                .fill(if elegida {
+                    paleta.seleccion
+                } else {
+                    Color32::TRANSPARENT
+                })
+                .inner_margin(4.0)
+                .corner_radius(4.0)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    pieza(ui, doc, paleta, estado, id, resultados.get(&id).copied());
+                })
+                .response;
+            if recien {
+                r.scroll_to_me(Some(egui::Align::TOP));
+            }
             ui.separator();
         }
+        estado.seleccion_vista = doc.seleccion().clone();
     });
 }
 

@@ -61,6 +61,19 @@ pub const VER_PERSPECTIVA: &str = "Perspectiva";
 pub const VER_RAYOS_X: &str = "Rayos X";
 pub const AYUDA_RAYOS_X: &str =
     "Piezas transparentes, para ver los agujeros y los herrajes que quedan adentro";
+pub const VER_SIMULACION: &str = "Ver simulación";
+pub const AYUDA_VER_SIMULACION: &str =
+    "Las piezas cargadas, deformadas (exagerado) y pintadas según cuánto trabajan";
+pub const SIM_EXAGERACION: &str = "Exageración";
+pub const SIM_AUTOMATICA: &str = "Automática";
+pub const AYUDA_SIM_AUTOMATICA: &str = "La flecha más grande se ve como un 5 % de su luz";
+pub const SIM_LEYENDA: &str = "Tensión respecto de la rotura";
+pub const SIM_LEYENDA_CERO: &str = "nada";
+pub const SIM_LEYENDA_FS3: &str = "FS 3";
+pub const SIM_LEYENDA_FS2: &str = "FS 2";
+pub const SIM_VISOR_ORIENTATIVO: &str = "Deformación exagerada. Resultados orientativos.";
+pub const SIM_VISOR_SIN_RESULTADOS: &str =
+    "No hay piezas cargadas para mostrar: poné una carga con la herramienta Cargas (K).";
 pub const VER_ZOOM_TODO: &str = "Zoom a todo";
 pub const VER_ZOOM_SELECCION: &str = "Zoom a la selección";
 pub const VER_RENDIMIENTO: &str = "Rendimiento";
@@ -1392,6 +1405,10 @@ pub const CARGA_BORRAR: &str = "Borrar la carga";
 
 pub fn decimal(valor: f64, decimales: usize) -> String {
     nucleo::medida::formatear(valor, decimales)
+}
+
+pub fn exageracion(valor: f64) -> String {
+    format!("×{}", decimal(valor, if valor < 10.0 { 1 } else { 0 }))
 }
 
 pub fn mm_texto(valor: f64) -> String {

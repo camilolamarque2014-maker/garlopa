@@ -17,6 +17,7 @@ mod dibujo_cargas;
 mod documento;
 mod editor_union;
 mod escena_modelo;
+mod escena_simulacion;
 mod exportaciones;
 mod herramientas;
 mod informe_despiece;

@@ -479,3 +479,10 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Herramienta Cargas (K, de kilos):** clic en una pieza para una carga repartida, Ctrl + clic para una puntual; el peso sale del preset elegido en el panel o se escribe en la caja de medidas. K no la usa SketchUp para nada importante (ahí alterna las aristas ocultas).
 - **Hilo y debounce:** `Simulador` recalcula en un hilo aparte cuando el modelo queda quieto 300 ms; uno a la vez, y el resultado de un modelo viejo se reemplaza por el nuevo. Solo se calculan las piezas con cargas.
 - **Flechas de las cargas:** con el pintor de egui encima del visor, con un largo fijo en la pantalla; se dibujan encima de todo (sin ocultarse detrás de las puertas).
+
+## 2026-12-07 · Deformación y mapa de colores (entrega 2 de la Fase 4)
+- **Qué:** con «Ver simulación» (menú Ver y barra), cada pieza cargada se dibuja como su caja partida en los tramos de la viga (los nodos del cálculo), bajada por la flecha × exageración y pintada por tramo con σ/MOR. Las piezas originales se ocultan mientras tanto (`reemplazadas`) y la escena se suma a la de piezas móviles del visor.
+- **Mapa de colores:** azul (0) → verde (FS 6) → amarillo (FS 3) → rojo (FS 2 o menos): los límites del semáforo de 6.1. Pinta la **tensión**; una pieza puede dar rojo en el semáforo por flecha y verse azul (pasa con el estante del módulo con 20 kg: L/99 pero FS 14). La leyenda dice «Tensión respecto de la rotura».
+- **Exageración:** automática, la que deja la flecha más grande en el 5 % de su luz, acotada entre ×1 y ×100; el deslizador (logarítmico) la fija a mano y «Automática» la devuelve.
+- **Por qué la caja y no la malla con agujeros:** alcanza para ver la forma, son unos cientos de triángulos por pieza y no toca el CSG. La escena se rearma solo cuando cambia una clave (modelo, resultado, selección, exageración), no en cada cuadro.
+- **Selección:** la fila de la pieza elegida se resalta en el panel y se trae a la vista una vez; el nombre de la fila ya elegía la pieza en el visor.

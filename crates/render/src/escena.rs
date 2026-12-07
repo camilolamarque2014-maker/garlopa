@@ -172,6 +172,16 @@ impl Escena {
         });
     }
 
+    /// Suma otra escena (con sus colores propios: sus vértices conservan su `pieza`).
+    pub fn extender(&mut self, otra: &Escena) {
+        self.caras.extend_from_slice(&otra.caras);
+        self.aristas.extend_from_slice(&otra.aristas);
+        self.herrajes.extend_from_slice(&otra.herrajes);
+        if let Some((min, max)) = otra.caja {
+            self.ampliar_caja(min, max);
+        }
+    }
+
     pub fn esta_vacia(&self) -> bool {
         self.caras.is_empty() && self.aristas.is_empty() && self.herrajes.is_empty()
     }

@@ -45,6 +45,14 @@
         "tipo_fuente": "primaria",
         "nota": "Valor del tablero base (aglomerado P2), sin el laminado melamínico. Resistencia a la flexión (EN 310), espesores de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
       },
+      "adhesion_interna_mpa": {
+        "valor": 0.35,
+        "min": 0.3,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Cohesión interna (EN 319) del tablero base, aglomerado P2: ≥ 0,35 N/mm² de más de 13 a 20 mm (15 y 18 mm); ≥ 0,30 de más de 20 a 25 mm (25 mm, de ahí el mínimo). Es el mínimo que declara el fabricante (requisito de EN 312), no un promedio medido."
+      },
       "sin_veta": true,
       "exterior": false,
       "color_base": "#F2F0EB",
@@ -116,6 +124,14 @@
         "tipo_fuente": "primaria",
         "nota": "Módulo de ruptura para 9 a 30 mm (para 3 y 5,5 mm: 45). La ficha imprime la unidad como «N/m2»; por el orden de magnitud es N/mm² (= MPa)."
       },
+      "adhesion_interna_mpa": {
+        "valor": 0.9,
+        "min": null,
+        "max": 1.0,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "«Cohesión interna»: 0,9 para 9 a 30 mm y 1 para 3 y 5,5 mm (máximo). La ficha imprime «N/m2»; por el orden de magnitud son N/mm²."
+      },
       "sin_veta": true,
       "exterior": false,
       "color_base": "#B89B76",
@@ -177,6 +193,14 @@
         "tipo_fuente": "primaria",
         "nota": "Resistencia a la flexión (EN 310), espesores de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
       },
+      "adhesion_interna_mpa": {
+        "valor": 0.35,
+        "min": null,
+        "max": null,
+        "fuente": "Sonae Arauco, ficha PB P2 Ecoboard (TDS.02.11.SAI.R01)",
+        "tipo_fuente": "primaria",
+        "nota": "Cohesión interna (EN 319), aglomerado P2: ≥ 0,35 N/mm² de más de 13 a 20 mm. Es el mínimo que declara el fabricante (requisito de EN 312), no un promedio medido."
+      },
       "sin_veta": true,
       "exterior": false,
       "color_base": "#C9A97C",
@@ -234,6 +258,14 @@
         "fuente": null,
         "tipo_fuente": null,
         "nota": "La ficha consultada no lo informa y no se encontró otro dato confiable con fuente."
+      },
+      "adhesion_interna_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No aplica: en el contrachapado no se ensaya la adhesión interna (EN 319) sino la calidad del encolado entre chapas (EN 314). No se encontró una ficha con ese dato."
       },
       "sin_veta": false,
       "exterior": true,
@@ -300,6 +332,14 @@
         "tipo_fuente": null,
         "nota": "La ficha consultada no lo informa y no se encontró otro dato confiable con fuente."
       },
+      "adhesion_interna_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No aplica: en el contrachapado no se ensaya la adhesión interna (EN 319) sino la calidad del encolado entre chapas (EN 314). No se encontró una ficha con ese dato."
+      },
       "sin_veta": false,
       "exterior": false,
       "color_base": "#D9B98A",
@@ -364,6 +404,14 @@
         "tipo_fuente": "primaria",
         "nota": "OSB/3 (EN 300), eje mayor, espesores de más de 10 a menos de 18 mm (EN 310). En el eje menor el mínimo es 10 MPa. Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
       },
+      "adhesion_interna_mpa": {
+        "valor": 0.32,
+        "min": 0.3,
+        "max": 0.34,
+        "fuente": "LP Chile, ficha técnica LP OSB 3 (2026)",
+        "tipo_fuente": "primaria",
+        "nota": "Internal bond (EN 319), OSB/3: 0,34 N/mm² de 8 a 10 mm (máximo), 0,32 de más de 10 a menos de 18 mm y 0,30 de 18 a 25 mm (mínimo). Son los requisitos de EN 300 que declara la ficha."
+      },
       "sin_veta": false,
       "exterior": false,
       "color_base": "#C8A060",
@@ -424,6 +472,14 @@
         "tipo_fuente": "primaria",
         "nota": "Tablero duro HB, espesores de 2,5 a 3,2 mm (EN 310). Es el mínimo que declara el fabricante (requisito de la norma), no un promedio medido."
       },
+      "adhesion_interna_mpa": {
+        "valor": 0.9,
+        "min": null,
+        "max": null,
+        "fuente": "Betanzos HB, ficha técnica Tablex ST Estándar (EN 622-2)",
+        "tipo_fuente": "primaria",
+        "nota": "«Resistencia a la tracción» perpendicular (EN 319) para 2,5 a 3,2 mm: ≥ 0,90 N/mm². Es el mínimo de la norma que declara el fabricante."
+      },
       "sin_veta": true,
       "exterior": false,
       "color_base": "#6E4A30",
@@ -480,6 +536,14 @@
         "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
         "tipo_fuente": "primaria",
         "nota": "Valor del tablero base si es MDF (sobre aglomerado, ver aglomerado_crudo). Módulo de ruptura para 9 a 30 mm (para 3 y 5,5 mm: 45). La ficha imprime la unidad como «N/m2»; por el orden de magnitud es N/mm² (= MPa)."
+      },
+      "adhesion_interna_mpa": {
+        "valor": 0.9,
+        "min": null,
+        "max": null,
+        "fuente": "Arauco Argentina, ficha técnica Trupán MDF Estándar (sept. 2010)",
+        "tipo_fuente": "primaria",
+        "nota": "Valor del tablero base (MDF Trupán, 9 a 30 mm), sin la chapa. La ficha imprime «N/m2»; por el orden de magnitud son N/mm²."
       },
       "sin_veta": false,
       "exterior": false,

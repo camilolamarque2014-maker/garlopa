@@ -58,3 +58,55 @@ Fuente principal: CPSC, *Federal Register* 88 FR 28403, 4 de mayo de 2023, «Saf
 - `empotramiento_ranura`: no hay fuente seria.
 - Presets `vajilla` y `televisor`: no hay fuente (el televisor depende del modelo).
 - Preset `ropa_doblada`: la fuente da kg/m³, no kg/m²; la conversión va en la nota.
+
+---
+
+# Fase 5: fijaciones, encolados y capacidad de uniones
+
+Búsqueda hecha el 7 de diciembre de 2026. Misma regla: primaria primero, secundaria marcada, y `null` con nota si no hay nada. Todo lo nuevo está en `data/simulacion.json`, en `fijaciones` y `capacidades_uniones`.
+
+## Fórmulas del Wood Handbook (`fijaciones`)
+
+**Fuente.** USDA Forest Products Laboratory, *Wood Handbook: Wood as an Engineering Material*, FPL-GTR-190 (2010), capítulo 8 «Fastenings» (D. R. Rammer). Los servidores del USDA (research.fs.usda.gov, fpl.fs.usda.gov) devolvieron 403, igual que en la Fase 4. Se leyó la copia completa del capítulo que distribuye CED Engineering (curso S03-019), con las páginas originales del handbook (numeración 8-1 a 8-28): https://www.cedengineering.com/userfiles/S03-019%20-%20Wood%20as%20An%20Engineering%20Material%20-%20Fastenings%20-%20US.pdf. Las ecuaciones son imágenes dentro del PDF: se leyeron renderizando las páginas. La edición 2021 (FPL-GTR-282) no se pudo bajar (403), así que no se verificó si cambió algo.
+
+| Clave | Fórmula (métrica) | Ecuación y página | Qué dice el original |
+|---|---|---|---|
+| `tornillo_extraccion` | p = 108,25 · G² · D · L | (8-10a), p. 8-10; variables en p. 8-11 | **Se confirma el 108,25 de la especificación.** p = carga última de extracción (N), alcanzada en 5–10 min. D = diámetro de la caña (mm). **L = penetración de la parte roscada** (mm). G = densidad relativa con peso anhidro y volumen al 12 %. Cara o canto de madera estacionada. Pre-agujero ~70 % del diámetro de raíz en coníferas y ~90 % en latifoliadas. Vale para los largos y calibres de la tabla 8-8 (12,7 a 76,2 mm); fuera de eso, el valor real suele ser menor. En pulgadas: 15 700. |
+| `clavo_extraccion` | p = 54,12 · G^(5/2) · D · L | (8-1a), p. 8-2 | Clavo común liso, en la cara o el canto. L = penetración del clavo en la pieza que recibe la punta. Promedio de muchos ensayos. Clavo anillado: (8-2a) p = 73,11 · G² · D · L. |
+| `tornillo_lateral` | p = K · D² | (8-13), p. 8-11; K en tabla 8-4, p. 8-5 | Es el método «pre-1991»: **carga en el límite de proporcionalidad**, no de rotura (deslizamiento de 0,18–0,25 mm, madera al ~15 %). K va de 23,17 a 44,13 N/mm² según el grupo y el rango de G (cargado en `k_por_densidad`). Con penetración de 7 D, la carga última es ~4 veces p. Condiciones: penetración ≥ 7 D, pieza lateral de densidad parecida y espesor ≈ la mitad de la penetración. |
+| `tornillo_extraccion_tablero` (agregado) | P = K · D^(1/2) · (L − D/3)^(5/4) · G² | (8-12), p. 8-11 | Tornillos en aglomerado (K = 41,1 en cara, 31,8 en canto) y tablero de fibras (57,3 y 44,3). Se agregó porque los muebles de la app son casi todos de placa. |
+| `tornillo_testa_fraccion` (agregado) | 0,75 | p. 8-11 | Tornillos en la testa: resultados erráticos, pero promedian el 75 % de los de cara o canto si no se raja. |
+| `clavo_testa_fraccion` (agregado) | 0,5 (rango 0,5–0,75) | p. 8-4 | Clavos en la testa: del 50 al 75 % de la extracción lateral. Se cargó el mínimo por prudencia. |
+
+**Ojo con G.** El handbook usa la densidad relativa con **peso anhidro** y volumen al 12 %. La app guarda la densidad al 12 % (masa y volumen al 12 %). Como la masa al 12 % es 1,12 veces la anhidra, G = ρ12 / (1000 · 1,12). Está escrito en la nota de cada `k` para que la sesión de código no use ρ12/1000 directo (daría un 25 % más de carga con G²).
+
+## Encolado en la testa (`fijaciones.encolado_testa_fraccion`)
+
+Wood Handbook FPL-GTR-190, capítulo 10 «Adhesives with Wood Materials: Bond Formation and Performance» (C. R. Frihart y C. G. Hunt), p. 10-18, «End-Grain Joints» y «End-to-Edge-Grain Joints». Copia: https://www.cedengineering.com/userfiles/S03-020%20-%20Wood%20as%20An%20Engineering%20Material%20-%20Adhesives%20with%20Wood%20Materials%20-%20US.pdf
+
+- Testa contra canto (el caso del mueble): «difícil diseñar una unión simple que soporte una carga apreciable»; hay que usar tarugos, caja y espiga o rebajes. → **valor 0** (no cuenta). Es una conclusión cualitativa del handbook, no un número medido; la nota lo aclara.
+- Testa contra testa: prácticamente imposible con técnicas comunes; con técnicas especiales, ~25 % de la resistencia a **tracción** paralela (no al corte, así que no se usó como fracción).
+- Canto con canto: «casi tan fuerte como la madera» al corte paralelo. Respalda usar el corte paralelo de la madera sin reducción en ese caso.
+
+## Capacidad de uniones (`capacidades_uniones`)
+
+Cada fila tiene un campo extra `unidad` («N» o «N·mm»): en las filas de `momento` el `valor_n` está en **N·mm**, no en N.
+
+| Fuente | Qué se tomó |
+|---|---|
+| Yüksel, M., Kılıç, H., Kuşkun, T. y Kasal, A. (2022). *Predictive expressions for withdrawal force capacity of various size of dowels from particleboard and medium density fiberboard*. Maderas. Ciencia y tecnología 24:36. doi 10.4067/s0718-221x2022000100436. HTML: https://www.redalyc.org/journal/485/48575019036/html/ | Tabla 1 (imagen): extracción de tarugos de haya Ø 8 con PVA, de canto (25 mm) y de cara (12 mm), en aglomerado de 610 kg/m³ y MDF de 740 kg/m³. Las otras penetraciones van en la nota. También hay Ø 6, Ø 10 y colas PU y D2 en la misma tabla. |
+| Hu, W., Zhao, Y., Xu, W. y Liu, Y. (2024). *The Influences of Selected Factors on Bending Moment Capacity of Case Furniture Joints*. Applied Sciences 14(21):10044. doi 10.3390/app142110044. https://www.mdpi.com/2076-3417/14/21/10044 | Tabla 5: momento de esquinas en L de aglomerado de 18 mm (660 kg/m³), 80 mm de ancho: 2 excéntricas Hettich 6,1 N·m; 2 tarugos 5,9 N·m; excéntrica + tarugo 4,4 N·m. Pasado a N·mm. |
+| Satinová, V., Jánošíková, S., Langová, N., Vidholdová, Z. e Iždinský, J. (2024). *The effect of type of wood-based recyclate and low-quality timber in particleboard on mechanical properties of furniture joints*. Acta Facultatis Xylologiae Zvolen 66(1):17-31. doi 10.17423/afx.2024.66.1.02. PDF: https://df.tuzvo.sk/sites/default/files/02.pdf | Solo la fila del aglomerado comercial P2 de 16 mm (719 kg/m³). Tabla 2: momento de esquina con 1 confirmat Ø 5 × 50 (10 410 N·mm) y con 1 tarugo Ø 6 × 30 encolado (5727 N·mm). Tabla 4: extracción de tornillo 3,5 × 30 de cara (864 N) y de canto (625 N). |
+| Häfele U.K., catálogo *TCH Technology* 2023, p. 7.173. https://files.hafele.co.uk/CatalogFiles/www/23T7-173.pdf | Soportes de estante 282.04.711 y 282.38.502 (los de `herrajes.json`): «Load carrying capacity 80 kg» para 4 soportes con carga repartida, ensayo DIN EN 1727:1998-06. Se cargó 784,8 N por estante y 196,2 N por soporte (g = 9,81). |
+
+**Leídos y no usados.** Podlena y otros (2018), BioResources 13(3):5179 (tarugos en probetas de haya: da tensiones en MPa, no fuerzas). Smardzewski y otros (2016), BioResources 11(1):1224 (uniones impresas en 3D). Janíková y otros (2025), Materials 18(9):2114 (Minifix en aglomerado, pero los valores solo están en gráficos). Häfele 23T7-156 (soporte oculto Triade, 15 kg por soporte: no es el herraje de la app).
+
+**Sin dato (`null`).**
+- `galletas`: el ensayo candidato (Turkish J. Agric. For. 28(5), 2004, esquinas con galletas en aglomerado y MDF) devolvió 403.
+- `tornillo_oculto`: no se encontró un ensayo publicado y revisado; solo pruebas de aficionados.
+- Minifix en extracción pura y tarugos en macizo: no se encontró un ensayo en N que se pudiera leer completo.
+
+## Qué conviene que sepa la sesión de código
+- Las filas de `momento` están en N·mm (campo `unidad`).
+- `tornillo_lateral.k.valor` es `null` a propósito: K sale de `k_por_densidad` según el grupo (latifoliada o conífera) y G. Da carga de servicio (límite de proporcionalidad), no de rotura.
+- `fijaciones` trae cuatro claves más que el esquema pedido (`tornillo_extraccion_tablero`, `tornillo_testa_fraccion`, `clavo_testa_fraccion` y los arreglos `k_por_densidad` / `k_por_caso`). Son campos nuevos: serde los ignora si la estructura no los declara.

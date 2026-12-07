@@ -212,6 +212,14 @@
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra. Valores de S. lorentzii; la página aclara que recalculó la Janka al sumar una fuente nueva."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. El Wood Handbook no trae Schinopsis y The Wood Database no publica el corte."
+      },
       "exterior": true,
       "trabajabilidad": "dificil",
       "encolado": "dificil",
@@ -292,6 +300,14 @@
         "fuente": "The Wood Database, «Algarrobo Blanco» (wood-database.com/algarrobo-blanco/)",
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra. Valores de P. alba. Para P. nigra la misma base da 825 kg/m³, Janka 8630 N, MOR 77,3 MPa, MOE 7,70 GPa, contracción R 2,6 % y T 3,5 % (wood-database.com/black-mesquite/)."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. El Wood Handbook no trae Prosopis alba; la ficha de INTI (Martinuzzi 2013) que podría tenerlo no está en línea."
       },
       "exterior": false,
       "trabajabilidad": "media",
@@ -375,6 +391,14 @@
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha grupal de Handroanthus spp. (incluye H. impetiginosa)."
       },
+      "corte_paralelo_mpa": {
+        "valor": 14.2,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-5a, «Ipe (Tabebuia spp., lapacho group)»",
+        "tipo_fuente": "primaria",
+        "nota": "Grupo lapacho de Tabebuia, que incluye a Handroanthus impetiginosus (antes Tabebuia). Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa. Verde: 14,6 MPa."
+      },
       "exterior": true,
       "trabajabilidad": "dificil",
       "encolado": "dificil",
@@ -456,6 +480,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Candidata: ficha de INTI (Martinuzzi 2013), no está en línea."
+      },
       "exterior": true,
       "trabajabilidad": "dificil",
       "encolado": "regular",
@@ -536,6 +568,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Hay un estudio de la UNESP (Brasil) sobre angico-vermelho que ensaya corte, pero no se pudo leer la tabla."
+      },
       "exterior": true,
       "trabajabilidad": "dificil",
       "encolado": "regular",
@@ -613,6 +653,14 @@
         "fuente": "The Wood Database, «Amendoim» (wood-database.com/amendoim/)",
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. El Wood Handbook no trae Pterogyne nitens."
       },
       "exterior": false,
       "trabajabilidad": "media",
@@ -693,6 +741,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «PAU MARFIM» (actualizada 20/06/2024)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "El Wood Handbook (tabla 5-5a) trae «Pau marfim (Balfourodendron riedelianum)», pero sin dato de corte (guion en la tabla)."
       },
       "exterior": false,
       "trabajabilidad": "media",
@@ -777,6 +833,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Candidata: ficha de INTI (Martinuzzi 2013), no está en línea."
+      },
       "exterior": false,
       "trabajabilidad": "media",
       "encolado": "regular",
@@ -856,6 +920,14 @@
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha grupal de Astronium spp. (incluye A. balansae)."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "El Wood Handbook (tabla 5-5a) trae «Goncalo alves (Astronium graveolens)»: 13,5 MPa al 12 %. Es otra especie del mismo género, no Astronium balansae, así que no se cargó."
+      },
       "exterior": true,
       "trabajabilidad": "dificil",
       "encolado": "dificil",
@@ -934,6 +1006,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «OAK» (actualizada 30/08/2025)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha de roble europeo (Q. robur y Q. petraea)."
+      },
+      "corte_paralelo_mpa": {
+        "valor": 12.3,
+        "min": null,
+        "max": 13.8,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Oak, red: Northern red» y «Oak, white: White»",
+        "tipo_fuente": "primaria",
+        "nota": "Roble rojo del norte (Quercus rubra): 12,3 MPa; roble blanco (Q. alba): 13,8 MPa (máximo). Se tomó el menor por prudencia. Q. robur no figura en el Wood Handbook. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
       },
       "exterior": false,
       "trabajabilidad": "media",
@@ -1017,6 +1097,14 @@
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "El Wood Handbook trae solo la haya americana (Fagus grandifolia): 13,9 MPa al 12 %. Es otra especie que Fagus sylvatica, así que no se cargó. Tropix no publica el corte."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -1098,6 +1186,14 @@
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra."
       },
+      "corte_paralelo_mpa": {
+        "valor": 16.1,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Maple: Sugar»",
+        "tipo_fuente": "primaria",
+        "nota": "Acer saccharum. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
+      },
       "exterior": false,
       "trabajabilidad": "media",
       "encolado": "bueno",
@@ -1177,6 +1273,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «CEDRO» (actualizada 04/06/2024)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha grupal de Cedrela spp. (incluye C. fissilis y C. odorata)."
+      },
+      "corte_paralelo_mpa": {
+        "valor": 7.6,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-5a, «Spanish-cedar (Cedrela spp.)»",
+        "tipo_fuente": "primaria",
+        "nota": "Cedrela spp. (incluye C. fissilis). Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa. Verde: 6,8 MPa."
       },
       "exterior": false,
       "trabajabilidad": "facil",
@@ -1260,6 +1364,14 @@
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra. En el MOE la página imprime «8.97 MPa», un error de unidad: el valor en psi (1.300.000 lbf/in²) equivale a 8,97 GPa."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Hay un estudio de Misiones (revista Floresta, doi 10.5380/rf.v36i2.6457) que ensaya corte en paraíso, pero no se pudo leer la tabla."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -1339,6 +1451,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «FREIJO» (actualizada 16/05/2025)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha grupal de Cordia (freijó: C. goeldiana y C. trichotoma). Para C. trichotoma sola, The Wood Database (wood-database.com/afata/, secundaria) da 630 kg/m³, MOR 126,9 MPa, MOE 13,38 GPa, contracción T 7,3 % y R 4,5 %."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. El Wood Handbook no trae Cordia trichotoma."
       },
       "exterior": false,
       "trabajabilidad": "facil",
@@ -1421,6 +1541,14 @@
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. El Wood Handbook no trae Amburana cearensis."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -1499,6 +1627,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «RED GRANDIS» (actualizada 30/10/2024)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Hay un ensayo del INTA (EEA Montecarlo, repositorio.inta.gob.ar, handle 20.500.12123/16309) sobre E. grandis de 11 años, pero los valores no se pudieron leer."
       },
       "exterior": false,
       "trabajabilidad": "media",
@@ -1581,6 +1717,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Pérez Galaz 1987 (INFOR) solo da flexión, módulo y compresión paralela."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -1661,6 +1805,14 @@
         "fuente": null,
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Pérez Galaz 1987 (INFOR) solo da flexión, módulo y compresión paralela."
       },
       "exterior": false,
       "trabajabilidad": "media",
@@ -1743,6 +1895,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Pérez Galaz 1987 (INFOR) solo da flexión, módulo y compresión paralela."
+      },
       "exterior": false,
       "trabajabilidad": "media",
       "encolado": "regular",
@@ -1821,6 +1981,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «WALNUT» (actualizada 20/05/2024)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha de nogal europeo (J. regia)."
+      },
+      "corte_paralelo_mpa": {
+        "valor": 9.4,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Walnut, black»",
+        "tipo_fuente": "primaria",
+        "nota": "Nogal negro (Juglans nigra); J. regia no figura en el Wood Handbook. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
       },
       "exterior": false,
       "trabajabilidad": "facil",
@@ -1903,6 +2071,14 @@
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra."
       },
+      "corte_paralelo_mpa": {
+        "valor": 11.7,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Cherry, black»",
+        "tipo_fuente": "primaria",
+        "nota": "Prunus serotina. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -1983,6 +2159,14 @@
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha de fresno europeo (F. excelsior)."
       },
+      "corte_paralelo_mpa": {
+        "valor": 13.2,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Ash: White»",
+        "tipo_fuente": "primaria",
+        "nota": "Fresno americano (Fraxinus americana); F. excelsior no figura en el Wood Handbook. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
+      },
       "exterior": false,
       "trabajabilidad": "media",
       "encolado": "bueno",
@@ -2061,6 +2245,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «TEAK» (actualizada 21/05/2024)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra."
+      },
+      "corte_paralelo_mpa": {
+        "valor": 13.0,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-5a, «Teak (Tectona grandis)»",
+        "tipo_fuente": "primaria",
+        "nota": "Tectona grandis. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa. Verde: 8,9 MPa."
       },
       "exterior": true,
       "trabajabilidad": "media",
@@ -2141,6 +2333,14 @@
         "fuente": "The Wood Database, «Loblolly Pine» (wood-database.com/loblolly-pine/)",
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra. Valores de P. taeda de EE. UU. Para P. elliottii la misma base da 655 kg/m³, Janka 3380 N, MOR 112,4 MPa, MOE 13,70 GPa, contracción R 5,4 % y T 7,6 % (wood-database.com/slash-pine/). El pino de plantación argentino suele ser más liviano y menos rígido: la ficha de la Dirección de Producción Forestal (MAGyP, DPF 2014) da 0,43 g/cm³ para P. taeda."
+      },
+      "corte_paralelo_mpa": {
+        "valor": 9.6,
+        "min": null,
+        "max": 11.6,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Pine: Loblolly» y «Pine: Slash»",
+        "tipo_fuente": "primaria",
+        "nota": "Pinus taeda (loblolly): 9,6 MPa; P. elliottii (slash): 11,6 MPa (máximo). Son pinos de EE. UU.; el pino de plantación argentino suele ser menos denso y su corte puede ser menor. Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
       },
       "exterior": false,
       "trabajabilidad": "facil",
@@ -2225,6 +2425,14 @@
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra."
       },
+      "corte_paralelo_mpa": {
+        "valor": 11.9,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-5a, «Parana-pine (Araucaria augustifolia)»",
+        "tipo_fuente": "primaria",
+        "nota": "Araucaria angustifolia (la tabla la escribe «augustifolia»). Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa. Verde: 6,7 MPa."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -2306,6 +2514,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Pérez Galaz 1987 (INFOR) solo da flexión, módulo y compresión paralela."
+      },
       "exterior": true,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -2384,6 +2600,14 @@
         "fuente": "CIRAD, Tropix 7, ficha «POPLAR» (actualizada 11/09/2024)",
         "tipo_fuente": "primaria",
         "nota": "Contracción total, de verde a anhidra. Ficha grupal de Populus."
+      },
+      "corte_paralelo_mpa": {
+        "valor": 6.4,
+        "min": 5.9,
+        "max": 7.4,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Cottonwood» y «Aspen»",
+        "tipo_fuente": "primaria",
+        "nota": "Álamo de Virginia (Populus deltoides, eastern cottonwood): 6,4 MPa. Rango del género en la tabla: 5,9 (quaking aspen) a 7,4 MPa (bigtooth aspen). Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
       },
       "exterior": false,
       "trabajabilidad": "facil",
@@ -2465,6 +2689,14 @@
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra. Valores de S. alba. Para S. nigra la misma base da 415 kg/m³, Janka 1920 N, MOR 53,8 MPa, MOE 6,97 GPa, contracción R 3,3 % y T 8,7 % (wood-database.com/black-willow/)."
       },
+      "corte_paralelo_mpa": {
+        "valor": 8.6,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 5 (Kretschmann), tabla 5-3a, «Willow, black»",
+        "tipo_fuente": "primaria",
+        "nota": "Sauce negro (Salix nigra). Resistencia máxima al corte paralelo a la veta, probetas libres de defectos (ASTM D143), madera seca al 12 %. La tabla la da en kPa."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -2544,6 +2776,14 @@
         "tipo_fuente": null,
         "nota": "No se encontró un dato confiable con fuente."
       },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. El Wood Handbook no trae Enterolobium contortisiliquum."
+      },
       "exterior": false,
       "trabajabilidad": "facil",
       "encolado": "bueno",
@@ -2622,6 +2862,14 @@
         "fuente": "The Wood Database, «Paulownia» (wood-database.com/paulownia/)",
         "tipo_fuente": "secundaria",
         "nota": "Contracción total, de verde a anhidra. Valores de P. tomentosa."
+      },
+      "corte_paralelo_mpa": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró una fuente seria con el corte paralelo a la veta de esta especie. Candidato sin verificar: un paper de Eur. J. Wood Wood Prod. (doi 10.1007/s00107-020-01497-x) da 4,1 MPa para un clon de Paulownia (DIN 52187), pero el sitio no dejó leerlo."
       },
       "exterior": false,
       "trabajabilidad": "facil",

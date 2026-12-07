@@ -163,5 +163,472 @@
       "tipo_fuente": "secundaria",
       "nota": "27 in = 686 mm. ASTM F2057-23 además exige 30 lb (13,6 kg) o más de masa y 3,2 pie³ (90,6 dm³) o más de guardado cerrado, y excluye bibliotecas, estanterías y muebles de TV. En Europa, EN 16121 aplica los ensayos de estabilidad desde 650 mm de altura (450 mm en su anexo A), según el informe DTI 804821-1."
     }
-  }
+  },
+  "fijaciones": {
+    "tornillo_extraccion": {
+      "formula": "p = K · G² · D · L",
+      "k": {
+        "valor": 108.25,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-10a), p. 8-10",
+        "tipo_fuente": "primaria",
+        "nota": "Confirma el 108,25 de la especificación. Carga última de extracción de tornillos para madera en la cara o el canto (side grain) de madera estacionada, alcanzada en 5 a 10 min. Vale con pre-agujero de ~70 % del diámetro de raíz en coníferas y ~90 % en latifoliadas, y para los largos y calibres de la tabla 8-8 (12,7 a 76,2 mm); fuera de eso el valor real suele ser menor. Es un promedio, no un valor de diseño. G es la densidad relativa con peso anhidro y volumen al 12 % de humedad (tablas 5-3 a 5-5 del Wood Handbook). No es la densidad al 12 % dividida por 1000: como la masa al 12 % es 1,12 veces la masa anhidra, G = ρ12 / (1000 · 1,12), con ρ12 en kg/m³."
+      },
+      "exponente_g": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-10a)",
+        "tipo_fuente": "primaria",
+        "nota": "La extracción varía con el cuadrado de la densidad relativa."
+      },
+      "unidades": "p en N (carga máxima de extracción); D = diámetro de la caña (shank) en mm; L = penetración de la parte roscada en la pieza que recibe la punta, en mm; G adimensional.",
+      "ecuacion": "Ec. (8-10a), métrica, p. 8-10; definición de variables y condiciones en p. 8-11 (ec. 8-10b en pulgadas: p = 15 700 · G² · D · L)."
+    },
+    "clavo_extraccion": {
+      "formula": "p = K · G^(5/2) · D · L",
+      "k": {
+        "valor": 54.12,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-1a), p. 8-2",
+        "tipo_fuente": "primaria",
+        "nota": "Carga máxima de extracción de clavos comunes lisos (bright common wire nails) clavados en la cara o el canto de madera estacionada, o verde que sigue húmeda. Es un promedio de muchos ensayos: algunas especies dan más o menos. Para clavos anillados la ec. (8-2a) da p = 73,11 · G² · D · L. G es la densidad relativa con peso anhidro y volumen al 12 % de humedad (tablas 5-3 a 5-5 del Wood Handbook). No es la densidad al 12 % dividida por 1000: como la masa al 12 % es 1,12 veces la masa anhidra, G = ρ12 / (1000 · 1,12), con ρ12 en kg/m³."
+      },
+      "exponente_g": {
+        "valor": 2.5,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-1a)",
+        "tipo_fuente": "primaria",
+        "nota": "G elevado a 5/2."
+      },
+      "unidades": "p en N (carga máxima); D = diámetro del clavo en mm; L = penetración del clavo en la pieza que recibe la punta, en mm; G adimensional.",
+      "ecuacion": "Ec. (8-1a), métrica, p. 8-2 (ec. 8-1b en pulgadas: p = 7850 · G^(5/2) · D · L)."
+    },
+    "tornillo_lateral": {
+      "formula": "p = K · D²",
+      "k": {
+        "valor": null,
+        "min": 23.17,
+        "max": 44.13,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-13) y tabla 8-4, pp. 8-11 y 8-13",
+        "tipo_fuente": "primaria",
+        "nota": "K depende del grupo de madera y del rango de G: ver «k_por_densidad». p es la carga en el límite de proporcionalidad (deslizamiento de 0,18 a 0,25 mm), madera al ~15 % de humedad; no es la carga de rotura. Con penetración de 7 diámetros la carga última es ~4 veces p; con 4 diámetros, menos de 3 veces. Condiciones: penetración ≥ 7 D, pieza lateral de densidad parecida y de espesor ≈ la mitad de la penetración, distancia al extremo ≥ espesor de la pieza lateral y al borde ≥ la mitad. Es el método «pre-1991»; el actual (modelo de fluencia, tabla 8-5) es más complejo."
+      },
+      "exponente_g": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "La fórmula no tiene G: la densidad entra por el rango de la tabla 8-4."
+      },
+      "unidades": "p en N; D = diámetro de la caña en mm; K en N/mm² (tabla 8-4, columna métrica de Screws).",
+      "ecuacion": "Ec. (8-13), p. 8-11; tabla 8-4 «Coefficients for computing test loads for fasteners in seasoned wood (pre-1991)», p. 8-5.",
+      "k_por_densidad": [
+        {
+          "grupo": "latifoliada",
+          "g_min": 0.33,
+          "g_max": 0.47,
+          "k": {
+            "valor": 23.17,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), tabla 8-4",
+            "tipo_fuente": "primaria",
+            "nota": "Columna «Screws», métrica. G con peso anhidro y volumen al 12 %."
+          }
+        },
+        {
+          "grupo": "latifoliada",
+          "g_min": 0.48,
+          "g_max": 0.56,
+          "k": {
+            "valor": 31.99,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), tabla 8-4",
+            "tipo_fuente": "primaria",
+            "nota": "Columna «Screws», métrica. G con peso anhidro y volumen al 12 %."
+          }
+        },
+        {
+          "grupo": "latifoliada",
+          "g_min": 0.57,
+          "g_max": 0.74,
+          "k": {
+            "valor": 44.13,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), tabla 8-4",
+            "tipo_fuente": "primaria",
+            "nota": "Columna «Screws», métrica. G con peso anhidro y volumen al 12 %."
+          }
+        },
+        {
+          "grupo": "conifera",
+          "g_min": 0.29,
+          "g_max": 0.42,
+          "k": {
+            "valor": 23.17,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), tabla 8-4",
+            "tipo_fuente": "primaria",
+            "nota": "Columna «Screws», métrica. G con peso anhidro y volumen al 12 %."
+          }
+        },
+        {
+          "grupo": "conifera",
+          "g_min": 0.43,
+          "g_max": 0.47,
+          "k": {
+            "valor": 29.79,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), tabla 8-4",
+            "tipo_fuente": "primaria",
+            "nota": "Columna «Screws», métrica. G con peso anhidro y volumen al 12 %."
+          }
+        },
+        {
+          "grupo": "conifera",
+          "g_min": 0.48,
+          "g_max": 0.52,
+          "k": {
+            "valor": 36.4,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), tabla 8-4",
+            "tipo_fuente": "primaria",
+            "nota": "Columna «Screws», métrica. G con peso anhidro y volumen al 12 %."
+          }
+        }
+      ]
+    },
+    "tornillo_extraccion_tablero": {
+      "formula": "P = K · D^(1/2) · (L − D/3)^(5/4) · G²",
+      "k": {
+        "valor": 41.1,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-12), p. 8-11",
+        "tipo_fuente": "primaria",
+        "nota": "Extracción última de tornillos en aglomerado: K = 41,1 en la cara (valor) y 31,8 en el canto; en tablero de fibras (MDF), 57,3 en la cara y 44,3 en el canto (ver «k_por_caso»). Vale con un apriete del 60 al 90 % del torque máximo (ec. 8-11) y pre-agujero del 50 al 90 % del diámetro de raíz. G del tablero: peso anhidro y volumen a la humedad actual."
+      },
+      "exponente_g": {
+        "valor": 2,
+        "min": null,
+        "max": null,
+        "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-12)",
+        "tipo_fuente": "primaria",
+        "nota": ""
+      },
+      "unidades": "P en N; D = diámetro de la caña en mm; L = profundidad de la parte roscada en mm; G adimensional.",
+      "ecuacion": "Ec. (8-12), p. 8-11.",
+      "k_por_caso": [
+        {
+          "material": "aglomerado",
+          "cara": "cara",
+          "k": {
+            "valor": 41.1,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-12)",
+            "tipo_fuente": "primaria",
+            "nota": ""
+          }
+        },
+        {
+          "material": "aglomerado",
+          "cara": "canto",
+          "k": {
+            "valor": 31.8,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-12)",
+            "tipo_fuente": "primaria",
+            "nota": ""
+          }
+        },
+        {
+          "material": "mdf",
+          "cara": "cara",
+          "k": {
+            "valor": 57.3,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-12)",
+            "tipo_fuente": "primaria",
+            "nota": "«fiberboard»."
+          }
+        },
+        {
+          "material": "mdf",
+          "cara": "canto",
+          "k": {
+            "valor": 44.3,
+            "min": null,
+            "max": null,
+            "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), ec. (8-12)",
+            "tipo_fuente": "primaria",
+            "nota": "«fiberboard»."
+          }
+        }
+      ]
+    },
+    "tornillo_testa_fraccion": {
+      "valor": 0.75,
+      "min": null,
+      "max": null,
+      "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), p. 8-11",
+      "tipo_fuente": "primaria",
+      "nota": "Tornillos en la testa (end grain): resultados erráticos, pero si no se raja promedian el 75 % de lo que resisten en la cara o el canto."
+    },
+    "clavo_testa_fraccion": {
+      "valor": 0.5,
+      "min": 0.5,
+      "max": 0.75,
+      "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 8 «Fastenings» (Rammer), p. 8-4 («Driving»)",
+      "tipo_fuente": "primaria",
+      "nota": "Clavos lisos clavados en la testa: del 50 al 75 % de la extracción en la cara o el canto. Se tomó el extremo inferior por prudencia."
+    },
+    "encolado_testa_fraccion": {
+      "valor": 0.0,
+      "min": null,
+      "max": null,
+      "fuente": "USDA FPL, Wood Handbook FPL-GTR-190 (2010), cap. 10 «Adhesives with Wood Materials» (Frihart y Hunt), p. 10-18",
+      "tipo_fuente": "primaria",
+      "nota": "Cualitativo: el handbook dice que es difícil diseñar una unión simple testa contra canto (end-to-edge grain) que soporte una carga apreciable, y que hay que usar tarugos, caja y espiga o rebajes. Por eso la testa encolada no cuenta (0). Para testa contra testa (a tope) dice que es prácticamente imposible lograr una unión útil y que, aun con técnicas especiales, llega al ~25 % de la resistencia a tracción paralela de la madera (no al corte). En cambio, el encolado canto con canto (edge grain) puede ser casi tan fuerte como la madera al corte paralelo."
+    }
+  },
+  "capacidades_uniones": [
+    {
+      "id": "tarugos",
+      "esfuerzo": "extraccion",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Tarugo Ø 8 de haya encolado con PVA, en el canto de aglomerado (610 kg/m³), 25 mm de penetración",
+      "valor_n": {
+        "valor": 616.07,
+        "min": null,
+        "max": null,
+        "fuente": "Yüksel, Kılıç, Kuşkun y Kasal (2022), Maderas. Ciencia y tecnología 24:36, doi 10.4067/s0718-221x2022000100436, tabla 1",
+        "tipo_fuente": "primaria",
+        "nota": "Tarugo de haya (Fagus orientalis) estriado, encolado con PVA (45 % de sólidos). Promedio de 5 probetas, ensayo estático a 2 mm/min; falla en la línea de cola. Con 15 mm: 382,59 N; con 20 mm: 639,61 N."
+      }
+    },
+    {
+      "id": "tarugos",
+      "esfuerzo": "extraccion",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Tarugo Ø 8 de haya encolado con PVA, en la cara de aglomerado (610 kg/m³), 12 mm de penetración",
+      "valor_n": {
+        "valor": 345.31,
+        "min": null,
+        "max": null,
+        "fuente": "Yüksel, Kılıç, Kuşkun y Kasal (2022), Maderas. Ciencia y tecnología 24:36, doi 10.4067/s0718-221x2022000100436, tabla 1",
+        "tipo_fuente": "primaria",
+        "nota": "Tarugo de haya (Fagus orientalis) estriado, encolado con PVA (45 % de sólidos). Promedio de 5 probetas, ensayo estático a 2 mm/min; falla en la línea de cola. Con 6 mm: 204,05 N; con 9 mm: 184,43 N."
+      }
+    },
+    {
+      "id": "tarugos",
+      "esfuerzo": "extraccion",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Tarugo Ø 8 de haya encolado con PVA, en el canto de MDF (740 kg/m³), 25 mm de penetración",
+      "valor_n": {
+        "valor": 1143.85,
+        "min": null,
+        "max": null,
+        "fuente": "Yüksel, Kılıç, Kuşkun y Kasal (2022), Maderas. Ciencia y tecnología 24:36, doi 10.4067/s0718-221x2022000100436, tabla 1",
+        "tipo_fuente": "primaria",
+        "nota": "Tarugo de haya (Fagus orientalis) estriado, encolado con PVA (45 % de sólidos). Promedio de 5 probetas, ensayo estático a 2 mm/min; falla en la línea de cola. Con 15 mm: 637,65 N; con 20 mm: 763,22 N."
+      }
+    },
+    {
+      "id": "tarugos",
+      "esfuerzo": "extraccion",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Tarugo Ø 8 de haya encolado con PVA, en la cara de MDF (740 kg/m³), 12 mm de penetración",
+      "valor_n": {
+        "valor": 470.88,
+        "min": null,
+        "max": null,
+        "fuente": "Yüksel, Kılıç, Kuşkun y Kasal (2022), Maderas. Ciencia y tecnología 24:36, doi 10.4067/s0718-221x2022000100436, tabla 1",
+        "tipo_fuente": "primaria",
+        "nota": "Tarugo de haya (Fagus orientalis) estriado, encolado con PVA (45 % de sólidos). Promedio de 5 probetas, ensayo estático a 2 mm/min; falla en la línea de cola. Con 6 mm: 257,02 N; con 9 mm: 541,51 N."
+      }
+    },
+    {
+      "id": "tarugos",
+      "esfuerzo": "momento",
+      "por": "union",
+      "unidad": "N·mm",
+      "condicion": "Esquina en L de aglomerado de 18 mm con 2 tarugos Ø 8 × 40 (eucalipto)",
+      "valor_n": {
+        "valor": 5900,
+        "min": null,
+        "max": null,
+        "fuente": "Hu, Zhao, Xu y Liu (2024), «The Influences of Selected Factors on Bending Moment Capacity of Case Furniture Joints», Appl. Sci. 14(21):10044, doi 10.3390/app142110044, tabla 5",
+        "tipo_fuente": "primaria",
+        "nota": "Esquina en L de aglomerado de 18 mm (660 kg/m³), probeta de 80 mm de ancho, carga a 90 mm de la unión. Promedio de 7 probetas. El paper lo da en N·m; se pasó a N·mm (× 1000). 5,9 ± 0,6 N·m. Fallaron por rotura de los tarugos; el paper no aclara si en esta variante iban encolados."
+      }
+    },
+    {
+      "id": "tarugos",
+      "esfuerzo": "momento",
+      "por": "elemento",
+      "unidad": "N·mm",
+      "condicion": "Esquina en L de aglomerado P2 de 16 mm con 1 tarugo Ø 6 × 30 encolado (PVAc D3), probeta de 50 mm de ancho",
+      "valor_n": {
+        "valor": 5727.46,
+        "min": null,
+        "max": null,
+        "fuente": "Satinová y otros (2024), Acta Facultatis Xylologiae Zvolen 66(1):17-31, doi 10.17423/afx.2024.66.1.02, tabla 2",
+        "tipo_fuente": "primaria",
+        "nota": "Aglomerado comercial P2 de 16 mm (FunderMax, 719 kg/m³). Momento de flexión en el plano de la esquina, por compresión. Coeficiente de variación 13 %."
+      }
+    },
+    {
+      "id": "minifix",
+      "esfuerzo": "momento",
+      "por": "union",
+      "unidad": "N·mm",
+      "condicion": "Esquina en L de aglomerado de 18 mm con 2 excéntricas (leva, perno y casquillo de Hettich)",
+      "valor_n": {
+        "valor": 6100,
+        "min": null,
+        "max": null,
+        "fuente": "Hu, Zhao, Xu y Liu (2024), «The Influences of Selected Factors on Bending Moment Capacity of Case Furniture Joints», Appl. Sci. 14(21):10044, doi 10.3390/app142110044, tabla 5",
+        "tipo_fuente": "primaria",
+        "nota": "Esquina en L de aglomerado de 18 mm (660 kg/m³), probeta de 80 mm de ancho, carga a 90 mm de la unión. Promedio de 7 probetas. El paper lo da en N·m; se pasó a N·mm (× 1000). 6,1 ± 0,7 N·m. Falla: se arranca el extremo de la pieza que lleva el casquillo."
+      }
+    },
+    {
+      "id": "minifix",
+      "esfuerzo": "momento",
+      "por": "union",
+      "unidad": "N·mm",
+      "condicion": "Esquina en L de aglomerado de 18 mm con 1 excéntrica Hettich y 1 tarugo Ø 8 sin encolar",
+      "valor_n": {
+        "valor": 4400,
+        "min": null,
+        "max": null,
+        "fuente": "Hu, Zhao, Xu y Liu (2024), «The Influences of Selected Factors on Bending Moment Capacity of Case Furniture Joints», Appl. Sci. 14(21):10044, doi 10.3390/app142110044, tabla 5",
+        "tipo_fuente": "primaria",
+        "nota": "Esquina en L de aglomerado de 18 mm (660 kg/m³), probeta de 80 mm de ancho, carga a 90 mm de la unión. Promedio de 7 probetas. El paper lo da en N·m; se pasó a N·mm (× 1000). 4,4 ± 0,7 N·m. El tarugo solo posiciona (no va encolado)."
+      }
+    },
+    {
+      "id": "confirmat",
+      "esfuerzo": "momento",
+      "por": "elemento",
+      "unidad": "N·mm",
+      "condicion": "Esquina en L de aglomerado P2 de 16 mm con 1 confirmat Ø 5 × 50, probeta de 50 mm de ancho",
+      "valor_n": {
+        "valor": 10410.06,
+        "min": null,
+        "max": null,
+        "fuente": "Satinová y otros (2024), Acta Facultatis Xylologiae Zvolen 66(1):17-31, doi 10.17423/afx.2024.66.1.02, tabla 2",
+        "tipo_fuente": "primaria",
+        "nota": "Aglomerado comercial P2 de 16 mm (FunderMax, 719 kg/m³). Momento de flexión en el plano de la esquina, por compresión. Coeficiente de variación 9 %. El paper dice «ø5 × 50 mm»."
+      }
+    },
+    {
+      "id": "tornillos",
+      "esfuerzo": "extraccion",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Tornillo Ø 3,5 × 30 en la cara de aglomerado P2 de 16 mm, pre-agujero Ø 2,5 × 16",
+      "valor_n": {
+        "valor": 863.59,
+        "min": null,
+        "max": null,
+        "fuente": "Satinová y otros (2024), Acta Facultatis Xylologiae Zvolen 66(1):17-31, doi 10.17423/afx.2024.66.1.02, tabla 4",
+        "tipo_fuente": "primaria",
+        "nota": "Aglomerado comercial P2 de 16 mm (FunderMax, 719 kg/m³). Ensayo según STN EN 26891. Coeficiente de variación 8 %."
+      }
+    },
+    {
+      "id": "tornillos",
+      "esfuerzo": "extraccion",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Tornillo Ø 3,5 × 30 en el canto de aglomerado P2 de 16 mm, pre-agujero Ø 2,5 × 16",
+      "valor_n": {
+        "valor": 625.06,
+        "min": null,
+        "max": null,
+        "fuente": "Satinová y otros (2024), Acta Facultatis Xylologiae Zvolen 66(1):17-31, doi 10.17423/afx.2024.66.1.02, tabla 4",
+        "tipo_fuente": "primaria",
+        "nota": "Aglomerado comercial P2 de 16 mm (FunderMax, 719 kg/m³). Ensayo según STN EN 26891. Coeficiente de variación 15 %."
+      }
+    },
+    {
+      "id": "soporte_estante",
+      "esfuerzo": "corte",
+      "por": "elemento",
+      "unidad": "N",
+      "condicion": "Soporte de acero para agujero Ø 5 (Häfele 282.04.711 / 282.38.502), carga repartida",
+      "valor_n": {
+        "valor": 196.2,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele U.K., catálogo TCH Technology 2023, p. 7.173 (files.hafele.co.uk/CatalogFiles/www/23T7-173.pdf)",
+        "tipo_fuente": "primaria",
+        "nota": "Häfele declara 80 kg para 4 soportes con carga repartida, ensayados según DIN EN 1727:1998-06. Se pasó a N con g = 9,81 m/s². Por soporte: 80 kg / 4 = 20 kg = 196,2 N."
+      }
+    },
+    {
+      "id": "soporte_estante",
+      "esfuerzo": "corte",
+      "por": "union",
+      "unidad": "N",
+      "condicion": "Estante sobre 4 soportes de acero para agujero Ø 5 (Häfele 282.04.711 / 282.38.502), carga repartida",
+      "valor_n": {
+        "valor": 784.8,
+        "min": null,
+        "max": null,
+        "fuente": "Häfele U.K., catálogo TCH Technology 2023, p. 7.173 (files.hafele.co.uk/CatalogFiles/www/23T7-173.pdf)",
+        "tipo_fuente": "primaria",
+        "nota": "Häfele declara 80 kg para 4 soportes con carga repartida, ensayados según DIN EN 1727:1998-06. Se pasó a N con g = 9,81 m/s². 80 kg = 784,8 N."
+      }
+    },
+    {
+      "id": "galletas",
+      "esfuerzo": "momento",
+      "por": "union",
+      "unidad": "N·mm",
+      "condicion": "Galleta n.º 20 en esquina de aglomerado o MDF",
+      "valor_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se pudo leer el ensayo candidato: Turkish J. Agric. For. 28(5), 2004 (esquinas con galletas en aglomerado y MDF). Según su resumen, la resistencia viene sobre todo del encolado de los cantos, no de las galletas."
+      }
+    },
+    {
+      "id": "tornillo_oculto",
+      "esfuerzo": "momento",
+      "por": "union",
+      "unidad": "N·mm",
+      "condicion": "Tornillo oculto (pocket hole) en madera maciza",
+      "valor_n": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No se encontró un ensayo publicado y revisado. Hay pruebas de aficionados (woodgears.ca) que no se usaron."
+      }
+    }
+  ]
 }

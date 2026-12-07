@@ -55,3 +55,15 @@ Bibliografía de `data/herrajes.json`, `data/ensambles.json` y `data/herramienta
 ## Para revisar
 - La regla de 1:6 en blandas y 1:8 en duras de la cola de milano aparece en muchos sitios, pero no se pudo verificar en una fuente primaria; se usó Fairham (1 en 8, nunca más que 1 en 6).
 - La lista de `contactos` no tiene un tipo para unir tablas canto con canto en el mismo plano.
+
+## Tiradores (Fase 5, consultado el 2026-12-07)
+
+| Fuente | Qué se tomó |
+|---|---|
+| Hettich, *Hettich data in imos* (lista de la colección de manijas ProDecor, PDF de julio de 2025). https://www.hettich.com/fileadmin/Hettich_International/Planning/imos/Infosheet_Hettich_Prodecor_Handle_collection.pdf | Manija de barra **Hale**, Ø 12: 96 mm entre agujeros, L 156, H 35 (art. 9070674 / 9070807); 128 mm, L 188, H 35 (9070750 / 9070809); 160 mm, L 220, H 35 (9070796 / 9070811). Pomo **Cirpi**: Ø 30, H 27 (9070581, 9070585, 9070586, 9070589). |
+| Tienda en línea de Hettich (shop.hettich.com), títulos de los artículos 9070809 y 9306950 | Contraste: «Bar handle Hale, drill hole spacing 128 mm, L 188 mm, H 35 mm, ø 12 mm» y la de 96 mm con L 156. Coinciden con el PDF. |
+
+- Es la ficha del fabricante: va como **primaria**. El PDF lleva la marca «Restricted» en el encabezado, pero está publicado en hettich.com sin acceso restringido.
+- «sobresale» = H de Hettich (alto total de la manija sobre el frente). «diámetro» = ø de la barra o del pomo.
+- La misma lista trae la manija Salvia en Ø 10, 12 y 14 con las mismas medidas, por si hace falta otro diámetro.
+- **Sin dato:** un tirador de tipo `perfil` (el esquema lo admite, pero no se cargó ninguno: la lista solo trae un perfil continuo de 2900 mm, Mosena, sin cotas de sección).

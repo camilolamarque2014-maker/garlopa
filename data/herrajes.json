@@ -2128,5 +2128,159 @@
       "nota": "282.38.502: «Support size : 3.50 mm», lo que asoma para apoyar el estante."
     },
     "nota": "Datos de Häfele vistos en una tienda (secundaria): la página de Häfele rechazó la descarga. La profundidad del agujero no figura; tiene que alojar por lo menos el largo del perno (8 mm)."
-  }
+  },
+  "tiradores": [
+    {
+      "id": "manija_barra_96",
+      "nombre": "Manija de barra Ø 12, 96 mm entre agujeros (tipo Hettich Hale)",
+      "tipo": "barra",
+      "entre_agujeros_mm": {
+        "valor": 96,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«drill hole spacing 96 mm» (Hale, art. 9070674 y 9070807)."
+      },
+      "largo_mm": {
+        "valor": 156,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«L 156 mm»: largo total de la barra."
+      },
+      "sobresale_mm": {
+        "valor": 35,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«H 35 mm». Hettich da H como alto total de la manija sobre el frente: es lo que sobresale."
+      },
+      "diametro_mm": {
+        "valor": 12,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«ø 12 mm»: diámetro de la barra."
+      },
+      "fuente_general": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025); art. 9070674 (acero inoxidable cepillado) y 9070807 (cromo brillo). Ver docs/FUENTES_HERRAJES.md."
+    },
+    {
+      "id": "manija_barra_128",
+      "nombre": "Manija de barra Ø 12, 128 mm entre agujeros (tipo Hettich Hale)",
+      "tipo": "barra",
+      "entre_agujeros_mm": {
+        "valor": 128,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«drill hole spacing 128 mm» (Hale, art. 9070750 y 9070809)."
+      },
+      "largo_mm": {
+        "valor": 188,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«L 188 mm»: largo total de la barra."
+      },
+      "sobresale_mm": {
+        "valor": 35,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«H 35 mm». Hettich da H como alto total de la manija sobre el frente: es lo que sobresale."
+      },
+      "diametro_mm": {
+        "valor": 12,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«ø 12 mm»: diámetro de la barra."
+      },
+      "fuente_general": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025); art. 9070750 (acero inoxidable cepillado) y 9070809 (cromo brillo). Ver docs/FUENTES_HERRAJES.md."
+    },
+    {
+      "id": "manija_barra_160",
+      "nombre": "Manija de barra Ø 12, 160 mm entre agujeros (tipo Hettich Hale)",
+      "tipo": "barra",
+      "entre_agujeros_mm": {
+        "valor": 160,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«drill hole spacing 160 mm» (Hale, art. 9070796 y 9070811)."
+      },
+      "largo_mm": {
+        "valor": 220,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«L 220 mm»: largo total de la barra."
+      },
+      "sobresale_mm": {
+        "valor": 35,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«H 35 mm». Hettich da H como alto total de la manija sobre el frente: es lo que sobresale."
+      },
+      "diametro_mm": {
+        "valor": 12,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«ø 12 mm»: diámetro de la barra."
+      },
+      "fuente_general": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025); art. 9070796 (acero inoxidable cepillado) y 9070811 (cromo brillo). Ver docs/FUENTES_HERRAJES.md."
+    },
+    {
+      "id": "pomo_30",
+      "nombre": "Pomo Ø 30 (tipo Hettich Cirpi)",
+      "tipo": "pomo",
+      "entre_agujeros_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No aplica: el pomo se fija con un solo tornillo."
+      },
+      "largo_mm": {
+        "valor": null,
+        "min": null,
+        "max": null,
+        "fuente": null,
+        "tipo_fuente": null,
+        "nota": "No aplica: en un pomo redondo el largo es el diámetro."
+      },
+      "sobresale_mm": {
+        "valor": 27,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«H 27 mm». Hettich da H como alto total de la manija sobre el frente: es lo que sobresale."
+      },
+      "diametro_mm": {
+        "valor": 30,
+        "min": null,
+        "max": null,
+        "fuente": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025)",
+        "tipo_fuente": "primaria",
+        "nota": "«ø 30 mm»: diámetro del pomo."
+      },
+      "fuente_general": "Hettich, «Hettich data in imos» (Infosheet ProDecor handle collection, hettich.com, PDF de julio de 2025); art. 9070581 / 9070585 / 9070586 / 9070589 (Cirpi, varias terminaciones). Ver docs/FUENTES_HERRAJES.md."
+    }
+  ]
 }

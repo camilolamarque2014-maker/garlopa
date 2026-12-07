@@ -56,6 +56,8 @@ pub struct Documento {
     /// El preset que usa la herramienta Cargas (`None`: se escriben los kg). Es un ajuste
     /// de la interfaz, no del proyecto.
     pub preset_carga: Option<String>,
+    /// Los escenarios de vuelco que se suman (panel Simulación). Ajuste de la interfaz.
+    pub escenarios_vuelco: simulacion::vuelco::Escenarios,
     /// El perfil de taller del usuario. Es una preferencia de la app, no del proyecto:
     /// no se guarda en el archivo ni cambia al abrir otro.
     pub taller: Taller,
@@ -95,6 +97,7 @@ impl Documento {
             insumos: Insumos::default(),
             datos_simulacion: DatosSimulacion::default(),
             preset_carga: None,
+            escenarios_vuelco: simulacion::vuelco::Escenarios::default(),
             taller: Taller::default(),
             seleccion: BTreeSet::new(),
             grupo_abierto: None,

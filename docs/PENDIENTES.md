@@ -82,6 +82,10 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 
 - **Elegir una carga en el visor** (Fase 4 → Fase 6). Las cargas se cambian y se borran desde el panel Simulación; en el visor solo se dibujan, encima de todo (no se esconden detrás de las puertas).
 - **Presets sin dato** (Fase 4 → más adelante). Vajilla, ropa doblada y televisor quedaron en `null` en `data/simulacion.json` (no hubo una fuente seria); el panel los muestra «sin dato» y la herramienta pide los kg a mano. Tampoco hay fuente para el empotramiento de una ranura encolada: se calcula como apoyo simple.
+- **Teñido del resto de las piezas con el semáforo** (Fase 4, entrega 2). El plan decía pintar apenas el resto de las piezas con el color del semáforo; no se hizo. Ahora, con el vuelco, «Ver simulación» muestra el modelo en rayos X. Preguntarle a Camilo si lo quiere.
+- **Vuelco: lo que no se simula** (Fase 4 → Fase 5 o más adelante). La masa de los herrajes (no hay datos con fuente), el taco de 10,9 mm bajo las patas de atrás del ensayo ASTM, la carga de ropa de los cajones (136 kg/m³ de volumen, el ensayo 9.2.1), las puertas rebatibles y la extracción parcial de correderas que no son de extracción total. El frente del mueble se supone hacia −Y (la vista Frontal).
+- **Anclajes en el visor** (Fase 4 → Fase 6). Se dibujan solo con «Ver simulación»; no se pueden elegir ni mover con el mouse (se sacan desde el panel).
+- **Escenarios de vuelco en el archivo** (más adelante). Hoy son un ajuste del panel y no se guardan con el proyecto.
 
 ## Distribución
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

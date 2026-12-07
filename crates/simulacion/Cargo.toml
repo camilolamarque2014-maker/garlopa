@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 # Las versiones están fijadas en el Cargo.toml raíz.
+geometria.workspace = true
 glam.workspace = true
 nucleo.workspace = true
 serde.workspace = true

@@ -277,7 +277,8 @@ impl Visor {
                 self.geometria_pendiente = true;
             }
             let inicio = Instant::now();
-            let rayos_x = escena_modelo::con_rayos_x(doc, self.rayos_x);
+            let transparente = self.simulacion.as_ref().is_some_and(|s| s.transparente);
+            let rayos_x = escena_modelo::con_rayos_x(doc, self.rayos_x || transparente);
             self.colores = escena_modelo::colores_del_proyecto(
                 doc,
                 paleta,

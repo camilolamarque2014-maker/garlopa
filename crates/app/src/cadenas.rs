@@ -71,6 +71,9 @@ pub const SIM_LEYENDA: &str = "Tensión respecto de la rotura";
 pub const SIM_LEYENDA_CERO: &str = "nada";
 pub const SIM_LEYENDA_FS3: &str = "FS 3";
 pub const SIM_LEYENDA_FS2: &str = "FS 2";
+pub const SIM_LEYENDA_VUELCO: &str = "Vuelco: el cubito es el centro de masa, con su \
+     vertical hasta el piso; lo verde es la base de apoyo y la franja, el borde por donde \
+     volcaría. Los cajones y puertas abiertos se ven como fantasmas.";
 pub const SIM_VISOR_ORIENTATIVO: &str = "Deformación exagerada. Resultados orientativos.";
 pub const SIM_VISOR_SIN_RESULTADOS: &str =
     "No hay piezas cargadas para mostrar: poné una carga con la herramienta Cargas (K).";
@@ -1395,6 +1398,37 @@ pub const SIMULACION_FLECHA: &str = "Flecha";
 pub const SIMULACION_LUZ: &str = "Luz";
 pub const SIMULACION_SEGURIDAD: &str = "Factor de seguridad";
 pub const SIMULACION_CARGA_MAXIMA: &str = "Aguanta hasta";
+pub const SIMULACION_FLEXION: &str = "Flexión de estantes";
+pub const VUELCO_TITULO: &str = "Vuelco del mueble";
+pub const VUELCO_ABIERTOS: &str = "Cajones y puertas abiertos";
+pub const VUELCO_ABIERTOS_AYUDA: &str = "Los cajones salen todo lo que da la corredera y las \
+     puertas giran 90° sobre sus bisagras (como en el ensayo ASTM F2057-23). Solo para el \
+     cálculo: el modelo no cambia.";
+pub const VUELCO_CARGA_CAJON: &str = "Carga en el cajón abierto";
+pub const VUELCO_CARGA_CAJON_AYUDA: &str = "El peso del ensayo ASTM F2057-23 (27,2 kg, ver \
+     data/simulacion.json) colgado del frente del cajón abierto que más lo hace volcar. Abre \
+     todos los cajones y puertas, como el ensayo.";
+pub const VUELCO_FUERZA: &str = "Fuerza horizontal arriba";
+pub const VUELCO_FUERZA_AYUDA: &str = "Alguien que se apoya o tira: la fuerza del ensayo \
+     ASTM F2057-23 (44,5 N) en el borde de arriba, a no más de 1422 mm del piso, hacia el \
+     lado más desfavorable.";
+pub const VUELCO_CARGAS_USO: &str = "Con las cargas de uso";
+pub const VUELCO_CARGAS_USO_AYUDA: &str =
+    "Suma el peso de las cargas puestas con la herramienta Cargas (K).";
+pub const VUELCO_VACIO: &str = "Sin escenarios marcados: se calcula el mueble vacío y cerrado.";
+pub const VUELCO_NO_VUELCA: &str = "No vuelca";
+pub const VUELCO_VUELCA: &str = "Vuelca";
+pub const VUELCO_ANCLADO: &str = "Anclado a la pared: no vuelca";
+pub const VUELCO_MASA: &str = "Peso";
+pub const VUELCO_MARGEN: &str = "Margen hasta el borde";
+pub const VUELCO_FUERZA_QUE_VUELCA: &str = "Fuerza que lo vuelca";
+pub const VUELCO_ANGULO: &str = "Ángulo crítico";
+pub const VUELCO_AGREGAR_ANCLAJE: &str = "Agregar anclaje a la pared";
+pub const VUELCO_AGREGAR_ANCLAJE_AYUDA: &str = "Pone un anclaje atrás y arriba del mueble: \
+     un fleje o escuadra antivuelco, con tarugo y tornillo a la pared.";
+pub const VUELCO_SACAR_ANCLAJE: &str = "Sacar el anclaje";
+pub const ACCION_ANCLAR: &str = "Anclar a la pared";
+pub const ACCION_SACAR_ANCLAJE: &str = "Sacar anclaje";
 pub const CARGA: &str = "Carga";
 pub const CARGA_REPARTIDA: &str = "repartida";
 pub const CARGA_PUNTUAL: &str = "en un punto";
@@ -1560,4 +1594,123 @@ pub fn explicacion_flexion(nombre: &str, c: &simulacion::flexion::Calculo) -> St
         ));
     }
     texto
+}
+
+pub fn grados(valor: f64) -> String {
+    format!("{}°", decimal(valor, 1))
+}
+
+/// «120 mm» o «35 mm afuera».
+pub fn margen_vuelco(margen: f64) -> String {
+    if margen >= 0.0 {
+        mm_texto(margen)
+    } else {
+        format!("{} afuera", mm_texto(-margen))
+    }
+}
+
+/// «85 N (8,7 kg) a 1200 mm del piso».
+pub fn fuerza_vuelco(n: f64, altura: f64) -> String {
+    if n <= 0.0 {
+        return "—".to_owned();
+    }
+    format!(
+        "{} N ({}) a {} del piso",
+        decimal(n, 0),
+        kg(n / simulacion::flexion::GRAVEDAD),
+        mm_texto(altura)
+    )
+}
+
+pub fn vuelco_sin_calcular(m: simulacion::vuelco::SinCalcular) -> &'static str {
+    use simulacion::vuelco::SinCalcular;
+    match m {
+        SinCalcular::SinPiezas => "No hay piezas visibles.",
+        SinCalcular::SinMasa => {
+            "Ningún material de las piezas tiene la densidad en el catálogo: no se puede \
+             calcular el peso."
+        }
+        SinCalcular::SinApoyo => {
+            "Lo que toca el piso no forma una base: revisá que el mueble se apoye en el piso."
+        }
+    }
+}
+
+pub fn aviso_vuelco(a: simulacion::vuelco::Aviso) -> String {
+    use simulacion::vuelco::Aviso;
+    match a {
+        Aviso::SinDensidad(n) => {
+            format!("{n} pieza(s) sin densidad en el catálogo: no se contó su peso.")
+        }
+        Aviso::SinDatoCargaCajon => {
+            "Falta el dato de la carga del cajón: ese escenario no se sumó.".to_owned()
+        }
+        Aviso::SinDatoFuerza => {
+            "Falta el dato de la fuerza horizontal: ese escenario no se sumó.".to_owned()
+        }
+        Aviso::SinCajones => {
+            "No hay cajones con correderas: la carga del cajón no se sumó.".to_owned()
+        }
+        Aviso::PuertaNoVertical(n) => format!(
+            "{n} puerta(s) con bisagras que no son verticales (rebatibles): no se abrieron."
+        ),
+        Aviso::MovilTrabado(n) => {
+            format!("{n} cajón(es) o puerta(s) unidos con uniones fijas al mueble: no se abrieron.")
+        }
+        Aviso::MasBajoQueElEnsayo(mm) => format!(
+            "El mueble mide menos de {}: el ensayo ASTM F2057-23 no se le aplica, pero igual \
+             sirve de referencia.",
+            mm_texto(mm)
+        ),
+    }
+}
+
+/// La explicación del vuelco en palabras: qué pasa y qué hacer.
+pub fn explicacion_vuelco(
+    r: &simulacion::vuelco::Resultado,
+    e: simulacion::vuelco::Escenarios,
+) -> String {
+    use simulacion::vuelco::Estado;
+    let mut escenarios = Vec::new();
+    if e.abiertos || e.carga_cajon {
+        escenarios.push("los cajones y puertas abiertos");
+    }
+    if e.carga_cajon && r.carga_cajon.is_some() {
+        escenarios.push("peso en un cajón");
+    }
+    if e.fuerza_arriba {
+        escenarios.push("alguien que tira de arriba");
+    }
+    if e.cargas_uso {
+        escenarios.push("las cargas de uso");
+    }
+    let con = match escenarios.split_last() {
+        None => "Vacío y cerrado".to_owned(),
+        Some((ultimo, [])) => format!("Con {ultimo}"),
+        Some((ultimo, resto)) => format!("Con {} y {ultimo}", resto.join(", ")),
+    };
+    let vuelca = r.margen < 0.0;
+    match (r.estado, vuelca) {
+        (Estado::Anclado, true) => format!(
+            "{con}, sin el anclaje volcaría ({} del borde de apoyo). El anclaje lo sostiene: \
+             revisá que vaya a una pared firme, con tarugos y tornillos adecuados.",
+            margen_vuelco(r.margen)
+        ),
+        (Estado::Anclado, false) => format!(
+            "Está anclado a la pared. {con} no volcaría igual: le quedan {} hasta el borde.",
+            mm_texto(r.margen)
+        ),
+        (_, true) => format!(
+            "{con}, el mueble vuelca: su centro de masa queda {} del borde de apoyo. \
+             Anclalo a la pared con un fleje o escuadra antivuelco.",
+            margen_vuelco(r.margen)
+        ),
+        (_, false) => format!(
+            "{con}, no vuelca: al centro de masa le quedan {} hasta el borde de apoyo. Para \
+             volcarlo habría que tirar de arriba con {} o inclinarlo {}.",
+            mm_texto(r.margen),
+            fuerza_vuelco(r.fuerza_vuelco_n, r.altura_fuerza),
+            grados(r.angulo_critico)
+        ),
+    }
 }

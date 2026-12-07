@@ -304,6 +304,19 @@ impl AppGarlopa {
                 app.dock.set_active_tab(lugar).ok();
             }
         }
+        // Solo para desarrollo: `GARLOPA_VUELCO` trae el panel Simulación al frente y marca
+        // escenarios de vuelco por letra: `a` abiertos, `c` carga en el cajón, `f` fuerza
+        // arriba, `u` cargas de uso (por ejemplo, `GARLOPA_VUELCO=ac`).
+        if let Ok(valor) = std::env::var("GARLOPA_VUELCO") {
+            let e = &mut app.doc.escenarios_vuelco;
+            e.abiertos = valor.contains('a');
+            e.carga_cajon = valor.contains('c');
+            e.fuerza_arriba = valor.contains('f');
+            e.cargas_uso = valor.contains('u');
+            if let Some(lugar) = app.dock.find_tab(&Pestana::Simulacion) {
+                app.dock.set_active_tab(lugar).ok();
+            }
+        }
         // Solo para desarrollo: arrancar con la pestaña Despiece al frente
         // (`GARLOPA_DESPIECE=1`, o `compras` para la lista de compras).
         if let Ok(valor) = std::env::var("GARLOPA_DESPIECE") {
@@ -1033,12 +1046,17 @@ impl AppGarlopa {
                 Some((self.doc.proyecto.pieza(r.pieza)?, c))
             })
             .collect();
+        let vuelco = match self.simulador.vuelco() {
+            Some(Ok(r)) => Some((&self.doc, r)),
+            _ => None,
+        };
         let escena = crate::escena_simulacion::armar(
             &piezas,
             exageracion,
             &self.paleta,
             self.doc.seleccion(),
             clave,
+            vuelco,
         );
         self.visor.poner_simulacion(Some(escena));
     }
@@ -1056,6 +1074,7 @@ impl AppGarlopa {
         };
         let resultados = self.simulador.resultados();
         let hay = resultados.iter().any(|r| r.resultado.is_ok());
+        let hay_vuelco = matches!(self.simulador.vuelco(), Some(Ok(_)));
         let automatica = exageracion_automatica(resultados);
         let paleta = &self.paleta;
         let exageracion = &mut self.exageracion;
@@ -1067,11 +1086,17 @@ impl AppGarlopa {
                 egui::Frame::popup(ui.style())
                     .fill(paleta.fondo_ventana.gamma_multiply(0.92))
                     .show(ui, |ui| {
+                        ui.set_max_width(380.0);
+                        if hay_vuelco {
+                            ui.label(RichText::new(t::SIM_LEYENDA_VUELCO).small());
+                        }
                         if !hay {
-                            ui.label(
-                                RichText::new(t::SIM_VISOR_SIN_RESULTADOS)
-                                    .color(paleta.texto_tenue),
-                            );
+                            if !hay_vuelco {
+                                ui.label(
+                                    RichText::new(t::SIM_VISOR_SIN_RESULTADOS)
+                                        .color(paleta.texto_tenue),
+                                );
+                            }
                             return;
                         }
                         ui.horizontal(|ui| {
@@ -1556,12 +1581,17 @@ impl eframe::App for AppGarlopa {
 }
 
 /// Solo para desarrollo y para medir (`GARLOPA_DEMO=1`, `GARLOPA_DEMO=500`,
-/// `GARLOPA_DEMO=modulo` o `modulo100`, o `GARLOPA_DEMO=caja`): carga una mesa simple, una
-/// grilla de N piezas, módulos con uniones o cajas y un marco de macizo. `GARLOPA_RAYOS_X` arranca con los rayos X prendidos.
+/// `GARLOPA_DEMO=modulo` o `modulo100`, `GARLOPA_DEMO=caja` o `GARLOPA_DEMO=comoda`):
+/// carga una mesa simple, una grilla de N piezas, módulos con uniones, cajas y un marco de
+/// macizo, o una cómoda alta con cajones (para el vuelco). `GARLOPA_RAYOS_X` arranca con los rayos X prendidos.
 fn cargar_demo(doc: &mut Documento) {
     let valor = std::env::var("GARLOPA_DEMO").unwrap_or_default();
     if valor == "caja" {
         cargar_demo_cajas(doc);
+        return;
+    }
+    if valor == "comoda" {
+        cargar_demo_comoda(doc);
         return;
     }
     if let Some(resto) = valor.strip_prefix("modulo") {
@@ -1713,6 +1743,130 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         (0, 9, &correderas),
         (1, 10, &correderas),
     ];
+    let mut uniones = Vec::new();
+    for (a, b, parametros) in pares {
+        let (Some(&a), Some(&b)) = (ids.get(a), ids.get(b)) else {
+            continue;
+        };
+        uniones.push(Union {
+            id: doc.proyecto.reservar_id_union(),
+            piezas: [a, b],
+            parametros: parametros.clone(),
+            posiciones: None,
+        });
+    }
+    doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);
+}
+
+/// Cómoda alta y angosta de melamina de 18, de 500 × 450 × 1400, con cinco cajones de
+/// frente superpuesto. Cada cajón: frente, dos costados con corredera (a 12,7 mm de los
+/// laterales), trasera y piso, encolados entre sí. Sirve para el criterio de cierre de la
+/// Fase 4: vacía no vuelca y con los cajones abiertos y carga, sí.
+fn cargar_demo_comoda(doc: &mut Documento) {
+    use nucleo::union::Parametros;
+    let ejes = [DVec3::X, DVec3::Y, DVec3::Z];
+    let mut cajas: Vec<(String, [f64; 3], [f64; 3])> = vec![
+        (
+            "Lateral izquierdo".into(),
+            [0.0, 0.0, 0.0],
+            [18.0, 450.0, 1400.0],
+        ),
+        (
+            "Lateral derecho".into(),
+            [482.0, 0.0, 0.0],
+            [18.0, 450.0, 1400.0],
+        ),
+        ("Piso".into(), [18.0, 0.0, 0.0], [464.0, 450.0, 18.0]),
+        ("Techo".into(), [18.0, 0.0, 1382.0], [464.0, 450.0, 18.0]),
+        ("Fondo".into(), [0.0, 450.0, 0.0], [500.0, 3.0, 1400.0]),
+    ];
+    const CAJONES: usize = 5;
+    for k in 0..CAJONES {
+        let z = k as f64 * 280.0;
+        let n = k + 1;
+        cajas.extend([
+            (
+                format!("Frente {n}"),
+                [0.0, -18.0, z + 1.0],
+                [500.0, 18.0, 278.0],
+            ),
+            (
+                format!("Costado izquierdo {n}"),
+                [30.7, 0.0, z + 50.0],
+                [18.0, 420.0, 180.0],
+            ),
+            (
+                format!("Costado derecho {n}"),
+                [451.3, 0.0, z + 50.0],
+                [18.0, 420.0, 180.0],
+            ),
+            (
+                format!("Trasera {n}"),
+                [48.7, 402.0, z + 50.0],
+                [402.6, 18.0, 180.0],
+            ),
+            (
+                format!("Piso del cajón {n}"),
+                [48.7, 0.0, z + 50.0],
+                [402.6, 402.0, 12.0],
+            ),
+        ]);
+    }
+    let mut piezas = Vec::new();
+    let mut ids = Vec::new();
+    for (nombre, origen, tam) in cajas {
+        let id = doc.proyecto.reservar_id();
+        let material = IdMaterial::from("melamina");
+        if let Some(mut p) = Pieza::desde_caja(id, DVec3::from(origen), ejes, tam, material) {
+            p.nombre = nombre;
+            piezas.push(p);
+        }
+        ids.push(id);
+    }
+    doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
+    let melamina = PiezasDeLaUnion {
+        espesor_base: 18.0,
+        espesor_entrante: 18.0,
+        material_base: TipoMaterial::Tablero,
+        material_entrante: TipoMaterial::Tablero,
+        largo_contacto: 0.0,
+        cubre: 0.0,
+        profundidad: 0.0,
+    };
+    let costado = PiezasDeLaUnion {
+        largo_contacto: 420.0,
+        ..melamina
+    };
+    let (Some(tarugos), Some(minifix), Some(correderas)) = (
+        doc.herrajes.propuesta(TipoUnion::Tarugos, &melamina),
+        doc.herrajes.propuesta(TipoUnion::Minifix, &melamina),
+        doc.herrajes.propuesta(TipoUnion::Correderas, &costado),
+    ) else {
+        return;
+    };
+    let cola = Parametros::Encolado;
+    let mut pares: Vec<(usize, usize, &Parametros)> = vec![
+        (2, 0, &tarugos),
+        (2, 1, &tarugos),
+        (3, 0, &minifix),
+        (3, 1, &minifix),
+        (4, 0, &cola),
+        (4, 1, &cola),
+    ];
+    for k in 0..CAJONES {
+        let i = 5 + k * 5;
+        let (frente, izq, der, trasera, piso) = (i, i + 1, i + 2, i + 3, i + 4);
+        pares.extend([
+            (frente, izq, &cola),
+            (frente, der, &cola),
+            (izq, trasera, &cola),
+            (der, trasera, &cola),
+            (izq, piso, &cola),
+            (der, piso, &cola),
+            (0, izq, &correderas),
+            (1, der, &correderas),
+        ]);
+    }
     let mut uniones = Vec::new();
     for (a, b, parametros) in pares {
         let (Some(&a), Some(&b)) = (ids.get(a), ids.get(b)) else {
@@ -2252,6 +2406,53 @@ mod tests {
         doc.seleccionar([estante], false);
         doc.borrar_seleccion();
         assert!(doc.proyecto.cargas.is_empty());
+    }
+
+    /// El criterio de cierre de la Fase 4: la cómoda alta y angosta vacía no vuelca; con
+    /// los cajones abiertos y la carga del ensayo, vuelca; con el anclaje, no.
+    #[test]
+    fn la_comoda_vuelca_con_los_cajones_abiertos_y_se_ancla() {
+        use simulacion::vuelco::{Escenarios, Estado, vuelco};
+        let mut doc = documento_con_datos();
+        cargar_demo_comoda(&mut doc);
+        for u in doc.proyecto.uniones.values() {
+            let estado = geometria::uniones::calcular_en(u, &doc.proyecto).estado;
+            assert_eq!(estado, geometria::uniones::Estado::Bien, "{:?}", u.piezas);
+        }
+        let datos = crate::simulador::datos_vuelco(&doc);
+        let calcular = |doc: &Documento, e: Escenarios| {
+            vuelco(&doc.proyecto, &datos, e).unwrap_or_else(|e| panic!("{e:?}"))
+        };
+        let vacia = calcular(&doc, Escenarios::default());
+        assert_eq!(vacia.estado, Estado::NoVuelca, "{vacia:?}");
+        assert!(vacia.avisos.is_empty(), "{:?}", vacia.avisos);
+        let abiertos = Escenarios {
+            abiertos: true,
+            ..Escenarios::default()
+        };
+        let r = calcular(&doc, abiertos);
+        assert_eq!(r.moviles.len(), 5, "cinco cajones");
+        eprintln!(
+            "cajones abiertos: margen {:.1} mm, masa {:.1} kg",
+            r.margen, r.masa_kg
+        );
+        let con_carga = Escenarios {
+            carga_cajon: true,
+            ..abiertos
+        };
+        let r = calcular(&doc, con_carga);
+        assert_eq!(r.estado, Estado::Vuelca);
+        assert!(r.carga_cajon.is_some());
+        let texto = t::explicacion_vuelco(&r, con_carga);
+        assert!(
+            texto.contains("vuelca") && texto.contains("Anclalo"),
+            "{texto}"
+        );
+
+        assert!(crate::paneles::simulacion::agregar_anclaje(&mut doc));
+        assert_eq!(calcular(&doc, con_carga).estado, Estado::Anclado);
+        doc.deshacer();
+        assert_eq!(calcular(&doc, con_carga).estado, Estado::Vuelca);
     }
 
     /// Para medir (no corre con `cargo test`): los planos de 50 módulos (550 piezas).

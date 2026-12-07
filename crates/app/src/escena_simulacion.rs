@@ -5,6 +5,10 @@
 //! La deformación se dibuja sobre la caja de la pieza (sin los agujeros): alcanza para ver
 //! la forma, y son unos pocos cientos de triángulos por pieza. Las piezas originales no se
 //! dibujan mientras tanto.
+//!
+//! Del vuelco (6.2): el centro de masa (una cruz y su vertical hasta el piso), el polígono
+//! de apoyo en el piso (con el borde más desfavorable en el color del resultado), los
+//! cajones y puertas en la posición del escenario, semitransparentes, y la carga del cajón.
 
 use std::collections::BTreeSet;
 
@@ -12,7 +16,9 @@ use glam::{DVec3, Vec3};
 use nucleo::{IdPieza, Pieza};
 use render::Escena;
 use simulacion::flexion::{Calculo, ResultadoPieza, SEGURIDAD_AMARILLA, SEGURIDAD_VERDE};
+use simulacion::vuelco;
 
+use crate::documento::Documento;
 use crate::escena_modelo::srgb;
 use crate::paneles::simulacion::color_semaforo;
 use crate::tema::Paleta;
@@ -75,6 +81,9 @@ pub struct EscenaSimulacion {
     pub clave: (u64, u64),
     pub ocultas: BTreeSet<IdPieza>,
     pub escena: Escena,
+    /// Con el vuelco, el modelo se ve en rayos X: así se ven el centro de masa y la base,
+    /// que quedan adentro y abajo del mueble.
+    pub transparente: bool,
 }
 
 pub fn armar(
@@ -83,6 +92,7 @@ pub fn armar(
     paleta: &Paleta,
     seleccion: &BTreeSet<IdPieza>,
     clave: (u64, u64),
+    vuelco: Option<(&Documento, &vuelco::Resultado)>,
 ) -> EscenaSimulacion {
     let mut escena = Escena::default();
     let mut ocultas = BTreeSet::new();
@@ -95,10 +105,14 @@ pub fn armar(
         agregar(&mut escena, p, c, exageracion, paleta, arista);
         ocultas.insert(p.id);
     }
+    if let Some((doc, r)) = vuelco {
+        agregar_vuelco(&mut escena, doc, r, paleta);
+    }
     EscenaSimulacion {
         clave,
         ocultas,
         escena,
+        transparente: vuelco.is_some(),
     }
 }
 
@@ -201,6 +215,126 @@ fn agregar(
             e.agregar_linea(esquinas[a], esquinas[(a + 1) % 4], arista);
         }
     }
+}
+
+/// Opacidad de los cajones y puertas abiertos.
+const OPACIDAD_ABIERTOS: f32 = 0.35;
+/// Medio largo de los brazos de la cruz del centro de masa (mm).
+const CRUZ: f32 = 150.0;
+/// Lado del cubito del centro de masa (mm).
+const MARCA: Vec3 = Vec3::splat(50.0);
+/// Ancho de la franja del borde por donde volcaría (mm).
+const FRANJA: f32 = 16.0;
+/// Opacidad del relleno de la base de apoyo.
+const OPACIDAD_BASE: f32 = 0.25;
+/// Lado de la caja que representa la carga del cajón (mm).
+const CAJA_CARGA: f32 = 120.0;
+/// Las marcas del piso van apenas arriba, para que no se peleen con las caras de abajo.
+const SOBRE_PISO: f64 = 1.0;
+
+fn agregar_vuelco(e: &mut Escena, doc: &Documento, r: &vuelco::Resultado, paleta: &Paleta) {
+    use crate::escena_modelo::color;
+    let resultado = color(match r.estado {
+        vuelco::Estado::Vuelca => paleta.error,
+        _ => paleta.bien,
+    });
+    let tenue = color(paleta.aristas);
+    let piso = r.piso + SOBRE_PISO;
+    let en_piso = |p: glam::DVec2| p.extend(piso).as_vec3();
+
+    // Cajones y puertas abiertos, como fantasmas.
+    for m in &r.moviles {
+        for id in &m.piezas {
+            let Some(p) = doc.proyecto.pieza(*id).filter(|p| !p.oculta) else {
+                continue;
+            };
+            let movida = m.movimiento.aplicar(p);
+            let mut cara = srgb(doc.color_de_pieza(p));
+            cara[3] = OPACIDAD_ABIERTOS;
+            crate::escena_modelo::agregar_pieza(e, &movida, cara, tenue);
+        }
+    }
+
+    // La base de apoyo: rellena y tenue, con su contorno y, en el color del resultado, una
+    // franja en el borde por donde volcaría.
+    let n = r.poligono.len();
+    let mut relleno = color(paleta.bien);
+    relleno[3] = OPACIDAD_BASE;
+    for i in 1..n.saturating_sub(1) {
+        let (a, b, c) = (r.poligono[0], r.poligono[i], r.poligono[i + 1]);
+        e.agregar_triangulo([en_piso(a), en_piso(b), en_piso(c)], relleno);
+    }
+    for i in 0..n {
+        let (a, b) = (r.poligono[i], r.poligono[(i + 1) % n]);
+        e.agregar_linea(en_piso(a), en_piso(b), tenue);
+    }
+    let [a, b] = r.borde;
+    let lado = (b - a).perp().normalize_or_zero() * f64::from(FRANJA) * 0.5;
+    let q = [
+        en_piso(a - lado),
+        en_piso(b - lado),
+        en_piso(b + lado),
+        en_piso(a + lado),
+    ];
+    for t in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] {
+        e.agregar_triangulo_herraje(t, resultado);
+        e.agregar_triangulo_herraje([t[0], t[2], t[1]], resultado);
+    }
+
+    // El centro de masa (un cubito con su cruz), su vertical y dónde cae en el piso.
+    let c = r.centro_masa.as_vec3();
+    caja_opaca(e, c, MARCA, resultado, tenue);
+    for eje in [Vec3::X, Vec3::Y, Vec3::Z] {
+        e.agregar_linea(c - eje * CRUZ, c + eje * CRUZ, resultado);
+    }
+    let abajo = Vec3::new(c.x, c.y, piso as f32);
+    e.agregar_linea(c, abajo, resultado);
+    caja_opaca(e, abajo, Vec3::new(MARCA.x, MARCA.y, 2.0), resultado, tenue);
+
+    // Los anclajes a la pared: un cubito en cada uno.
+    for a in doc.proyecto.anclajes.values() {
+        let Some(p) = doc.proyecto.pieza(a.pieza) else {
+            continue;
+        };
+        let centro = p.transformacion.aplicar(a.local).as_vec3();
+        caja_opaca(
+            e,
+            centro,
+            Vec3::splat(CAJA_CARGA * 0.5),
+            color(paleta.bien),
+            tenue,
+        );
+    }
+
+    // La carga del cajón: una caja colgada del frente.
+    if let Some(punto) = r.carga_cajon {
+        let p = punto.as_vec3();
+        let medio = CAJA_CARGA * 0.5;
+        let centro = p - Vec3::Z * (CAJA_CARGA * 1.5);
+        e.agregar_linea(p, centro + Vec3::Z * medio, resultado);
+        caja_opaca(
+            e,
+            centro,
+            Vec3::splat(CAJA_CARGA),
+            color(paleta.aviso),
+            resultado,
+        );
+    }
+}
+
+/// Una caja de lados `tam` centrada en `centro`, como herraje: en rayos X se ve opaca a
+/// través de las piezas.
+fn caja_opaca(
+    e: &mut Escena,
+    centro: Vec3,
+    tam: Vec3,
+    cara: render::escena::Color,
+    arista: render::escena::Color,
+) {
+    let mut t = Escena::default();
+    t.agregar_caja(centro - tam * 0.5, centro + tam * 0.5, cara, arista);
+    e.herrajes.extend(t.caras);
+    e.aristas.extend(t.aristas);
 }
 
 /// Un cuadrilátero que mira hacia afuera (lejos de `centro`).

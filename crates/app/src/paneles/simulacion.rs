@@ -1,13 +1,16 @@
 //! Panel Simulación: el aviso de resultados orientativos, el preset de la herramienta
 //! Cargas, y por cada pieza cargada su semáforo, los números, la explicación y sus cargas
-//! (para cambiar el peso, marcarlas sostenidas o borrarlas).
+//! (para cambiar el peso, marcarlas sostenidas o borrarlas). Abajo, el vuelco del mueble
+//! con los escenarios elegibles y el botón para anclarlo a la pared.
 
 use std::collections::{BTreeSet, HashMap};
 
 use egui::{Color32, RichText, Ui};
-use nucleo::carga::{Carga, IdCarga, TipoCarga};
+use glam::DVec3;
+use nucleo::carga::{Anclaje, Carga, IdCarga, TipoCarga};
 use nucleo::{Comando, IdPieza};
 use simulacion::flexion::{Calculo, ResultadoPieza, Semaforo};
+use simulacion::vuelco::{self, Escenarios};
 
 use crate::cadenas as t;
 use crate::documento::Documento;
@@ -36,9 +39,24 @@ pub fn ui(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado
     con_margen(ui, |ui| {
         aviso_orientativo(ui, paleta);
         ui.add_space(8.0);
+        ui.label(RichText::new(t::SIMULACION_FLEXION).heading());
         preset(ui, doc, paleta);
         ui.separator();
+        flexion(ui, doc, paleta, estado, sim);
+        ui.add_space(8.0);
+        ui.label(RichText::new(t::VUELCO_TITULO).heading());
+        seccion_vuelco(ui, doc, paleta, sim);
+    });
+}
 
+fn flexion(
+    ui: &mut Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    estado: &mut Estado,
+    sim: &Simulador,
+) {
+    {
         // Las piezas con cargas, en el orden del proyecto.
         let mut piezas: Vec<IdPieza> = doc.proyecto.cargas.values().map(|c| c.pieza).collect();
         piezas.sort();
@@ -77,7 +95,118 @@ pub fn ui(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado
             ui.separator();
         }
         estado.seleccion_vista = doc.seleccion().clone();
+    }
+}
+
+fn seccion_vuelco(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, sim: &Simulador) {
+    // Los escenarios: ninguno marcado es el mueble vacío.
+    let e = &mut doc.escenarios_vuelco;
+    ui.checkbox(&mut e.abiertos, t::VUELCO_ABIERTOS)
+        .on_hover_text(t::VUELCO_ABIERTOS_AYUDA);
+    ui.checkbox(&mut e.carga_cajon, t::VUELCO_CARGA_CAJON)
+        .on_hover_text(t::VUELCO_CARGA_CAJON_AYUDA);
+    ui.checkbox(&mut e.fuerza_arriba, t::VUELCO_FUERZA)
+        .on_hover_text(t::VUELCO_FUERZA_AYUDA);
+    ui.checkbox(&mut e.cargas_uso, t::VUELCO_CARGAS_USO)
+        .on_hover_text(t::VUELCO_CARGAS_USO_AYUDA);
+    if *e == Escenarios::default() {
+        ui.label(
+            RichText::new(t::VUELCO_VACIO)
+                .color(paleta.texto_tenue)
+                .small(),
+        );
+    }
+    ui.add_space(4.0);
+    if sim.calculando(doc) {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label(RichText::new(t::SIMULACION_CALCULANDO).color(paleta.texto_tenue));
+        });
+    }
+    let r = match sim.vuelco() {
+        Some(Ok(r)) => r.clone(),
+        Some(Err(motivo)) => {
+            ui.label(RichText::new(t::vuelco_sin_calcular(*motivo)).color(paleta.texto_tenue));
+            return;
+        }
+        None => return,
+    };
+    let (color, texto) = match r.estado {
+        vuelco::Estado::NoVuelca => (paleta.bien, t::VUELCO_NO_VUELCA),
+        vuelco::Estado::Vuelca => (paleta.error, t::VUELCO_VUELCA),
+        vuelco::Estado::Anclado => (paleta.bien, t::VUELCO_ANCLADO),
+    };
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("●").color(color).size(18.0));
+        ui.label(RichText::new(texto).color(color).strong());
     });
+    egui::Grid::new("numeros_vuelco")
+        .num_columns(2)
+        .spacing([10.0, 3.0])
+        .show(ui, |ui| {
+            ui.label(RichText::new(t::VUELCO_MASA).color(paleta.texto_tenue));
+            ui.label(t::kg(r.masa_kg));
+            ui.end_row();
+            ui.label(RichText::new(t::VUELCO_MARGEN).color(paleta.texto_tenue));
+            ui.label(t::margen_vuelco(r.margen));
+            ui.end_row();
+            ui.label(RichText::new(t::VUELCO_FUERZA_QUE_VUELCA).color(paleta.texto_tenue));
+            ui.label(t::fuerza_vuelco(r.fuerza_vuelco_n, r.altura_fuerza));
+            ui.end_row();
+            ui.label(RichText::new(t::VUELCO_ANGULO).color(paleta.texto_tenue));
+            ui.label(t::grados(r.angulo_critico));
+            ui.end_row();
+        });
+    ui.add_space(4.0);
+    ui.label(t::explicacion_vuelco(&r, doc.escenarios_vuelco));
+    for a in &r.avisos {
+        ui.label(
+            RichText::new(t::aviso_vuelco(*a))
+                .color(paleta.texto_tenue)
+                .small(),
+        );
+    }
+    ui.add_space(4.0);
+    match r.estado {
+        vuelco::Estado::Vuelca => {
+            if ui
+                .button(t::VUELCO_AGREGAR_ANCLAJE)
+                .on_hover_text(t::VUELCO_AGREGAR_ANCLAJE_AYUDA)
+                .clicked()
+            {
+                agregar_anclaje(doc);
+            }
+        }
+        vuelco::Estado::Anclado => {
+            if ui.button(t::VUELCO_SACAR_ANCLAJE).clicked() {
+                let ids = doc.proyecto.anclajes.keys().copied().collect();
+                doc.ejecutar(Comando::BorrarAnclajes(ids), t::ACCION_SACAR_ANCLAJE);
+            }
+        }
+        vuelco::Estado::NoVuelca => {}
+    }
+}
+
+/// Agrega un anclaje a la pared atrás y arriba del mueble: en el medio del borde de atrás
+/// (el frente mira a −Y) de la pieza más alta.
+pub fn agregar_anclaje(doc: &mut Documento) -> bool {
+    let elegida = doc.proyecto.piezas_visibles().max_by(|a, b| {
+        let (ma, mb) = (a.caja_envolvente().1, b.caja_envolvente().1);
+        ma.z.total_cmp(&mb.z).then(ma.y.total_cmp(&mb.y))
+    });
+    let Some((pieza, local)) = elegida.map(|p| {
+        let (min, max) = p.caja_envolvente();
+        let punto = DVec3::new((min.x + max.x) * 0.5, max.y, max.z);
+        (p.id, p.transformacion.invertir(punto))
+    }) else {
+        return false;
+    };
+    let anclaje = Anclaje {
+        id: doc.proyecto.reservar_id_anclaje(),
+        pieza,
+        local,
+    };
+    doc.ejecutar(Comando::CrearAnclajes(vec![anclaje]), t::ACCION_ANCLAR)
 }
 
 fn aviso_orientativo(ui: &mut Ui, paleta: &Paleta) {

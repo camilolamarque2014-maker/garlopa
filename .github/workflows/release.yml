@@ -1,0 +1,97 @@
+# Instaladores: el .deb (Ubuntu) y el .exe (Windows), con cargo-packager.
+#
+# - Al subir una etiqueta `v*` (por ejemplo `v0.1.0`), arma los dos y crea la Release de
+#   GitHub con los instaladores. Las versiones 0.x salen marcadas como versión de prueba.
+# - A mano (Actions → Release → Run workflow), arma los dos y los deja como artefactos,
+#   sin crear la Release: sirve para probar antes de etiquetar.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # La versión de cargo-packager con la que se escribió la configuración (crates/app/Cargo.toml).
+  CARGO_PACKAGER: "0.11.8"
+
+jobs:
+  instalador:
+    name: ${{ matrix.formato }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            formato: deb
+          - os: windows-latest
+            formato: nsis
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dependencias del sistema (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build clang \
+            libxkbcommon-dev libwayland-dev libx11-dev libx11-xcb-dev \
+            libxcursor-dev libxrandr-dev libxi-dev \
+            libvulkan-dev libgl1-mesa-dev libfontconfig1-dev
+
+      - name: Toolchain de Rust (desde rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.formato }}
+
+      - name: cargo-packager
+        run: cargo install cargo-packager --version "=${{ env.CARGO_PACKAGER }}" --locked
+
+      - name: Armar el instalador
+        run: cargo packager --release --formats ${{ matrix.formato }} -p garlopa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garlopa-${{ matrix.formato }}
+          path: |
+            target/paquetes/*.deb
+            target/paquetes/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Release de GitHub
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: instalador
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: paquetes
+          merge-multiple: true
+
+      - name: Crear la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ github.ref_name }}
+        run: |
+          prueba=""
+          case "$ETIQUETA" in v0.*) prueba="--prerelease" ;; esac
+          gh release create "$ETIQUETA" paquetes/* \
+            --repo "${{ github.repository }}" \
+            --title "Garlopa ${ETIQUETA#v}" \
+            --notes-file - $prueba <<'NOTAS'
+          Versión de prueba para usar en la escuela y encontrar problemas.
+
+          **Windows 10 u 11:** bajá el `.exe` y ejecutalo. Se instala para tu usuario, sin pedir permiso de administrador. Windows puede avisar que el instalador no está firmado: elegí «Más información» → «Ejecutar de todas formas».
+
+          **Ubuntu 24.04:** bajá el `.deb` e instalalo con `sudo apt install ./garlopa_*.deb` (o con doble clic, desde el Centro de aplicaciones).
+
+          Los resultados de la simulación son orientativos.
+          NOTAS

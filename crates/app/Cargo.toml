@@ -6,6 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+build = "build.rs"
+homepage = "https://github.com/camilolamarque2014-maker/garlopa"
+
 [[bin]]
 name = "garlopa"
 path = "src/main.rs"
@@ -31,5 +34,68 @@ simulacion.workspace = true
 # Para volver a leer los DXF en los tests.
 dxf.workspace = true
 
+[target.'cfg(windows)'.build-dependencies]
+winresource.workspace = true
+
 [lints]
 workspace = true
+
+# Instaladores con cargo-packager 0.11.8 (ver docs/DECISIONES.md): `cargo packager --release
+# --formats deb` en Ubuntu y `--formats nsis` en Windows. Las claves van en camelCase.
+[package.metadata.packager]
+productName = "Garlopa"
+# Provisorio, como el nombre: Windows lo usa para reconocer una versión anterior al
+# actualizar. Cambiarlo cuando el nombre sea definitivo (antes de la 1.0).
+identifier = "io.github.garlopa"
+publisher = "Garlopa"
+category = "GraphicsAndDesign"
+description = "Diseño de muebles de carpintería: piezas, uniones, simulación, despiece y planos."
+longDescription = """
+App gratuita y de código abierto para diseñar muebles de madera maciza y de placa, pensada
+para el taller y la escuela técnica: maderas y tableros reales, herrajes y ensambles que se
+ven en la geometría, simulación orientativa (flexión, vuelco, puertas y cajones que se abren
+y chocan), despiece, lista de compras y planos."""
+authors = ["Proyecto Garlopa"]
+beforePackagingCommand = "cargo build --release --locked -p garlopa"
+outDir = "../../target/paquetes"
+icons = [
+    "../../empaquetado/icono/garlopa-16.png",
+    "../../empaquetado/icono/garlopa-32.png",
+    "../../empaquetado/icono/garlopa-48.png",
+    "../../empaquetado/icono/garlopa-64.png",
+    "../../empaquetado/icono/garlopa-128.png",
+    "../../empaquetado/icono/garlopa-256.png",
+    "../../empaquetado/icono/garlopa-512.png",
+    "../../empaquetado/icono/garlopa.ico",
+]
+
+[[package.metadata.packager.fileAssociations]]
+extensions = ["garlopa"]
+mimeType = "application/x-garlopa"
+description = "Proyecto de Garlopa"
+name = "Proyecto de Garlopa"
+
+[package.metadata.packager.deb]
+section = "graphics"
+desktopTemplate = "../../empaquetado/linux/garlopa.desktop.hbs"
+# Lo que carga la app: libstdc++ (por Manifold), y la ventana y la placa de video, que
+# winit y wgpu abren al arrancar.
+depends = [
+    "libc6",
+    "libstdc++6",
+    "libgcc-s1",
+    "libxkbcommon0",
+    "libwayland-client0",
+    "libx11-6",
+    "libxcursor1",
+    "libxrandr2",
+    "libxi6",
+    "libvulkan1 | libgl1",
+]
+
+[package.metadata.packager.deb.files]
+"../../empaquetado/linux/garlopa-mime.xml" = "usr/share/mime/packages/garlopa.xml"
+
+[package.metadata.packager.nsis]
+installerIcon = "../../empaquetado/icono/garlopa.ico"
+languages = ["Spanish"]

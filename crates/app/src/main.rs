@@ -61,12 +61,23 @@ fn main() -> std::process::ExitCode {
     match resultado {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            // TODO(PENDIENTES): mostrar también un cuadro de diálogo nativo, porque en
-            // Windows la versión final no tiene consola donde leer este mensaje.
             eprintln!("{}", t::ERROR_ARRANQUE);
             eprintln!("{}", t::ERROR_ARRANQUE_AYUDA);
             eprintln!("{} {error}", t::ERROR_DETALLE);
             log::error!("{error:?}");
+            // En Windows la versión instalada no tiene consola: el mensaje va también en
+            // un cuadro de diálogo del sistema.
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title(t::NOMBRE_APP)
+                .set_description(format!(
+                    "{}\n\n{}\n\n{} {error}",
+                    t::ERROR_ARRANQUE,
+                    t::ERROR_ARRANQUE_AYUDA,
+                    t::ERROR_DETALLE
+                ))
+                .set_buttons(rfd::MessageButtons::Ok)
+                .show();
             std::process::ExitCode::FAILURE
         }
     }

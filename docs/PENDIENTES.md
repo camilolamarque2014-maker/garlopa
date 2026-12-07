@@ -3,7 +3,7 @@
 Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió y a qué fase corresponde.
 
 ## Interfaz
-- **Mensaje de error nativo al arrancar** (visto en Fase 0 → Fase 1). Si la placa de video falla, hoy el mensaje sale por la consola; en Windows, la versión final no tiene consola. Mostrar un cuadro de diálogo (por ejemplo con `rfd`). Además, si el que falló ya era GL, el mensaje no debería sugerir `WGPU_BACKEND=gl`.
+- **Mensaje de error al arrancar con GL** (Fase 0 → más adelante). El cuadro de error ya existe (también en Windows), pero si el que falló ya era GL, el mensaje no debería sugerir `WGPU_BACKEND=gl`. El cuadro no se probó en Windows (no hubo cómo hacer fallar la placa).
 - **Reabrir pestañas y guardar la disposición** (Fase 0 → Fase 6). Hoy las pestañas no se pueden cerrar, porque no hay un menú para volver a abrirlas. Agregar Ver → Paneles y guardar la disposición del dock entre sesiones.
 - **Íconos en la barra de herramientas** (Fase 0 → Fase 1). Por ahora las vistas usan rótulos cortos (Iso, Su, Fr…) con tooltip.
 
@@ -13,9 +13,8 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Color de identificación por pieza en Propiedades** (Fase 1 → Fase 6). El modelo ya lo tiene (`Pieza::color`), falta el control.
 - **Editor completo de materiales propios** (Fase 1 → Fase 6). Hoy se cambian nombre, color, densidad y notas. Faltan los datos mecánicos, la veta para el shader, e importar y exportar un material suelto.
 - **Archivos recientes y autor/escuela del manifiesto** (Fase 1 → Fase 6). El manifiesto ya tiene `autor` y `escuela`, pero no hay dónde cargarlos; tampoco hay "Abrir reciente".
-- **Asociar `.garlopa` en los instaladores** (Fase 1 → Fase 8). Ya están el ícono provisorio (`empaquetado/icono`), el `.desktop` y el tipo MIME (`empaquetado/linux`), y la app abre el archivo que recibe al arrancar. En Ubuntu se puede probar con `empaquetado/linux/instalar-local.sh`. Falta:
-  - en el `.deb` y el Flatpak, instalar esos mismos archivos (en el Flatpak, renombrados con el id de la app);
-  - en Windows, que el instalador `.exe` registre `.garlopa` con el ícono y "abrir con Garlopa" (`file_associations` de cargo-packager) y meter `garlopa.ico` adentro del `.exe` (por ejemplo con `winresource`), para que el ejecutable y los accesos directos tengan ícono.
+- **Asociar `.garlopa` en el Flatpak** (Fase 1 → Fase 8). El `.deb` y el `.exe` ya lo hacen (adelantados en la 0.1). En el Flatpak, instalar el `.desktop`, el tipo MIME y los íconos renombrados con el id de la app.
+- **Instaladores: lo que falta** (0.1 → Fase 8). Firmar el `.exe` (sin firma, Windows avisa «editor desconocido» y SmartScreen lo frena la primera vez). Probar el `.deb` en una Ubuntu 24.04 limpia y el `.exe` en una PC vieja con Windows 11 (incluido el respaldo GL). El id provisorio `io.github.garlopa` se cambia con el nombre definitivo.
 - **Logo definitivo** (Fase 1 → Fase 8). Camilo lo diseña. Formato pedido: **SVG cuadrado** (lienzo de 512 × 512 o 1024 × 1024), con los textos pasados a curvas, sin imágenes incrustadas y con fondo transparente donde no haya dibujo. Si el diseño tiene detalles finos, conviene una versión simplificada para 16 a 32 px. De ahí se generan los PNG (Linux y Flathub) y el ICO (Windows) con los mismos nombres de `empaquetado/icono`.
 - **Miniatura del proyecto en el explorador de archivos** (Fase 1 → Fase 8). El `.garlopa` ya trae `miniatura.png`; un "thumbnailer" de GNOME (y un manejador de vistas previas en Windows) podría mostrarla en lugar del ícono.
 - **Intervalo del guardado automático en las preferencias** (Fase 1 → Fase 6). Hoy son 5 minutos fijos (o `GARLOPA_AUTOGUARDADO` para probar).

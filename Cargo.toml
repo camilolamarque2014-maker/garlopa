@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false
@@ -46,6 +46,8 @@ jiff = "=1.1.0"
 dxf = { version = "=0.6.2", default-features = false }
 # Diálogos nativos de abrir y guardar (en Linux, portal xdg: anda en Wayland y X11).
 rfd = "=0.18.0"
+# Ícono y datos del .exe de Windows (solo al compilar en Windows).
+winresource = "=0.1.34"
 
 [workspace.lints.cargo]
 # Las versiones de las dependencias futuras se fijan desde ahora (ver docs/DECISIONES.md).

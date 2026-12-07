@@ -522,3 +522,13 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Barrido:** cada móvil por separado, con el resto cerrado. Corre en el hilo de la simulación, con la misma clave y la misma espera; con 100 módulos (1100 piezas, 300 móviles) tarda 70 ms. El botón «Ver» cierra todo y abre ese móvil hasta el choque.
 - **Mensajes:** el móvil se nombra por su pieza más hacia afuera (el frente). Si lo que choca es solo su tirador, dice «El tirador de…».
 - **Demo de esquina:** el segundo módulo girado 90°, con el frente a 22 mm del lateral del primero. Además del choque de las puertas (87,07° a mano, el tirador contra la puerta vecina), los cajones de la esquina chocan con el tirador del cajón vecino a los 244,5 mm: es un problema real de las esquinas y se deja así.
+
+## 2026-12-07 · Instaladores adelantados: versión 0.1.0
+**Qué:** Camilo pidió adelantar la compilación para Linux y Windows (todavía no probó la app en Windows), con Release en GitHub. Es parte del punto 4 de la Fase 8; el Flatpak sigue para la Fase 8, porque necesita el id definitivo de la app.
+- **cargo-packager 0.11.8**, configurado en `[package.metadata.packager]` de `crates/app/Cargo.toml` (claves en camelCase). `.deb` en Ubuntu y `.exe` con NSIS en Windows, en `target/paquetes`.
+- **`.deb`:** binario en `/usr/bin`, `.desktop` (desde `empaquetado/linux/garlopa.desktop.hbs`), íconos de 16 a 512 en hicolor y el tipo MIME en `/usr/share/mime/packages` (los triggers de dpkg actualizan las bases solos). Dependencias: libc, libstdc++ (por Manifold) y las bibliotecas que abren winit y wgpu al arrancar (xkbcommon, wayland, X11, y Vulkan o GL). Se arma en ubuntu-latest (24.04): pide glibc 2.39, la de la PC de referencia.
+- **`.exe`:** instalador NSIS en español, por usuario (sin administrador), con `.garlopa` asociado. El ícono va adentro del ejecutable con `winresource` (solo al compilar en Windows, en `crates/app/build.rs`). Sin firma de código por ahora.
+- **Id provisorio:** `io.github.garlopa`. Windows lo usa para reconocer una instalación anterior: cambiarlo con el nombre definitivo, antes de la 1.0.
+- **Release:** `.github/workflows/release.yml`. Al subir una etiqueta `v*` arma los dos instaladores y crea la Release; las 0.x salen como versión de prueba. A mano (`workflow_dispatch`) arma los dos como artefactos, sin Release.
+- **Error al arrancar:** además de la consola, un cuadro de diálogo del sistema (`rfd::MessageDialog`), porque en Windows la versión instalada no tiene consola.
+- **Símbolos:** el binario queda con los nombres de las funciones (47 MB; sin ellos, 36), para que un error diga dónde pasó. El `.deb` pesa 16 MB.

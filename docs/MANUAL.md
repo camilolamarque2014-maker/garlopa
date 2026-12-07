@@ -37,6 +37,7 @@ Un consejo para empezar: dibujá dos piezas que se toquen, seleccionalas con Ctr
 - **Visor 3D** (en el centro): el mueble.
 - **Paneles** (a los costados): Propiedades, Árbol de piezas, Materiales, Herrajes y ensambles, Despiece y Simulación. Las pestañas se pueden arrastrar para acomodarlas a tu gusto.
 - **Barra de estado** (abajo): a la izquierda, qué hacer con la herramienta que estás usando; a la derecha, la **caja de medidas**.
+- **Línea de comandos** (arriba de la barra de estado, solo con el perfil de atajos Clásico): como en AutoCAD. Ver [Todos los atajos](#12-todos-los-atajos).
 
 **Temas:** en **Ver → Tema** elegís entre Oscuro y Claro (tipo SketchUp).
 
@@ -303,6 +304,54 @@ Se exporta en **PDF**, o las vistas de la primera lámina en **DXF**, a tamaño 
 Solo se exportan las piezas visibles.
 
 ## 12. Todos los atajos
+
+### Perfiles de atajos
+
+Hay dos perfiles, y se elige en **Editar → Perfil de atajos**:
+
+- **Moderno (SketchUp)**, el de siempre: herramientas con una letra (M, Q, T…). Es el de la tabla de abajo.
+- **Clásico (AutoCAD)**: las herramientas se piden escribiendo en la **línea de comandos**, como en AutoCAD. Los atajos con Ctrl, Supr y F12 son los mismos.
+
+En **Editar → Atajos de teclado…** podés cambiar cualquier tecla:
+
+- **+** agrega una tecla a una acción: apretá la combinación (Esc cancela). Clic sobre una tecla la quita.
+- Si dos acciones tienen la misma tecla, las dos se ven **en rojo** y solo anda la primera.
+- Los perfiles de fábrica se pueden cambiar y volver a como estaban con **Restaurar**. Con **Duplicar** hacés uno propio, con su nombre (por ejemplo, «Taller de la escuela»).
+- **Exportar…** guarda el perfil en un archivo `.json`, para llevarlo a otra PC, e **Importar…** lo carga.
+- La casilla **Mostrar la línea de comandos** la prende o la apaga en cualquier perfil. Con la línea visible, las teclas sin Ctrl ni Alt se escriben en la línea, así que no sirven como atajos (el editor las marca en amarillo).
+- Esc, Enter, Retroceso y las flechas son fijas.
+
+Los perfiles se guardan solos y se recuerdan la próxima vez que abrís la app.
+
+### Línea de comandos (perfil Clásico)
+
+Escribí el comando sin hacer clic en ningún lado y apretá Enter o la barra espaciadora. Andan los alias de AutoCAD en inglés (también con `_` adelante, como `_MOVE`) y los nombres de AutoCAD en español:
+
+| Comando | Qué hace |
+|---|---|
+| `M`, `MOVE`, `DESPLAZA` | Mover. Termina después de mover una vez. |
+| `CO`, `CP`, `COPY`, `COPIA` | Copiar, tantas veces como quieras, hasta Enter o Esc. |
+| `RO`, `ROTATE`, `GIRA` | Rotar |
+| `DI`, `DIST` | Cinta métrica |
+| `DIM` | Acotar |
+| `Z`, `ZOOM` | Zoom: `E` encuadra todo (también con Enter) y `S`, lo seleccionado. Se puede escribir junto: `Z E`. |
+| `E`, `ERASE`, `BORRA` | Borra lo seleccionado. Si no hay nada, elegí las piezas y apretá Enter. |
+| `AR`, `ARRAY`, `MATRIZ` | Copiar en serie: hacé una copia y después escribí `x4` (cuatro seguidas) o `/4` (cuatro repartidas). |
+| `BOX` | Pieza nueva |
+| `U`, `UNDO` / `REDO` | Deshacer / Rehacer |
+| `LA`, `LAYER`, `CAPA` | Todavía no hay capas: abre el Árbol de piezas, donde se ocultan y aíslan piezas. |
+| `MI`, `MIRROR`, `SIMETRIA` | Todavía no está (llega con la herramienta Espejo). |
+
+Con un comando andando:
+
+- **`@x,y,z`** y Enter da el desplazamiento: `@100,0,0` mueve (o copia) 100 mm en X lo que esté seleccionado, sin marcar el punto base. Si ya marcaste el punto base, se mide desde ahí. Como en AutoCAD, después de la `@` la coma separa las coordenadas y los decimales van con punto: `@12.5,0,0`. `@x,y` (dos valores) deja z en 0, y `@300` es la distancia en la dirección del mouse.
+- Un número solo es la distancia en la dirección del mouse, como en la caja de medidas.
+- **Enter** sin nada termina el comando. Sin comando, Enter (o la barra espaciadora) **repite el último**.
+- **Esc** cancela el comando entero.
+
+Los clics en el visor funcionan igual que siempre: también podés marcar el punto base y el destino con el mouse.
+
+### Teclas del perfil Moderno
 
 | Atajo | Acción |
 |---|---|

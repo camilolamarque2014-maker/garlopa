@@ -1539,6 +1539,7 @@ dependencies = [
  "nucleo",
  "render",
  "rfd",
+ "serde",
  "serde_json",
  "simulacion",
  "wgpu",

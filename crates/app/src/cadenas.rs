@@ -120,33 +120,97 @@ pub const TEMA_CLARO_SKETCHUP: &str = "Claro (tipo SketchUp)";
 
 pub const AYUDA_ACERCA_DE: &str = "Acerca de Garlopa";
 
-// --- Atajos que se muestran en los menús ---
-pub const ATAJO_NUEVO: &str = "Ctrl+N";
-pub const ATAJO_ABRIR: &str = "Ctrl+O";
-pub const ATAJO_GUARDAR: &str = "Ctrl+S";
-pub const ATAJO_GUARDAR_COMO: &str = "Ctrl+Shift+S";
-pub const ATAJO_DESHACER: &str = "Ctrl+Z";
-pub const ATAJO_REHACER: &str = "Ctrl+Y";
-pub const ATAJO_ZOOM_TODO: &str = "Shift+Z";
-pub const ATAJO_RENDIMIENTO: &str = "F12";
-pub const ATAJO_BORRAR: &str = "Supr";
-pub const ATAJO_SELECCIONAR_TODO: &str = "Ctrl+A";
+// --- Teclas fijas que se muestran en los menús (las demás salen del perfil de atajos) ---
 pub const ATAJO_ESC: &str = "Esc";
-pub const ATAJO_SELECCIONAR: &str = "Espacio";
-pub const ATAJO_PIEZA_NUEVA: &str = "P";
-pub const ATAJO_MOVER: &str = "M";
-pub const ATAJO_ROTAR: &str = "Q";
-pub const ATAJO_CINTA: &str = "T";
-pub const ATAJO_ACOTAR: &str = "D";
-pub const ATAJO_CARGAS: &str = "K";
-pub const ATAJO_PROBAR: &str = "A";
-pub const ATAJO_OCULTAR: &str = "Ctrl+H";
-pub const ATAJO_AISLAR: &str = "Alt+H";
-pub const ATAJO_MOSTRAR_TODO: &str = "Ctrl+Shift+H";
-pub const ATAJO_CREAR_GRUPO: &str = "Ctrl+G";
-pub const ATAJO_CREAR_COMPONENTE: &str = "G";
-pub const ATAJO_DESAGRUPAR: &str = "Ctrl+Shift+G";
 pub const ATAJO_ENTRAR_GRUPO: &str = "Doble clic";
+
+// --- Perfiles de atajos y editor (Editar → Atajos de teclado…) ---
+pub const PERFIL_MODERNO: &str = "Moderno (SketchUp)";
+pub const PERFIL_CLASICO: &str = "Clásico (AutoCAD)";
+pub const TECLA_CTRL: &str = "Ctrl";
+pub const TECLA_SHIFT: &str = "Shift";
+pub const TECLA_ALT: &str = "Alt";
+pub const ATAJOS_ESCALAR: &str = "Escala (las piezas no se estiran)";
+pub const ATAJOS_COPIA: &str = "(copia)";
+pub const ATAJOS_SIN_NOMBRE: &str = "Perfil importado";
+pub const ATAJOS_ERROR_FORMATO: &str = "El archivo no es un perfil de atajos de Garlopa.";
+pub const ATAJOS_ERROR_VERSION: &str =
+    "El perfil es de una versión más nueva de Garlopa. Actualizá la app para importarlo.";
+pub const ATAJOS_ERROR_LEER: &str = "No se pudo leer el perfil de atajos:";
+pub const ATAJOS_ERROR_PREFERENCIA: &str =
+    "No se pudieron leer los atajos guardados; se usan los de fábrica.";
+pub const MENU_PERFIL_ATAJOS: &str = "Perfil de atajos";
+pub const EDITAR_ATAJOS: &str = "Atajos de teclado…";
+pub const ATAJOS_TITULO: &str = "Atajos de teclado";
+pub const ATAJOS_PERFIL: &str = "Perfil:";
+pub const ATAJOS_DUPLICAR: &str = "Duplicar";
+pub const ATAJOS_DUPLICAR_AYUDA: &str =
+    "Hace una copia del perfil para cambiarla sin perder el original.";
+pub const ATAJOS_RENOMBRAR: &str = "Nombre:";
+pub const ATAJOS_RESTAURAR: &str = "Restaurar";
+pub const ATAJOS_RESTAURAR_AYUDA: &str = "Vuelve las teclas a las de fábrica del perfil.";
+pub const ATAJOS_BORRAR: &str = "Borrar perfil";
+pub const ATAJOS_IMPORTAR: &str = "Importar…";
+pub const ATAJOS_EXPORTAR: &str = "Exportar…";
+pub const ATAJOS_LINEA: &str = "Mostrar la línea de comandos (estilo AutoCAD)";
+pub const ATAJOS_LINEA_AYUDA: &str = "Con la línea visible, lo que escribís va a la línea: \
+    las teclas sin Ctrl ni Alt no funcionan como atajos.";
+pub const ATAJOS_AGREGAR: &str = "+";
+pub const ATAJOS_AGREGAR_AYUDA: &str = "Agregar una tecla";
+pub const ATAJOS_QUITAR_AYUDA: &str = "Clic para quitar esta tecla";
+pub const ATAJOS_APRETA: &str = "Apretá la combinación… (Esc cancela)";
+pub const ATAJOS_RESERVADA: &str =
+    "Esa tecla la usa Garlopa (Esc, Enter, Retroceso y las flechas) y no se puede asignar.";
+pub const ATAJOS_CONFLICTO: &str = "También la usa:";
+pub const ATAJOS_TAPADA: &str =
+    "Con la línea de comandos visible, esta tecla se escribe en la línea.";
+pub const ATAJOS_HAY_CONFLICTOS: &str =
+    "Hay teclas repetidas (en rojo): solo anda la primera acción.";
+pub const ATAJOS_FIJOS: &str = "Fijos: Esc cancela, Enter aplica la medida, las flechas bloquean a un eje y el doble clic entra en un grupo.";
+pub const ATAJOS_FILTRO: &str = "Perfil de atajos de Garlopa";
+pub const ATAJOS_TITULO_IMPORTAR: &str = "Importar perfil de atajos";
+pub const ATAJOS_TITULO_EXPORTAR: &str = "Exportar perfil de atajos";
+pub const ATAJOS_IMPORTADO: &str = "Perfil importado:";
+pub const ATAJOS_IGNORADAS: &str = "Se saltearon {} teclas o acciones que no se entendieron.";
+pub const ATAJOS_EXPORTADO: &str = "Perfil exportado en";
+pub const ATAJOS_ERROR_ESCRIBIR: &str = "No se pudo guardar el perfil:";
+
+/// Nombre de una tecla para mostrar en la interfaz.
+pub fn nombre_tecla(tecla: egui::Key) -> &'static str {
+    use egui::Key;
+    match tecla {
+        Key::Space => "Espacio",
+        Key::Delete => "Supr",
+        Key::Escape => "Esc",
+        Key::Insert => "Insert",
+        Key::Home => "Inicio",
+        Key::End => "Fin",
+        Key::PageUp => "RePág",
+        Key::PageDown => "AvPág",
+        Key::Backspace => "Retroceso",
+        Key::ArrowUp => "Flecha arriba",
+        Key::ArrowDown => "Flecha abajo",
+        Key::ArrowLeft => "Flecha izquierda",
+        Key::ArrowRight => "Flecha derecha",
+        otra => otra.symbol_or_name(),
+    }
+}
+
+// --- Línea de comandos (perfil Clásico) ---
+pub const LINEA_COMANDO: &str = "Comando:";
+pub const LINEA_O_RELATIVA: &str = "(o escribí @x,y,z y Enter)";
+pub const LINEA_ZOOM_OPCIONES: &str = "[Extensión (E) / Selección (S)] <E>:";
+pub const LINEA_BORRAR_ELEGI: &str = "Elegí lo que querés borrar y apretá Enter.";
+pub const LINEA_DESCONOCIDO: &str = "Comando desconocido:";
+pub const LINEA_CANCELADO: &str = "*Cancelado*";
+pub const LINEA_SIN_ESPEJO: &str =
+    "MIRROR (espejo) todavía no está: llega con las herramientas de edición de esta fase.";
+pub const LINEA_CAPAS: &str =
+    "Todavía no hay capas: ocultá y aislá piezas desde el Árbol de piezas.";
+pub const LINEA_MATRIZ: &str = "ARRAY: hacé una copia (clic o @x,y,z) y después escribí la cantidad, por ejemplo x4 (4 copias seguidas) o /4 (4 repartidas).";
+pub const LINEA_RELATIVA_ERROR: &str = "Escribí el desplazamiento como @x,y,z o @x,y (por ejemplo @100,0,0), con punto decimal. Escribiste:";
+pub const LINEA_NADA_ELEGIDO: &str = "Primero elegí lo que querés mover (clic sobre la pieza).";
+pub const LINEA_AYUDA: &str = "Línea de comandos: M mover, CO copiar, RO rotar, DI distancia, DIM acotar, Z zoom, E borrar, AR matriz, U deshacer. Enter o la barra espaciadora repite el último; Esc cancela.";
 
 // --- Pestañas ---
 pub const PESTANA_VISOR: &str = "Visor 3D";

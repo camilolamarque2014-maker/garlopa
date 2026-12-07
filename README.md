@@ -2,12 +2,13 @@
 
 App de escritorio **gratuita y de código abierto** para diseñar muebles de carpintería, de madera maciza y de placas. Se maneja como SketchUp, pero está pensada para el taller: maderas reales, herrajes, ensambles que se ven en la pieza, simulación, despiece y planos.
 
-Está hecha para alumnos y profesores de escuelas técnicas de Argentina. Si venís de SketchUp o de AutoCAD, la vas a reconocer enseguida: botón del medio para girar, caja de medidas abajo a la derecha y atajos de una letra.
+Está hecha para alumnos y profesores de escuelas técnicas de Argentina. Si venís de SketchUp o de AutoCAD, la vas a reconocer enseguida: botón del medio para girar, caja de medidas abajo a la derecha y atajos de una letra; o, con el perfil Clásico, la línea de comandos con los alias de AutoCAD (`M`, `CO`, `RO`, `@100,0,0`…).
 
 > **Versión de prueba (0.x).** Sirve para usar en clase y encontrar problemas. Los resultados de la simulación son **orientativos**: no reemplazan un cálculo hecho por un profesional.
 
 ## Qué hace hoy
 
+- **Atajos editables:** perfiles Moderno (SketchUp) y Clásico (AutoCAD, con línea de comandos); se cambian, se exportan y se importan.
 - **Modelado:** piezas como cajas con material, veta y tapacantos; mover, copiar y rotar con medidas exactas; grupos y componentes; ocultar y aislar; deshacer y rehacer.
 - **Maderas y tableros reales:** 31 maderas y 8 tipos de tablero, con densidad, resistencia y medidas comerciales, cada dato con su fuente.
 - **Uniones y herrajes:** tarugos, tornillos, minifix, tornillo oculto, bisagras de cazoleta, correderas, sistema 32, ranuras, rebajes, caja y espiga, media madera, cola de milano, ingletes y más. Los agujeros y los cortes se ven en la pieza (con Rayos X, por dentro). La app te dice cuáles podés hacer con las herramientas de tu taller.

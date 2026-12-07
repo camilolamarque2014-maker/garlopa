@@ -7,6 +7,9 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Reabrir pestañas y guardar la disposición** (Fase 0 → Fase 6). Hoy las pestañas no se pueden cerrar, porque no hay un menú para volver a abrirlas. Agregar Ver → Paneles y guardar la disposición del dock entre sesiones.
 - **Íconos en la barra de herramientas** (Fase 0 → Fase 1). Por ahora las vistas usan rótulos cortos (Iso, Su, Fr…) con tooltip.
 
+- **Línea de comandos: LAYER y MIRROR** (Fase 6, entrega 1 → entregas 3 y 5). `LA` abre el Árbol de piezas y avisa que no hay capas; pasarlo al panel Etiquetas cuando exista. `MI` avisa que todavía no está; conectarlo a la herramienta Espejo.
+- **Línea de comandos: coordenadas absolutas y polares** (Fase 6, entrega 1 → más adelante). Solo está `@x,y,z` relativa. AutoCAD también acepta `x,y,z` absoluta (con la entrada dinámica apagada) y `@100<45` polar.
+- **Orbitar (O) y Paneo (H) como herramientas** (Fase 6, entrega 1 → más adelante). ESPECIFICACION 2.4 los lista en el perfil Moderno, pero hoy la órbita y el paneo son con el botón del medio y no hay herramienta para hacerlo con el botón izquierdo. Cuando existan, sumarlas a `atajos::Accion`.
 - **Íconos para Seleccionar y Pieza nueva** (Fase 1 → Fase 6). Por ahora son botones con texto.
 
 - **Panel de etiquetas (capas)** (Fase 1 → Fase 6). La pieza tiene `etiqueta`, pero no hay panel para crearlas ni para prenderlas y apagarlas; Propiedades todavía no la muestra.

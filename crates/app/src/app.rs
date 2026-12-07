@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use egui::{Button, Key, KeyboardShortcut, Modifiers, RichText};
+use egui::{Button, RichText};
 use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
 use glam::DVec3;
 use nucleo::herrajes::{DatosHerrajes, PiezasDeLaUnion, TipoMaterial};
@@ -13,14 +13,19 @@ use render::{Proyeccion, Vista};
 
 use crate::archivo::{Archivo, Pedido};
 use crate::asistente_taller::{AsistenteTaller, Resultado as ResultadoAsistente};
+use crate::atajos::{Accion, Atajos, Base};
 use crate::bienvenida::{Bienvenida, Evento as EventoBienvenida, Zonas};
 use crate::cadenas as t;
 use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
 use crate::dialogo_planos::{DialogoPlanos, Recordado};
 use crate::documento::{Documento, TipoMensaje};
+use crate::editor_atajos::EditorAtajos;
 use crate::exportaciones::{Exportaciones, Modelo};
 use crate::herramientas::{Herramienta, mm};
+use crate::linea_comandos::{
+    self as linea, EventoLinea, Interpretacion, LineaComandos, OpcionZoom, Orden,
+};
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
@@ -35,26 +40,10 @@ const CLAVE_TALLER: &str = "taller";
 /// Claves de la escuela y el profesor del rótulo, que se recuerdan para el próximo proyecto.
 const CLAVE_ESCUELA: &str = "planos_escuela";
 const CLAVE_PROFESOR: &str = "planos_profesor";
+/// Clave de los perfiles de atajos (JSON, ver `atajos.rs`).
+const CLAVE_ATAJOS: &str = "atajos";
 /// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
 const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
-
-const ATAJO_DESHACER: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
-const ATAJO_REHACER: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
-const ATAJO_REHACER_2: KeyboardShortcut =
-    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::Z);
-const ATAJO_SELECCIONAR_TODO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
-const ATAJO_MOSTRAR_TODO: KeyboardShortcut =
-    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::H);
-const ATAJO_OCULTAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::H);
-const ATAJO_AISLAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::ALT, Key::H);
-const ATAJO_DESAGRUPAR: KeyboardShortcut =
-    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::G);
-const ATAJO_CREAR_GRUPO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::G);
-const ATAJO_NUEVO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
-const ATAJO_ABRIR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
-const ATAJO_GUARDAR: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
-const ATAJO_GUARDAR_COMO: KeyboardShortcut =
-    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::S);
 
 /// Las pestañas que se pueden acomodar con egui_dock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -103,6 +92,11 @@ pub struct AppGarlopa {
     /// Si el perfil de taller ya se guardó o se mostró el asistente alguna vez: si no, al
     /// salir no se guarda nada y el asistente vuelve a aparecer la próxima vez.
     taller_visto: bool,
+    /// Los perfiles de atajos (preferencia de la app).
+    atajos: Atajos,
+    /// La línea de comandos estilo AutoCAD (si el perfil la muestra).
+    linea: LineaComandos,
+    editor_atajos: Option<EditorAtajos>,
 }
 
 /// Diálogo "Pieza con medidas…".
@@ -191,6 +185,20 @@ impl AppGarlopa {
             escuela: leer(CLAVE_ESCUELA),
             profesor: leer(CLAVE_PROFESOR),
         };
+        let mut atajos = match cc.storage.and_then(|s| s.get_string(CLAVE_ATAJOS)) {
+            Some(json) => Atajos::leer(&json).unwrap_or_else(|e| {
+                log::warn!("atajos guardados ilegibles: {e}");
+                doc.avisar_error(t::ATAJOS_ERROR_PREFERENCIA.to_owned());
+                Atajos::default()
+            }),
+            None => Atajos::default(),
+        };
+        // `GARLOPA_ATAJOS=clasico` arranca con el perfil Clásico (para probar y capturar).
+        match std::env::var("GARLOPA_ATAJOS").as_deref() {
+            Ok("clasico") => atajos.elegir_base(Base::Clasico),
+            Ok("moderno") => atajos.elegir_base(Base::Moderno),
+            _ => {}
+        }
         if let Some(json) = taller_guardado {
             match serde_json::from_str(&json) {
                 Ok(taller) => doc.taller = taller,
@@ -260,6 +268,9 @@ impl AppGarlopa {
             asistente_taller: None,
             bienvenida,
             zonas: Zonas::default(),
+            atajos,
+            linea: LineaComandos::default(),
+            editor_atajos: None,
         };
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
@@ -386,182 +397,303 @@ impl AppGarlopa {
         if ctx.text_edit_focused() || self.archivo.ocupado() {
             return;
         }
-        // Primero la caja de medidas: si se está escribiendo un número, se lleva las teclas.
-        match self.caja.leer_teclado(ctx) {
-            EventoCaja::Aplicar(texto) if self.visor.editor_ref().elegido().is_some() => {
-                // Con un elemento de una unión elegido, el número es su distancia.
-                match nucleo::medida::leer(&texto) {
-                    Ok(nucleo::medida::Entrada::Valores(v)) if v.len() == 1 => {
-                        self.visor.editor().poner_distancia(&mut self.doc, v[0]);
-                    }
-                    _ => self.doc.avisar_error(t::ERROR_MEDIDA_DISTANCIA.to_owned()),
-                }
+        if self.atajos.activo().linea_comandos {
+            // Con la línea de comandos, todo lo que se escribe va a ella (también los
+            // números: hace de caja de medidas).
+            match self.linea.leer_teclado(ctx) {
+                EventoLinea::Enter(texto) => self.ejecutar_linea(&texto),
+                EventoLinea::Cancelar => self.cancelar_linea(),
+                EventoLinea::Nada => {}
             }
-            EventoCaja::Aplicar(texto) => self.herramienta.aplicar_medida(&texto, &mut self.doc),
-            EventoCaja::Cancelar => {
-                // Esc: primero suelta el elemento de unión elegido, después cancela lo que
-                // está a medio hacer, después sale del grupo abierto, después vuelve a
-                // Seleccionar y por último deselecciona.
-                if !self.visor.editor().soltar()
-                    && !self.herramienta.cancelar()
-                    && !self.doc.cerrar_grupo()
-                {
-                    if self.herramienta.es_seleccionar() {
-                        self.doc.deseleccionar_todo();
-                    } else {
-                        self.elegir_herramienta(Herramienta::seleccionar());
-                    }
-                }
+        } else {
+            // Primero la caja de medidas: si se está escribiendo un número, se lleva las teclas.
+            match self.caja.leer_teclado(ctx) {
+                EventoCaja::Aplicar(texto) => self.aplicar_texto(&texto),
+                EventoCaja::Cancelar => self.escape(),
+                EventoCaja::Nada => {}
             }
-            EventoCaja::Nada => {}
+            if self.caja.escribiendo() {
+                return;
+            }
         }
-        if self.caja.escribiendo() {
-            return;
+        let disparadas = ctx.input_mut(|i| self.atajos.activo().disparadas(i));
+        for accion in disparadas {
+            self.hacer(accion);
         }
+    }
 
-        let (guardar_como, guardar, abrir, nuevo) = ctx.input_mut(|i| {
-            (
-                i.consume_shortcut(&ATAJO_GUARDAR_COMO),
-                i.consume_shortcut(&ATAJO_GUARDAR),
-                i.consume_shortcut(&ATAJO_ABRIR),
-                i.consume_shortcut(&ATAJO_NUEVO),
-            )
-        });
-        if guardar_como {
-            self.archivo.pedir(Pedido::GuardarComo);
-        } else if guardar {
-            self.archivo.pedir(Pedido::Guardar);
-        } else if abrir {
-            self.archivo.pedir(Pedido::Abrir);
-        } else if nuevo {
-            self.archivo.pedir(Pedido::Nuevo);
+    /// Lo escrito en la caja de medidas (o un número en la línea de comandos).
+    fn aplicar_texto(&mut self, texto: &str) {
+        if self.visor.editor_ref().elegido().is_some() {
+            // Con un elemento de una unión elegido, el número es su distancia.
+            match nucleo::medida::leer(texto) {
+                Ok(nucleo::medida::Entrada::Valores(v)) if v.len() == 1 => {
+                    self.visor.editor().poner_distancia(&mut self.doc, v[0]);
+                }
+                _ => self.doc.avisar_error(t::ERROR_MEDIDA_DISTANCIA.to_owned()),
+            }
+        } else {
+            self.herramienta.aplicar_medida(texto, &mut self.doc);
         }
+    }
 
-        let (deshacer, rehacer, todo) = ctx.input_mut(|i| {
-            (
-                i.consume_shortcut(&ATAJO_DESHACER),
-                // El de tres teclas primero: si no, Ctrl+Z se lo come.
-                i.consume_shortcut(&ATAJO_REHACER_2) || i.consume_shortcut(&ATAJO_REHACER),
-                i.consume_shortcut(&ATAJO_SELECCIONAR_TODO),
-            )
-        });
-        // Los de más modificadores primero, por la misma razón.
-        let (mostrar_todo, ocultar, aislar, desagrupar, grupo) = ctx.input_mut(|i| {
-            (
-                i.consume_shortcut(&ATAJO_MOSTRAR_TODO),
-                i.consume_shortcut(&ATAJO_OCULTAR),
-                i.consume_shortcut(&ATAJO_AISLAR),
-                i.consume_shortcut(&ATAJO_DESAGRUPAR),
-                i.consume_shortcut(&ATAJO_CREAR_GRUPO),
-            )
-        });
-        if mostrar_todo {
-            self.doc.mostrar_todo();
-        } else if ocultar {
-            self.doc.ocultar_seleccion();
-        } else if aislar {
-            self.doc.aislar_seleccion();
-        }
-        if desagrupar {
-            self.doc.desagrupar();
-        } else if grupo {
-            self.doc.agrupar(false);
-        }
-        if rehacer {
-            self.rehacer();
-        } else if deshacer {
-            self.deshacer();
-        }
-        if todo {
-            self.doc.seleccionar_todo();
-        }
-
-        let (zoom_todo, rendimiento, pieza, seleccionar, borrar) = ctx.input_mut(|i| {
-            (
-                i.consume_key(Modifiers::SHIFT, Key::Z),
-                i.consume_key(Modifiers::NONE, Key::F12),
-                i.consume_key(Modifiers::NONE, Key::P),
-                i.consume_key(Modifiers::NONE, Key::Space),
-                i.consume_key(Modifiers::NONE, Key::Delete),
-            )
-        });
-        let (mover, rotar, escalar, componente) = ctx.input_mut(|i| {
-            (
-                i.consume_key(Modifiers::NONE, Key::M),
-                i.consume_key(Modifiers::NONE, Key::Q),
-                i.consume_key(Modifiers::NONE, Key::S),
-                i.consume_key(Modifiers::NONE, Key::G),
-            )
-        });
-        let (cinta, acotar, cargas) = ctx.input_mut(|i| {
-            (
-                i.consume_key(Modifiers::NONE, Key::T),
-                i.consume_key(Modifiers::NONE, Key::D),
-                i.consume_key(Modifiers::NONE, Key::K),
-            )
-        });
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::A)) {
-            self.elegir_herramienta(Herramienta::probar());
-        }
-        if cargas {
-            self.elegir_herramienta(Herramienta::cargas());
-        }
-        if cinta {
-            self.elegir_herramienta(Herramienta::cinta());
-        }
-        if acotar {
-            self.elegir_herramienta(Herramienta::acotar());
-        }
-        if mover {
-            self.elegir_herramienta(Herramienta::mover());
-        }
-        if rotar {
-            self.elegir_herramienta(Herramienta::rotar());
-        }
-        if escalar {
-            // Las piezas de madera no se estiran (ESPECIFICACION 3.3).
-            self.doc.avisar(t::MENSAJE_ESCALAR.to_owned());
-        }
-        if componente {
-            self.doc.agrupar(true);
-        }
-        if zoom_todo {
-            self.camara(AccionCamara::ZoomATodo);
-        }
-        if rendimiento {
-            self.mostrar_rendimiento = !self.mostrar_rendimiento;
-        }
-        if pieza {
-            self.elegir_herramienta(Herramienta::pieza_nueva());
-        }
-        if seleccionar {
-            self.elegir_herramienta(Herramienta::seleccionar());
-        }
-        // Supr con un elemento de unión elegido saca ese elemento, no las piezas; con una
-        // cota o guía elegida, la borra.
-        if borrar
-            && !self.visor.editor().sacar_elegido(&mut self.doc)
-            && !self.doc.borrar_anotacion()
+    /// Esc: primero suelta el elemento de unión elegido, después cancela lo que está a medio
+    /// hacer, después sale del grupo abierto, después vuelve a Seleccionar y por último
+    /// deselecciona.
+    fn escape(&mut self) {
+        if !self.visor.editor().soltar() && !self.herramienta.cancelar() && !self.doc.cerrar_grupo()
         {
+            if self.herramienta.es_seleccionar() {
+                self.doc.deseleccionar_todo();
+            } else {
+                self.elegir_herramienta(Herramienta::seleccionar());
+            }
+        }
+    }
+
+    /// Supr: con un elemento de unión elegido saca ese elemento, no las piezas; con una cota
+    /// o guía elegida, la borra.
+    fn borrar(&mut self) {
+        if !self.visor.editor().sacar_elegido(&mut self.doc) && !self.doc.borrar_anotacion() {
             self.herramienta.cancelar();
             self.doc.borrar_seleccion();
         }
+    }
+
+    /// Lo que hace cada atajo.
+    fn hacer(&mut self, accion: Accion) {
+        match accion {
+            Accion::Nuevo => self.archivo.pedir(Pedido::Nuevo),
+            Accion::Abrir => self.archivo.pedir(Pedido::Abrir),
+            Accion::Guardar => self.archivo.pedir(Pedido::Guardar),
+            Accion::GuardarComo => self.archivo.pedir(Pedido::GuardarComo),
+            Accion::Deshacer => self.deshacer(),
+            Accion::Rehacer => self.rehacer(),
+            Accion::SeleccionarTodo => self.doc.seleccionar_todo(),
+            Accion::Borrar => self.borrar(),
+            Accion::Ocultar => self.doc.ocultar_seleccion(),
+            Accion::Aislar => self.doc.aislar_seleccion(),
+            Accion::MostrarTodo => self.doc.mostrar_todo(),
+            Accion::CrearGrupo => self.doc.agrupar(false),
+            Accion::CrearComponente => self.doc.agrupar(true),
+            Accion::Desagrupar => self.doc.desagrupar(),
+            Accion::Seleccionar => self.elegir_herramienta(Herramienta::seleccionar()),
+            Accion::PiezaNueva => self.elegir_herramienta(Herramienta::pieza_nueva()),
+            Accion::Mover => self.elegir_herramienta(Herramienta::mover()),
+            Accion::Rotar => self.elegir_herramienta(Herramienta::rotar()),
+            // Las piezas de madera no se estiran (ESPECIFICACION 3.3).
+            Accion::Escalar => self.doc.avisar(t::MENSAJE_ESCALAR.to_owned()),
+            Accion::Cinta => self.elegir_herramienta(Herramienta::cinta()),
+            Accion::Acotar => self.elegir_herramienta(Herramienta::acotar()),
+            Accion::Cargas => self.elegir_herramienta(Herramienta::cargas()),
+            Accion::Probar => self.elegir_herramienta(Herramienta::probar()),
+            Accion::ZoomATodo => self.camara(AccionCamara::ZoomATodo),
+            Accion::ZoomASeleccion => self.camara(AccionCamara::ZoomASeleccion),
+            Accion::Rendimiento => self.mostrar_rendimiento = !self.mostrar_rendimiento,
+        }
+    }
+
+    /// La tecla de una acción en el perfil activo, para los menús.
+    fn tecla(&self, accion: Accion) -> String {
+        self.atajos.activo().texto(accion)
+    }
+
+    /// «Mover (M)», o «Mover» si no tiene tecla.
+    fn con_tecla(&self, nombre: &str, accion: Accion) -> String {
+        match self.tecla(accion) {
+            tecla if tecla.is_empty() => nombre.to_owned(),
+            tecla => format!("{nombre} ({tecla})"),
+        }
+    }
+
+    // --- Línea de comandos ---
+
+    fn pregunta_linea(&self) -> String {
+        linea::pregunta(self.linea.activa(), self.herramienta.instruccion())
+    }
+
+    fn ejecutar_linea(&mut self, texto: &str) {
+        let pregunta = self.pregunta_linea();
+        let texto = texto.trim();
+        self.linea.anotar(if texto.is_empty() {
+            pregunta
+        } else {
+            format!("{pregunta} {texto}")
+        });
+        match self.linea.interpretar(texto) {
+            Interpretacion::Vacio => self.enter_vacio(),
+            Interpretacion::Orden(orden, opcion) => self.ejecutar_orden(orden, opcion.as_deref()),
+            Interpretacion::OpcionZoom(opcion) => {
+                self.zoom(opcion);
+                self.linea.terminar();
+            }
+            Interpretacion::Relativa(r) => self.herramienta.desplazar(&r, &mut self.doc),
+            Interpretacion::Medida(m) => self.aplicar_texto(&m),
+            Interpretacion::Desconocida(d) => {
+                self.doc
+                    .avisar_error(format!("{} {}", t::LINEA_DESCONOCIDO, d.to_uppercase()))
+            }
+        }
+    }
+
+    /// Enter vacío: termina el comando que anda o, si no hay ninguno, repite el último.
+    fn enter_vacio(&mut self) {
+        match self.linea.activa() {
+            Some(Orden::Borrar) => {
+                self.borrar();
+                self.linea.terminar();
+            }
+            Some(Orden::Zoom) => {
+                self.zoom(OpcionZoom::Todo);
+                self.linea.terminar();
+            }
+            Some(_) => {
+                self.herramienta.cancelar();
+                self.elegir_herramienta(Herramienta::seleccionar());
+                self.linea.terminar();
+            }
+            None => {
+                if let Some(orden) = self.linea.ultima() {
+                    self.linea.anotar(orden.nombre().to_owned());
+                    self.ejecutar_orden(orden, None);
+                }
+            }
+        }
+    }
+
+    fn ejecutar_orden(&mut self, orden: Orden, opcion: Option<&str>) {
+        // Un comando nuevo corta el que estaba andando.
+        if self.linea.activa().is_some() {
+            self.herramienta.cancelar();
+            self.linea.terminar();
+        }
+        match orden {
+            Orden::Mover => self.elegir_herramienta(Herramienta::mover()),
+            Orden::Copiar => self.elegir_herramienta(Herramienta::copiar()),
+            Orden::Matriz => {
+                self.elegir_herramienta(Herramienta::copiar());
+                self.doc.avisar(t::LINEA_MATRIZ.to_owned());
+            }
+            Orden::Rotar => self.elegir_herramienta(Herramienta::rotar()),
+            Orden::Distancia => self.elegir_herramienta(Herramienta::cinta()),
+            Orden::Acotar => self.elegir_herramienta(Herramienta::acotar()),
+            Orden::Caja => self.elegir_herramienta(Herramienta::pieza_nueva()),
+            Orden::Capas => {
+                if let Some(lugar) = self.dock.find_tab(&Pestana::Arbol) {
+                    self.dock.set_active_tab(lugar).ok();
+                }
+                self.doc.avisar(t::LINEA_CAPAS.to_owned());
+            }
+            Orden::Espejo => self.doc.avisar_error(t::LINEA_SIN_ESPEJO.to_owned()),
+            Orden::Deshacer => self.deshacer(),
+            Orden::Rehacer => self.rehacer(),
+            Orden::Zoom | Orden::Borrar => {}
+        }
+        self.linea.empezar(orden, self.herramienta.hechas());
+        match orden {
+            Orden::Zoom => {
+                if let Some(o) = opcion.and_then(OpcionZoom::desde_texto) {
+                    self.zoom(o);
+                    self.linea.terminar();
+                }
+            }
+            // Con algo elegido, ERASE borra enseguida (como en AutoCAD).
+            Orden::Borrar if !self.doc.seleccion().is_empty() || self.doc.anotacion().is_some() => {
+                self.borrar();
+                self.linea.terminar();
+            }
+            _ => {}
+        }
+    }
+
+    /// Esc con la línea vacía: cancela el comando entero (como en AutoCAD) o, sin comando,
+    /// hace lo de siempre.
+    fn cancelar_linea(&mut self) {
+        if self.linea.activa().is_some() {
+            self.herramienta.cancelar();
+            if !self.herramienta.es_seleccionar() {
+                self.elegir_herramienta(Herramienta::seleccionar());
+            }
+            self.linea.terminar();
+            self.linea.anotar(t::LINEA_CANCELADO.to_owned());
+        } else {
+            self.escape();
+        }
+    }
+
+    fn zoom(&mut self, opcion: OpcionZoom) {
+        match opcion {
+            OpcionZoom::Todo => self.camara(AccionCamara::ZoomATodo),
+            OpcionZoom::Seleccion => self.camara(AccionCamara::ZoomASeleccion),
+        }
+    }
+
+    /// Una vez por cuadro: la línea sigue a la herramienta. Si se eligió otra herramienta
+    /// (con la barra o con Esc), el comando terminó; MOVE termina después de un movimiento.
+    fn actualizar_linea(&mut self) {
+        if !self.atajos.activo().linea_comandos {
+            self.linea.limpiar();
+            return;
+        }
+        self.caja.limpiar();
+        let Some(orden) = self.linea.activa() else {
+            return;
+        };
+        let h = &self.herramienta;
+        let sigue = match orden {
+            Orden::Mover | Orden::Copiar | Orden::Matriz => h.es_mover(),
+            Orden::Rotar => h.es_rotar(),
+            Orden::Distancia => h.es_cinta(),
+            Orden::Acotar => h.es_acotar(),
+            Orden::Caja => h.es_pieza_nueva(),
+            _ => true,
+        };
+        if !sigue {
+            self.linea.terminar();
+        } else if orden == Orden::Mover && h.hechas() > self.linea.hechas_al_empezar() {
+            self.elegir_herramienta(Herramienta::seleccionar());
+            self.linea.terminar();
+        }
+    }
+
+    /// La línea de comandos, arriba de la barra de estado.
+    fn panel_linea(&mut self, ui: &mut egui::Ui) {
+        let pregunta = self.pregunta_linea();
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
+            for l in self.linea.historial() {
+                ui.label(RichText::new(l).monospace().color(self.paleta.texto_tenue));
+            }
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(pregunta).monospace().color(self.paleta.texto));
+                ui.label(
+                    RichText::new(format!("{}_", self.linea.texto()))
+                        .monospace()
+                        .color(self.paleta.acento),
+                );
+            });
+        })
+        .response
+        .on_hover_text(t::LINEA_AYUDA);
     }
 
     fn menu(&mut self, ui: &mut egui::Ui, frame: &eframe::Frame) {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button(t::MENU_ARCHIVO, |ui| {
                 for (texto, atajo, pedido) in [
-                    (t::ARCHIVO_NUEVO, t::ATAJO_NUEVO, Pedido::Nuevo),
-                    (t::ARCHIVO_ABRIR, t::ATAJO_ABRIR, Pedido::Abrir),
-                    (t::ARCHIVO_GUARDAR, t::ATAJO_GUARDAR, Pedido::Guardar),
+                    (t::ARCHIVO_NUEVO, Accion::Nuevo, Pedido::Nuevo),
+                    (t::ARCHIVO_ABRIR, Accion::Abrir, Pedido::Abrir),
+                    (t::ARCHIVO_GUARDAR, Accion::Guardar, Pedido::Guardar),
                     (
                         t::ARCHIVO_GUARDAR_COMO,
-                        t::ATAJO_GUARDAR_COMO,
+                        Accion::GuardarComo,
                         Pedido::GuardarComo,
                     ),
                 ] {
-                    if ui.add(Button::new(texto).shortcut_text(atajo)).clicked() {
+                    if ui
+                        .add(Button::new(texto).shortcut_text(self.tecla(atajo)))
+                        .clicked()
+                    {
                         self.archivo.pedir(pedido);
                     }
                 }
@@ -623,7 +755,7 @@ impl AppGarlopa {
             .add_enabled(
                 deshacer.is_some(),
                 Button::new(deshacer.as_deref().unwrap_or(t::EDITAR_DESHACER))
-                    .shortcut_text(t::ATAJO_DESHACER),
+                    .shortcut_text(self.tecla(Accion::Deshacer)),
             )
             .clicked()
         {
@@ -633,7 +765,7 @@ impl AppGarlopa {
             .add_enabled(
                 rehacer.is_some(),
                 Button::new(rehacer.as_deref().unwrap_or(t::EDITAR_REHACER))
-                    .shortcut_text(t::ATAJO_REHACER),
+                    .shortcut_text(self.tecla(Accion::Rehacer)),
             )
             .clicked()
         {
@@ -644,7 +776,7 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 hay_seleccion,
-                Button::new(t::EDITAR_BORRAR).shortcut_text(t::ATAJO_BORRAR),
+                Button::new(t::EDITAR_BORRAR).shortcut_text(self.tecla(Accion::Borrar)),
             )
             .clicked()
             && !self.doc.borrar_anotacion()
@@ -661,7 +793,10 @@ impl AppGarlopa {
             self.doc.borrar_guias();
         }
         if ui
-            .add(Button::new(t::EDITAR_SELECCIONAR_TODO).shortcut_text(t::ATAJO_SELECCIONAR_TODO))
+            .add(
+                Button::new(t::EDITAR_SELECCIONAR_TODO)
+                    .shortcut_text(self.tecla(Accion::SeleccionarTodo)),
+            )
             .clicked()
         {
             self.doc.seleccionar_todo();
@@ -679,7 +814,7 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 hay_seleccion,
-                Button::new(t::EDITAR_OCULTAR).shortcut_text(t::ATAJO_OCULTAR),
+                Button::new(t::EDITAR_OCULTAR).shortcut_text(self.tecla(Accion::Ocultar)),
             )
             .clicked()
         {
@@ -688,14 +823,14 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 hay_seleccion,
-                Button::new(t::EDITAR_AISLAR).shortcut_text(t::ATAJO_AISLAR),
+                Button::new(t::EDITAR_AISLAR).shortcut_text(self.tecla(Accion::Aislar)),
             )
             .clicked()
         {
             self.doc.aislar_seleccion();
         }
         if ui
-            .add(Button::new(t::EDITAR_MOSTRAR_TODO).shortcut_text(t::ATAJO_MOSTRAR_TODO))
+            .add(Button::new(t::EDITAR_MOSTRAR_TODO).shortcut_text(self.tecla(Accion::MostrarTodo)))
             .clicked()
         {
             self.doc.mostrar_todo();
@@ -704,7 +839,7 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 hay_seleccion,
-                Button::new(t::EDITAR_CREAR_GRUPO).shortcut_text(t::ATAJO_CREAR_GRUPO),
+                Button::new(t::EDITAR_CREAR_GRUPO).shortcut_text(self.tecla(Accion::CrearGrupo)),
             )
             .clicked()
         {
@@ -713,7 +848,8 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 hay_seleccion,
-                Button::new(t::EDITAR_CREAR_COMPONENTE).shortcut_text(t::ATAJO_CREAR_COMPONENTE),
+                Button::new(t::EDITAR_CREAR_COMPONENTE)
+                    .shortcut_text(self.tecla(Accion::CrearComponente)),
             )
             .clicked()
         {
@@ -722,7 +858,7 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 hay_seleccion,
-                Button::new(t::EDITAR_DESAGRUPAR).shortcut_text(t::ATAJO_DESAGRUPAR),
+                Button::new(t::EDITAR_DESAGRUPAR).shortcut_text(self.tecla(Accion::Desagrupar)),
             )
             .clicked()
         {
@@ -748,6 +884,24 @@ impl AppGarlopa {
                 self.doc.avisar(t::ERROR_ENTRAR_GRUPO.to_owned());
             }
         }
+        ui.separator();
+        ui.menu_button(t::MENU_PERFIL_ATAJOS, |ui| {
+            let mut elegido = None;
+            for (i, p) in self.atajos.perfiles().iter().enumerate() {
+                if ui
+                    .radio(i == self.atajos.indice_activo(), &p.nombre)
+                    .clicked()
+                {
+                    elegido = Some(i);
+                }
+            }
+            if let Some(i) = elegido {
+                self.atajos.elegir(i);
+            }
+        });
+        if ui.button(t::EDITAR_ATAJOS).clicked() {
+            self.editor_atajos = Some(EditorAtajos::default());
+        }
     }
 
     fn menu_herramientas(&mut self, ui: &mut egui::Ui) {
@@ -757,7 +911,7 @@ impl AppGarlopa {
                     self.herramienta.es_seleccionar(),
                     t::HERRAMIENTA_SELECCIONAR,
                 )
-                .shortcut_text(t::ATAJO_SELECCIONAR),
+                .shortcut_text(self.tecla(Accion::Seleccionar)),
             )
             .clicked()
         {
@@ -769,7 +923,7 @@ impl AppGarlopa {
                     self.herramienta.es_pieza_nueva(),
                     t::HERRAMIENTA_PIEZA_NUEVA,
                 )
-                .shortcut_text(t::ATAJO_PIEZA_NUEVA),
+                .shortcut_text(self.tecla(Accion::PiezaNueva)),
             )
             .clicked()
         {
@@ -778,7 +932,7 @@ impl AppGarlopa {
         if ui
             .add(
                 Button::selectable(self.herramienta.es_mover(), t::HERRAMIENTA_MOVER)
-                    .shortcut_text(t::ATAJO_MOVER),
+                    .shortcut_text(self.tecla(Accion::Mover)),
             )
             .clicked()
         {
@@ -787,7 +941,7 @@ impl AppGarlopa {
         if ui
             .add(
                 Button::selectable(self.herramienta.es_rotar(), t::HERRAMIENTA_ROTAR)
-                    .shortcut_text(t::ATAJO_ROTAR),
+                    .shortcut_text(self.tecla(Accion::Rotar)),
             )
             .clicked()
         {
@@ -797,7 +951,7 @@ impl AppGarlopa {
         if ui
             .add(
                 Button::selectable(self.herramienta.es_cinta(), t::HERRAMIENTA_CINTA)
-                    .shortcut_text(t::ATAJO_CINTA),
+                    .shortcut_text(self.tecla(Accion::Cinta)),
             )
             .clicked()
         {
@@ -806,7 +960,7 @@ impl AppGarlopa {
         if ui
             .add(
                 Button::selectable(self.herramienta.es_acotar(), t::HERRAMIENTA_ACOTAR)
-                    .shortcut_text(t::ATAJO_ACOTAR),
+                    .shortcut_text(self.tecla(Accion::Acotar)),
             )
             .clicked()
         {
@@ -815,7 +969,7 @@ impl AppGarlopa {
         if ui
             .add(
                 Button::selectable(self.herramienta.es_cargas(), t::HERRAMIENTA_CARGAS)
-                    .shortcut_text(t::ATAJO_CARGAS),
+                    .shortcut_text(self.tecla(Accion::Cargas)),
             )
             .clicked()
         {
@@ -863,7 +1017,7 @@ impl AppGarlopa {
         ui.checkbox(&mut self.ver_simulacion, t::VER_SIMULACION)
             .on_hover_text(t::AYUDA_VER_SIMULACION);
         if ui
-            .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(t::ATAJO_ZOOM_TODO))
+            .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(self.tecla(Accion::ZoomATodo)))
             .clicked()
         {
             self.camara(AccionCamara::ZoomATodo);
@@ -871,14 +1025,19 @@ impl AppGarlopa {
         if ui
             .add_enabled(
                 !self.doc.seleccion().is_empty(),
-                Button::new(t::VER_ZOOM_SELECCION),
+                Button::new(t::VER_ZOOM_SELECCION)
+                    .shortcut_text(self.tecla(Accion::ZoomASeleccion)),
             )
             .clicked()
         {
             self.camara(AccionCamara::ZoomASeleccion);
         }
         ui.separator();
-        let texto = format!("{}    {}", t::VER_RENDIMIENTO, t::ATAJO_RENDIMIENTO);
+        let texto = format!(
+            "{}    {}",
+            t::VER_RENDIMIENTO,
+            self.tecla(Accion::Rendimiento)
+        );
         ui.checkbox(&mut self.mostrar_rendimiento, texto);
     }
 
@@ -892,11 +1051,7 @@ impl AppGarlopa {
                     self.herramienta.es_seleccionar(),
                     t::HERRAMIENTA_SELECCIONAR,
                 ))
-                .on_hover_text(format!(
-                    "{} ({})",
-                    t::HERRAMIENTA_SELECCIONAR,
-                    t::ATAJO_SELECCIONAR
-                ))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_SELECCIONAR, Accion::Seleccionar))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::seleccionar());
@@ -906,11 +1061,7 @@ impl AppGarlopa {
                     self.herramienta.es_pieza_nueva(),
                     t::HERRAMIENTA_PIEZA_NUEVA,
                 ))
-                .on_hover_text(format!(
-                    "{} ({})",
-                    t::HERRAMIENTA_PIEZA_NUEVA,
-                    t::ATAJO_PIEZA_NUEVA
-                ))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_PIEZA_NUEVA, Accion::PiezaNueva))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::pieza_nueva());
@@ -920,7 +1071,7 @@ impl AppGarlopa {
                     self.herramienta.es_mover(),
                     t::HERRAMIENTA_MOVER,
                 ))
-                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_MOVER, t::ATAJO_MOVER))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_MOVER, Accion::Mover))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::mover());
@@ -930,7 +1081,7 @@ impl AppGarlopa {
                     self.herramienta.es_rotar(),
                     t::HERRAMIENTA_ROTAR,
                 ))
-                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_ROTAR, t::ATAJO_ROTAR))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_ROTAR, Accion::Rotar))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::rotar());
@@ -940,7 +1091,7 @@ impl AppGarlopa {
                     self.herramienta.es_cinta(),
                     t::HERRAMIENTA_CINTA,
                 ))
-                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_CINTA, t::ATAJO_CINTA))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_CINTA, Accion::Cinta))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::cinta());
@@ -950,7 +1101,7 @@ impl AppGarlopa {
                     self.herramienta.es_acotar(),
                     t::HERRAMIENTA_ACOTAR,
                 ))
-                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_ACOTAR, t::ATAJO_ACOTAR))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_ACOTAR, Accion::Acotar))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::acotar());
@@ -960,7 +1111,7 @@ impl AppGarlopa {
                     self.herramienta.es_cargas(),
                     t::HERRAMIENTA_CARGAS,
                 ))
-                .on_hover_text(format!("{} ({})", t::HERRAMIENTA_CARGAS, t::ATAJO_CARGAS))
+                .on_hover_text(self.con_tecla(t::HERRAMIENTA_CARGAS, Accion::Cargas))
                 .clicked()
             {
                 self.elegir_herramienta(Herramienta::cargas());
@@ -971,9 +1122,8 @@ impl AppGarlopa {
                     t::HERRAMIENTA_PROBAR,
                 ))
                 .on_hover_text(format!(
-                    "{} ({}). {}",
-                    t::HERRAMIENTA_PROBAR,
-                    t::ATAJO_PROBAR,
+                    "{}. {}",
+                    self.con_tecla(t::HERRAMIENTA_PROBAR, Accion::Probar),
                     t::PROBAR_AYUDA
                 ))
                 .clicked()
@@ -1028,7 +1178,7 @@ impl AppGarlopa {
             }
             if ui
                 .button(t::VER_ZOOM_TODO)
-                .on_hover_text(format!("{} ({})", t::VER_ZOOM_TODO, t::ATAJO_ZOOM_TODO))
+                .on_hover_text(self.con_tecla(t::VER_ZOOM_TODO, Accion::ZoomATodo))
                 .clicked()
             {
                 self.camara(AccionCamara::ZoomATodo);
@@ -1528,9 +1678,13 @@ impl eframe::App for AppGarlopa {
         self.doc.actualizar_avisos();
         self.doc.actualizar_moviles();
         // Con una ventana de bienvenida o del taller abierta, las teclas son de ella.
-        if self.bienvenida.is_none() && self.asistente_taller.is_none() {
+        if let Some(editor) = self.editor_atajos.as_mut().filter(|e| e.capturando()) {
+            // El editor de atajos espera una tecla: es de él.
+            editor.capturar(&ctx, &mut self.atajos);
+        } else if self.bienvenida.is_none() && self.asistente_taller.is_none() {
             self.atajos(&ctx);
         }
+        self.actualizar_linea();
 
         self.zonas.menu = egui::Panel::top("menu")
             .show(ui, |ui| self.menu(ui, frame))
@@ -1544,6 +1698,9 @@ impl eframe::App for AppGarlopa {
             .show(ui, |ui| self.barra_estado(ui))
             .response
             .rect;
+        if self.atajos.activo().linea_comandos {
+            egui::Panel::bottom("linea_comandos").show(ui, |ui| self.panel_linea(ui));
+        }
 
         self.actualizar_animacion_vuelco(ui.ctx());
         self.actualizar_escena_simulacion();
@@ -1624,6 +1781,11 @@ impl eframe::App for AppGarlopa {
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
+        if let Some(editor) = &mut self.editor_atajos
+            && !editor.mostrar(&ctx, &mut self.atajos, &mut self.doc, &self.paleta, frame)
+        {
+            self.editor_atajos = None;
+        }
         if let Some(b) = &mut self.bienvenida {
             match b.mostrar(
                 &ctx,
@@ -1664,6 +1826,12 @@ impl eframe::App for AppGarlopa {
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
         storage.set_string(CLAVE_ESCUELA, self.recordado.escuela.clone());
         storage.set_string(CLAVE_PROFESOR, self.recordado.profesor.clone());
+        if std::env::var_os("GARLOPA_ATAJOS").is_none() {
+            match self.atajos.guardar() {
+                Ok(json) => storage.set_string(CLAVE_ATAJOS, json),
+                Err(e) => log::warn!("no se pudieron guardar los atajos: {e}"),
+            }
+        }
         if self.taller_visto {
             match serde_json::to_string(&self.doc.taller) {
                 Ok(json) => storage.set_string(CLAVE_TALLER, json),

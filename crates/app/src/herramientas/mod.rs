@@ -222,6 +222,39 @@ impl Herramienta {
         Herramienta::Mover(Mover::default())
     }
 
+    /// Mover con copiar prendido (COPY).
+    pub fn copiar() -> Self {
+        Herramienta::Mover(Mover::copiando())
+    }
+
+    /// Cuántos movimientos terminó la herramienta Mover (0 con las demás).
+    pub fn hechas(&self) -> u32 {
+        match self {
+            Herramienta::Mover(h) => h.hechas(),
+            _ => 0,
+        }
+    }
+
+    /// `@x,y,z` de la línea de comandos. Mover desplaza lo elegido; las demás lo toman como
+    /// una medida escrita en la caja.
+    pub fn desplazar(&mut self, texto: &str, doc: &mut Documento) {
+        let convertido = coordenadas_autocad(texto);
+        if let Herramienta::Mover(h) = self {
+            match medida::leer(&convertido) {
+                // `@x,y,z`, o `@x,y` en el plano (z = 0), como en AutoCAD.
+                Ok(Entrada::Valores(v)) if v.len() == 3 || v.len() == 2 => {
+                    let z = v.get(2).copied().unwrap_or(0.0);
+                    h.desplazar(DVec3::new(v[0], v[1], z), doc);
+                }
+                // `@300`: la distancia en la dirección del mouse, como en la caja.
+                Ok(e @ Entrada::Valores(_)) => h.aplicar_medida(&e, doc),
+                _ => doc.avisar_error(format!("{} «@{texto}»", t::LINEA_RELATIVA_ERROR)),
+            }
+        } else {
+            self.aplicar_medida(&convertido, doc);
+        }
+    }
+
     pub fn rotar() -> Self {
         Herramienta::Rotar(Rotar::default())
     }
@@ -445,6 +478,17 @@ fn describir_error(e: &medida::ErrorEntrada) -> String {
 }
 
 /// Texto de una medida en mm para mostrar: "600", "18,5".
+/// En la caja de medidas la coma es la coma decimal y los valores van con `;` (`12,5;30`).
+/// Después de la `@`, como en AutoCAD, la coma separa las coordenadas y los decimales van
+/// con punto (`@12.5,30,0`). Si ya se escribió con `;`, queda como está.
+fn coordenadas_autocad(texto: &str) -> String {
+    if texto.contains(';') {
+        texto.to_owned()
+    } else {
+        texto.replace(',', ";")
+    }
+}
+
 pub fn mm(valor: f64) -> String {
     medida::formatear(valor, 1)
 }
@@ -466,6 +510,18 @@ mod tests {
     use glam::camera::rh::{proj::directx, view::look_to_mat4};
 
     use super::*;
+
+    #[test]
+    fn la_arroba_usa_comas_como_autocad() {
+        let leer = |t: &str| medida::leer(&coordenadas_autocad(t));
+        assert_eq!(leer("300,0,0"), Ok(Entrada::Valores(vec![300.0, 0.0, 0.0])));
+        assert_eq!(
+            leer("12.5,-30,0"),
+            Ok(Entrada::Valores(vec![12.5, -30.0, 0.0]))
+        );
+        // Con punto y coma, la coma vuelve a ser decimal.
+        assert_eq!(leer("12,5;0;0"), Ok(Entrada::Valores(vec![12.5, 0.0, 0.0])));
+    }
 
     #[test]
     fn una_guia_larga_que_pasa_detras_de_la_camara_se_recorta_bien() {

@@ -51,6 +51,8 @@ pub struct Mover {
     snap: Option<Snap>,
     encastre: bool,
     ultima: Option<Hecha>,
+    /// Cuántos movimientos o copias terminó (la línea de comandos termina MOVE con uno).
+    hechas: u32,
 }
 
 impl Mover {
@@ -60,6 +62,32 @@ impl Mover {
 
     pub fn version(&self) -> u64 {
         self.version
+    }
+
+    /// Mover con copiar ya prendido (COPY en la línea de comandos).
+    pub fn copiando() -> Self {
+        Mover {
+            copia: true,
+            ..Mover::default()
+        }
+    }
+
+    pub fn hechas(&self) -> u32 {
+        self.hechas
+    }
+
+    /// `@x,y,z` en la línea de comandos: mueve (o copia) lo elegido ese desplazamiento,
+    /// esté o no marcado el punto base.
+    pub fn desplazar(&mut self, delta: DVec3, doc: &mut Documento) {
+        let ids = match self.paso().clone() {
+            Paso::Destino { ids, .. } => ids,
+            Paso::Base => apuntar::objetivo(doc, &BTreeSet::new()),
+        };
+        if ids.is_empty() {
+            doc.avisar_error(t::LINEA_NADA_ELEGIDO.to_owned());
+            return;
+        }
+        self.terminar(doc, ids, delta);
     }
 
     fn tocar(&mut self) {
@@ -212,6 +240,7 @@ impl Mover {
                 ));
             }
             self.ultima = Some(hecha);
+            self.hechas += 1;
         }
         self.paso = Some(Paso::Base);
         self.encastre = false;
@@ -397,6 +426,27 @@ mod tests {
         doc.proyecto
             .pieza(id)
             .map_or(DVec3::NAN, |p| p.transformacion.posicion)
+    }
+
+    #[test]
+    fn desplazar_como_en_autocad() {
+        let (mut doc, id) = documento();
+        let mut m = Mover::default();
+        // Sin nada elegido, avisa y no mueve.
+        m.desplazar(DVec3::new(100.0, 0.0, 0.0), &mut doc);
+        assert_eq!(posicion(&doc, id), DVec3::ZERO);
+        assert_eq!(m.hechas(), 0);
+        // Con la pata elegida, `@100,0,50` la mueve sin marcar el punto base.
+        doc.seleccionar([id], false);
+        m.desplazar(DVec3::new(100.0, 0.0, 50.0), &mut doc);
+        assert_eq!(posicion(&doc, id), DVec3::new(100.0, 0.0, 50.0));
+        assert_eq!(m.hechas(), 1);
+        // COPY: deja la pata donde está y suma una copia.
+        let mut c = Mover::copiando();
+        c.desplazar(DVec3::new(0.0, 200.0, 0.0), &mut doc);
+        assert_eq!(posicion(&doc, id), DVec3::new(100.0, 0.0, 50.0));
+        assert_eq!(doc.proyecto.piezas.len(), 2);
+        assert_eq!(c.hechas(), 1);
     }
 
     #[test]

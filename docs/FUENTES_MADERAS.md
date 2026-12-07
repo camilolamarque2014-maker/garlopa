@@ -102,3 +102,37 @@ Páginas usadas: quebracho, algarrobo-blanco, black-mesquite (solo en notas), pi
 | Sauce | 400 (WDb) | 2530 (WDb) | 7760 (WDb) | 56.2 (WDb) | 7.2 (WDb) | 4.2 (WDb) |
 | Timbó | — | — | — | — | — | — |
 | Kiri (paulownia) | 280 (WDb) | 1330 (WDb) | 4380 (WDb) | 37.8 (WDb) | 3.9 (WDb) | 2.4 (WDb) |
+
+## Fase 5: corte paralelo a la veta y adhesión interna (consultado el 2026-12-07)
+
+### Corte paralelo (`corte_paralelo_mpa` en `data/maderas.json`)
+Fuente: USDA FPL, *Wood Handbook* FPL-GTR-190 (2010), capítulo 5 «Mechanical Properties of Wood» (D. E. Kretschmann), tablas 5-3a (maderas de EE. UU.) y 5-5a (importadas), columna «Shear parallel to grain», madera al 12 %. El USDA devolvió 403; se leyó la copia completa de CED Engineering (curso S04-019): https://www.cedengineering.com/userfiles/S04-019%20-%20Wood%20as%20An%20Engineering%20Material%20-%20Mechanical%20Properties%20of%20Wood%20-%20US.pdf. Son ensayos de probetas libres de defectos (ASTM D143); la tabla da kPa y se pasó a MPa (÷ 1000). Tropix, The Wood Database y Pérez Galaz 1987 no publican el corte.
+
+Solo se cargó cuando el handbook trae **la misma especie** (o un grupo que la incluye). Cuando trae otra especie del mismo género, quedó en `null` y el número va en la nota.
+
+| Madera | Corte MPa | Fila del handbook |
+|---|---|---|
+| Lapacho | 14,2 | 5-5a Ipe (Tabebuia spp., lapacho group) |
+| Roble | 12,3 (máx. 13,8) | 5-3a Northern red oak / White oak |
+| Arce duro | 16,1 | 5-3a Sugar maple |
+| Cedro misionero | 7,6 | 5-5a Spanish-cedar (Cedrela spp.) |
+| Nogal | 9,4 | 5-3a Black walnut |
+| Cerezo | 11,7 | 5-3a Black cherry |
+| Fresno | 13,2 | 5-3a White ash |
+| Teca | 13,0 | 5-5a Teak |
+| Pino elliottii / taeda | 9,6 (máx. 11,6) | 5-3a Loblolly / Slash pine |
+| Pino Paraná | 11,9 | 5-5a Parana-pine |
+| Álamo | 6,4 (5,9–7,4) | 5-3a Eastern cottonwood; rango con aspen |
+| Sauce | 8,6 | 5-3a Black willow |
+
+**En `null`:** quebracho, algarrobo, incienso, anchico, viraró, guatambú (el handbook lo trae sin corte), guayubira, urunday (el handbook trae *Astronium graveolens*, 13,5 MPa), haya (trae *Fagus grandifolia*, 13,9 MPa), paraíso, petiribí, cerejeira, eucalipto grandis, raulí, lenga, coihue, ciprés, timbó y kiri. Candidatas para completar: las fichas de INTI (Martinuzzi 2013, no están en línea), el estudio del INTA Montecarlo sobre *E. grandis*, el de Misiones sobre paraíso y kiri (Floresta 36(2)) y un paper sobre un clon de *Paulownia* (Eur. J. Wood Wood Prod., doi 10.1007/s00107-020-01497-x; 4,1 MPa según el buscador, sin verificar).
+
+### Adhesión interna (`adhesion_interna_mpa` en `data/tableros.json`)
+Se releyeron las mismas fichas de fabricante de la tabla de arriba:
+- Sonae Arauco, PB P2 Ecoboard: cohesión interna (EN 319) ≥ 0,35 N/mm² de >13 a 20 mm, ≥ 0,30 de >20 a 25 mm → melamina y aglomerado.
+- Arauco, Trupán MDF Estándar: «Cohesión interna» 1 (3 y 5,5 mm) y 0,9 (9 a 30 mm) → MDF y enchapado.
+- LP Chile, LP OSB 3: internal bond 0,34 / 0,32 / 0,30 N/mm² según el espesor → OSB.
+- Betanzos, Tablex ST: tracción perpendicular (EN 319) ≥ 0,90 N/mm² de 2,5 a 3,2 mm → hardboard.
+- Fenólico y multilaminado: `null`. En el contrachapado no se ensaya la adhesión interna sino la calidad del encolado (EN 314).
+
+Son los mínimos que declara cada fabricante (requisitos de EN 312, EN 622, EN 300), no promedios medidos.

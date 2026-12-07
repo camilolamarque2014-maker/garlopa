@@ -1,0 +1,325 @@
+# Manual de Garlopa
+
+Este manual cuenta cómo se usa cada parte de la app, tal como funciona en la versión actual (0.1). Si venís de SketchUp, la mayoría de las cosas funcionan igual.
+
+> Los resultados de la simulación son **orientativos**. Sirven para comparar y aprender, no para certificar un mueble.
+
+## Índice
+
+1. [Primer uso](#1-primer-uso)
+2. [La ventana](#2-la-ventana)
+3. [Mover la vista](#3-mover-la-vista)
+4. [La caja de medidas](#4-la-caja-de-medidas)
+5. [Herramientas](#5-herramientas)
+6. [Selección, grupos y componentes](#6-selección-grupos-y-componentes)
+7. [Paneles](#7-paneles)
+8. [Uniones, herrajes y tiradores](#8-uniones-herrajes-y-tiradores)
+9. [Simulación](#9-simulación)
+10. [Despiece, compras y planos](#10-despiece-compras-y-planos)
+11. [Archivos y exportación](#11-archivos-y-exportación)
+12. [Todos los atajos](#12-todos-los-atajos)
+
+---
+
+## 1. Primer uso
+
+La primera vez que abrís Garlopa aparecen dos cosas:
+
+1. **Perfil de taller:** marcás las herramientas que tenés (sierra, router, taladro, etc.). Con eso la app te dice qué uniones podés hacer y cuáles necesitan algo más. Podés guardar varios perfiles, por ejemplo «Mi casa» y «Taller de la escuela», y cambiarlos cuando quieras en **Herramientas → Perfil de taller…**
+2. **Tour de la app:** un recorrido corto por el visor, las herramientas, los paneles y los menús. Lo podés volver a ver en **Ayuda → Tour de la app**.
+
+Un consejo para empezar: dibujá dos piezas que se toquen, seleccionalas con Ctrl + clic y abrí el panel **Herrajes y ensambles**. Ahí te propone las uniones que podés hacer.
+
+## 2. La ventana
+
+- **Menús** (arriba): Archivo, Editar, Herramientas, Ver y Ayuda.
+- **Barra de herramientas** (debajo de los menús): las herramientas, las vistas, Perspectiva, Zoom a todo, Rayos X, Ver simulación y el material para las piezas nuevas. Si la ventana es angosta, la barra sigue en una segunda fila.
+- **Visor 3D** (en el centro): el mueble.
+- **Paneles** (a los costados): Propiedades, Árbol de piezas, Materiales, Herrajes y ensambles, Despiece y Simulación. Las pestañas se pueden arrastrar para acomodarlas a tu gusto.
+- **Barra de estado** (abajo): a la izquierda, qué hacer con la herramienta que estás usando; a la derecha, la **caja de medidas**.
+
+**Temas:** en **Ver → Tema** elegís entre Oscuro y Claro (tipo SketchUp).
+
+**Guardado automático:** la app guarda una copia de tu trabajo cada tanto. Si se cierra de golpe, la próxima vez te ofrece recuperar el proyecto.
+
+## 3. Mover la vista
+
+| Acción | Cómo |
+|---|---|
+| Girar la vista (órbita) | Botón del medio (la rueda) apretado y mover el mouse |
+| Desplazar | Shift + botón del medio |
+| Acercar y alejar | Girar la rueda |
+| Encuadrar todo | Shift + Z, o el botón Zoom a todo |
+| Encuadrar lo seleccionado | Ver → Zoom a la selección |
+| Vistas estándar | Botones Iso, Su, Fr, De, Po, Iz, In de la barra (o Ver → Vistas) |
+| Perspectiva u ortográfica | Botón Perspectiva de la barra (o Ver → Perspectiva) |
+
+Los ejes son como en SketchUp: **X rojo**, **Y verde** y **Z azul**, hacia arriba.
+
+**Rayos X** vuelve transparentes las piezas, para ver los agujeros, las espigas y los herrajes que quedan adentro.
+
+**Rendimiento (F12)** muestra los cuadros por segundo, los tiempos de cada parte del dibujo y la placa de video que se está usando.
+
+## 4. La caja de medidas
+
+Como en SketchUp: mientras dibujás, movés o girás, **escribí un valor sin hacer clic en ningún lado** y apretá Enter. El número aparece en la caja de medidas, abajo a la derecha.
+
+- Varios valores van separados con punto y coma: `600;400`.
+- Se aceptan mm (si no ponés unidad), cm, m y pulgadas (`"`).
+- Al copiar (Mover o Rotar con Ctrl), justo después de la copia podés escribir `x4` (cuatro copias seguidas, cada una a la misma distancia de la anterior) o `/4` (cuatro copias repartidas entre el original y el lugar de la copia).
+
+## 5. Herramientas
+
+### Seleccionar (Espacio)
+
+- Clic en una pieza para seleccionarla. **Ctrl o Shift + clic** suma o saca piezas.
+- Arrastrar **hacia la derecha** dibuja una **ventana**: se seleccionan las piezas que queden enteras adentro.
+- Arrastrar **hacia la izquierda** dibuja un **cruce**: se selecciona todo lo que toque el rectángulo.
+- **Esc** deselecciona. **Ctrl + A** selecciona todo. **Supr** borra.
+- **Doble clic** en un grupo o un componente entra a editarlo por dentro (Esc para salir).
+
+### Pieza nueva (P)
+
+1. Clic en la primera esquina, sobre el piso o sobre la cara de otra pieza.
+2. Clic en la esquina opuesta, o escribí `largo;ancho` y Enter.
+3. Mové el mouse para darle espesor y hacé clic, o escribí el espesor y Enter.
+
+La pieza nueva lleva el material elegido en la barra de herramientas. Esc cancela.
+
+**Herramientas → Pieza con medidas…** abre un cuadro para crear una pieza escribiendo sus medidas; se crea acostada en el piso, al lado de las que ya hay.
+
+### Mover / copiar (M)
+
+1. Clic en el punto base. Se mueve la selección o, si no hay nada seleccionado, lo que está bajo el mouse.
+2. Clic en el destino, o escribí la distancia y Enter.
+
+- **Ctrl** alterna entre mover y copiar.
+- **Flechas** bloquean el movimiento a un eje: → rojo, ← verde, ↑ azul.
+
+### Rotar (Q)
+
+1. Clic en el centro de giro. Gira sobre la cara apuntada o sobre el piso; las flechas eligen el eje (→ rojo, ← verde, ↑ azul).
+2. Clic en un punto que marque desde dónde se mide el ángulo.
+3. Clic para girar (salta cada 15°), o escribí el ángulo en grados y Enter.
+
+**Ctrl** hace una copia girada.
+
+### Cinta métrica (T)
+
+- **Clic en una arista** y después donde va la guía (o escribí la distancia y Enter): deja una **guía** paralela, una línea punteada que sirve para ubicar cosas.
+- **Clic en un punto** y después en otro: **mide** la distancia, que aparece abajo.
+- **Ctrl** alterna entre dejar guías y solo medir. Las flechas bloquean la medición a un eje.
+- **Editar → Borrar guías** las saca todas.
+
+### Acotar (D)
+
+1. Clic en el primer punto de la cota.
+2. Clic en el segundo punto (las flechas bloquean a un eje).
+3. Mové el mouse para correr la cota y hacé clic, o escribí cuánto se corre y Enter.
+
+Las cotas se eligen con Seleccionar y se borran con Supr. Las que dibujás entran en los planos, en la vista donde se ven.
+
+### Cargas (K)
+
+- **Clic** en una pieza la carga en toda su superficie (por ejemplo, libros en un estante).
+- **Ctrl + clic** pone una carga en un punto.
+- Escribí el peso en kg y Enter.
+
+La carga que se propone (los presets con su fuente) se elige en el panel **Simulación**. Ver [Simulación](#9-simulación).
+
+### Probar (A)
+
+Abre y cierra puertas y cajones con el mouse. **No cambia el proyecto**: es como abrir el mueble para mirarlo.
+
+- **Arrastrar** un cajón lo saca o lo mete sobre su corredera; arrastrar una puerta la gira sobre sus bisagras, hasta lo que da la bisagra.
+- **Clic** en un cajón o una puerta lo abre del todo, o lo cierra si estaba abierto.
+- Si al abrirse **choca** con otra pieza o con un tirador, se frena ahí: lo que choca se pinta de rojo y un cartel dice con qué choca y a cuántos grados o milímetros.
+- Con Probar activo, la barra muestra **Abrir todo** y **Cerrar todo**.
+
+Solo se abren las puertas que tienen bisagras y los cajones que tienen correderas (ver [Uniones](#8-uniones-herrajes-y-tiradores)).
+
+### Snaps (inferencia)
+
+Mientras dibujás o movés, el mouse se engancha en puntos y direcciones, y un cartelito dice cuál: punto final, punto medio, centro de cara, en arista, en guía, cruce, en cara, en el piso, sobre los ejes rojo, verde o azul, y paralelo a una arista. Al apoyar una pieza contra otra aparece «Encastre: cara contra cara».
+
+## 6. Selección, grupos y componentes
+
+Desde el menú **Editar**:
+
+| Acción | Atajo | Qué hace |
+|---|---|---|
+| Ocultar | Ctrl + H | Oculta lo seleccionado |
+| Aislar | Alt + H | Deja ver solo lo seleccionado |
+| Mostrar todo | Ctrl + Shift + H | Vuelve a mostrar lo oculto |
+| Crear grupo | Ctrl + G | Junta lo seleccionado en un grupo |
+| Crear componente | G | Como un grupo, pero sus copias cambian juntas: si editás una, cambian todas |
+| Desagrupar | Ctrl + Shift + G | Deshace el grupo o el componente |
+| Editar grupo | Doble clic | Entra al grupo para cambiar sus piezas (Esc para salir) |
+
+Todo se puede deshacer con **Ctrl + Z** y rehacer con **Ctrl + Y**. El menú dice qué se va a deshacer.
+
+## 7. Paneles
+
+### Propiedades
+
+Muestra lo que seleccionaste: nombre, tipo, medidas, material, dirección de la veta, tapacantos, notas, volumen y peso aproximado. Las medidas se cambian escribiendo. Si la madera es maciza, te avisa qué espesores comerciales hay y qué tabla hace falta para llegar al espesor cepillado. Con varias piezas seleccionadas, los cambios se aplican a todas. En un componente, los cambios se aplican a todas sus copias.
+
+### Árbol de piezas
+
+La lista de piezas, grupos y componentes del proyecto. Clic para seleccionar (Ctrl suma), doble clic para renombrar. Desde ahí también se ocultan y se muestran las piezas.
+
+### Materiales
+
+El catálogo de maderas macizas y tableros, con filtros por categoría, uso (interior o exterior) y para qué es apta. La ficha de cada uno muestra la densidad, la dureza Janka, el módulo de elasticidad (MOE), la resistencia a la flexión (MOR), las contracciones, la trabajabilidad, el encolado, el origen y los usos, con consejos de cuándo usarla y cuándo evitarla. Con **Comparar** podés marcar hasta 3 materiales y verlos lado a lado.
+
+Cuando un dato no tiene una fuente confiable, dice «sin dato» en lugar de inventarlo.
+
+### Herrajes y ensambles
+
+Ver [la sección siguiente](#8-uniones-herrajes-y-tiradores).
+
+### Despiece y Simulación
+
+Ver [Despiece, compras y planos](#10-despiece-compras-y-planos) y [Simulación](#9-simulación).
+
+## 8. Uniones, herrajes y tiradores
+
+### Unir dos piezas
+
+1. Ubicá las dos piezas como van en el mueble (que se toquen, o que una se meta en la otra si la unión lo pide: ranura, rebaje, caja y espiga, etc.).
+2. Seleccionalas con Ctrl + clic.
+3. En **Herrajes y ensambles** aparece la lista de uniones posibles. Primero van las que podés hacer con tu taller; después, de la más resistente a la menos, y a igual resistencia, la más fácil. Si te falta una herramienta, dice cuál.
+4. Elegí una, ajustá sus medidas (cantidad, separación, diámetro, etc.) mirando la vista previa y apretá **Aplicar**.
+
+Si una unión no sirve para cómo se tocan las piezas, aparece aparte, con la explicación de qué hay que cambiar.
+
+Los agujeros, ranuras y cortes **se ven en la pieza** y entran en el despiece y en los planos. Con **Rayos X** se ven los herrajes por dentro. Cada elemento (un tarugo, un tornillo) se puede correr a mano desde el panel o arrastrándolo en el visor.
+
+Para editar o borrar una unión, seleccioná las dos piezas que une. Con una sola pieza seleccionada, el panel muestra sus uniones.
+
+### Uniones disponibles
+
+- **Con herrajes:** tarugos de madera, tornillos, tornillo oculto (pocket hole), minifix (excéntrica y perno), bisagras de cazoleta, correderas telescópicas y soportes de estante (sistema 32).
+- **Ensambles de carpintería:** ranura para fondo, rebaje, caja y espiga (ciega, pasante y pasante acuñada), media madera (en esquina, en T y en cruz), cola de milano (pasante, ciega de cajón y deslizante), horquilla, ranura y lengüeta, lengüeta suelta, ranura para estante, unión de dedos, ingletes (simple, con lengüeta y con estaquillas), galletas, a tope encolado y a tope con tornillo.
+
+Las medidas de los herrajes (tarugos, tornillos, minifix, bisagras, correderas, soportes, tiradores) salen de catálogos de fabricantes y normas, citados en [FUENTES_HERRAJES.md](FUENTES_HERRAJES.md).
+
+### Puertas y cajones
+
+- Una **puerta** es la pieza que tiene una unión de **bisagras de cazoleta** con el lateral. La app sabe para qué lado abre y cuánto gira.
+- Un **cajón** son las piezas unidas a un costado que tiene **correderas** con el lateral. Al sacarlo sale todo junto, frente incluido.
+
+Se abren con la herramienta [Probar (A)](#probar-a).
+
+### Tiradores
+
+Con **una pieza** seleccionada (un frente de cajón o una puerta), el panel Herrajes y ensambles tiene una sección de **tiradores**:
+
+1. Elegí el modelo (manijas de barra de 96, 128 o 160 mm, o pomo) y apretá **Agregar tirador**. Se ubica solo: centrado en un cajón, y a 50 mm del canto del lado que abre en una puerta.
+2. Ajustá la posición escribiendo, **Girar 90°**, **Pasar a la otra cara** o **Borrar**.
+
+Los tiradores entran en la lista de compras y se tienen en cuenta en los choques.
+
+## 9. Simulación
+
+Todo se calcula en un hilo aparte: la app no se traba mientras calcula. El panel **Simulación** muestra los resultados, y el botón **Ver simulación** de la barra los muestra en el visor.
+
+### Flexión
+
+1. Con la herramienta **Cargas (K)** poné cargas en los estantes, tapas o lo que quieras (en el panel elegís un preset con fuente o escribís los kg).
+2. Marcá **Sostenida** si la carga queda puesta mucho tiempo (libros en un estante): la madera se sigue deformando con el tiempo.
+3. El panel dice para cada pieza cargada cuánto se flexiona y si aguanta, con un semáforo:
+   - **Verde:** aguanta bien.
+   - **Amarillo:** aguanta, pero se nota.
+   - **Rojo:** no aguanta. Te sugiere qué cambiar: subir el espesor o agregar un apoyo en el medio.
+4. Con **Ver simulación**, las piezas se dibujan deformadas (exagerado, con un deslizador ×1 a ×100 o automático) y pintadas según cuánto trabajan respecto de la rotura.
+
+Si a un material le falta un dato (por ejemplo el MOR), la app avisa qué no pudo calcular.
+
+### Vuelco
+
+El panel calcula si el mueble se cae hacia adelante en distintos escenarios, que podés marcar:
+
+- **Cajones y puertas abiertos:** todo lo que da cada corredera y cada bisagra.
+- **Carga en el cajón abierto:** el peso del ensayo ASTM F2057-23 (27,2 kg).
+- **Fuerza horizontal arriba:** alguien que se apoya o tira (44,5 N, del mismo ensayo).
+- **Con las cargas de uso:** las que pusiste con Cargas.
+
+Muestra si vuelca o no, el peso, el margen hasta el borde, la fuerza que lo vuelca y el ángulo crítico. Con **Agregar anclaje a la pared** se pone un anclaje atrás y arriba, y el mueble deja de volcar. En el visor, con Ver simulación, se ven el centro de masa, la base de apoyo y el borde por donde volcaría.
+
+### Choques al abrir
+
+La sección **Choques al abrir** abre cada puerta y cada cajón por separado, con el resto cerrado, y busca si choca con otra pieza o con un tirador. Para cada choque dice qué choca con qué y a cuántos grados o milímetros. El botón **Ver** abre esa puerta o ese cajón hasta el choque.
+
+## 10. Despiece, compras y planos
+
+### Despiece y compras
+
+La pestaña **Despiece** tiene dos vistas:
+
+- **Despiece:** la lista de corte, pieza por pieza, con la medida terminada y la de corte, el material, la veta, los tapacantos y los mecanizados.
+- **Compras:** lo que hay que comprar: madera maciza, placas, herrajes, tiradores, tapacanto y cola.
+
+En **Opciones** se ajustan las sobremedidas del macizo, el espesor de las hojas de sierra y si las placas se cortan descontando el tapacanto. Se exporta con **Exportar CSV…** (para abrir en una planilla) o **Exportar PDF…**
+
+### Planos
+
+**Archivo → Exportar → Planos (PDF o DXF)…** abre el cuadro de los planos:
+
+- Frente, planta y lateral izquierda en **método E (ISO-E)**, con las líneas ocultas y las cotas generales. Las cotas que dibujaste con Acotar entran en la vista donde se ven.
+- Opcionalmente, la vista **isométrica**.
+- **Formato** de la hoja y **escala** (automática o elegida). Si las vistas no entran, te avisa.
+- **Rótulo** según IRAM: título, escuela, curso, alumno, profesor, fecha y tolerancia.
+- **Una lámina por pieza:** suma una lámina por cada pieza distinta, con la cara A, los cantos y la cara B, con sus agujeros, ranuras y cortes acotados.
+
+Se exporta en **PDF**, o las vistas de la primera lámina en **DXF**, a tamaño real (1:1) y con una capa por tipo de línea.
+
+## 11. Archivos y exportación
+
+| Menú | Qué hace |
+|---|---|
+| Archivo → Nuevo (Ctrl + N) | Proyecto vacío. Si hay cambios sin guardar, pregunta. |
+| Archivo → Abrir… (Ctrl + O) | Abre un proyecto `.garlopa`. Los de versiones anteriores se actualizan al guardarlos. |
+| Archivo → Guardar (Ctrl + S) | Guarda el proyecto. |
+| Archivo → Guardar como… (Ctrl + Shift + S) | Guarda con otro nombre. |
+| Archivo → Exportar → Planos (PDF o DXF)… | Ver [Planos](#planos). |
+| Archivo → Exportar → Piezas en DXF… | Un DXF por pieza, en una carpeta, para cortar en CNC o pasar a otro CAD. |
+| Archivo → Exportar → Modelo en STL… | El modelo en milímetros con Z hacia arriba (impresión 3D). |
+| Archivo → Exportar → Modelo en OBJ… | El modelo en metros con Y hacia arriba (Blender y otros programas de render). |
+
+Solo se exportan las piezas visibles.
+
+## 12. Todos los atajos
+
+| Atajo | Acción |
+|---|---|
+| **Espacio** | Seleccionar |
+| **P** | Pieza nueva |
+| **M** | Mover / copiar |
+| **Q** | Rotar |
+| **T** | Cinta métrica |
+| **D** | Acotar |
+| **K** | Cargas |
+| **A** | Probar |
+| **Esc** | Cancelar, deseleccionar o salir del grupo |
+| **Supr** | Borrar |
+| **Ctrl + A** | Seleccionar todo |
+| **Ctrl + Z** / **Ctrl + Y** | Deshacer / Rehacer |
+| **Ctrl + N** | Nuevo |
+| **Ctrl + O** | Abrir |
+| **Ctrl + S** | Guardar |
+| **Ctrl + Shift + S** | Guardar como |
+| **Ctrl + H** | Ocultar |
+| **Alt + H** | Aislar |
+| **Ctrl + Shift + H** | Mostrar todo |
+| **Ctrl + G** | Crear grupo |
+| **G** | Crear componente |
+| **Ctrl + Shift + G** | Desagrupar |
+| **Doble clic** | Entrar al grupo o componente |
+| **Shift + Z** | Zoom a todo |
+| **F12** | Rendimiento |
+| **Botón del medio** | Girar la vista |
+| **Shift + botón del medio** | Desplazar la vista |
+| **Rueda** | Acercar y alejar |
+| **Flechas** (mientras movés, girás o medís) | Bloquear a un eje: → rojo, ← verde, ↑ azul |
+| **Ctrl** (mientras movés o girás) | Copiar |

@@ -7,6 +7,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false
+license = "GPL-3.0-or-later"
 
 # Versiones exactas: las APIs de egui, wgpu y rapier cambian entre versiones.
 # Antes de usar una API, revisar la documentación de ESTA versión (ver docs/DECISIONES.md).

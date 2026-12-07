@@ -89,6 +89,7 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Agujeros de los tiradores** (Fase 5 → Fase 6). El tirador se dibuja y se compra, pero sus agujeros no se cortan en la pieza ni salen en los planos.
 - **Tiradores sobre la cara** (Fase 5 → más adelante). No se avisa si un tirador queda fuera de la cara de su pieza.
 - **Choques: lo que falta** (Fase 5 → Fase 6). Las paredes de la habitación (cuando exista) y otros muebles como objetos aparte. Los herrajes no chocan (bisagras y correderas quedan dentro del mueble). Las formas son cajas: un tirador de barra choca como su caja entera, no como la barra y las patas.
+- **Probar en el menú Herramientas** (Fase 5). Está en la barra y con la tecla A, pero falta en el menú Herramientas, al lado de las demás.
 - **Probar con una medida** (Fase 5). La caja de medidas no sirve en Probar (por ejemplo, escribir «45» para abrir una puerta a 45°).
 
 ## Distribución
@@ -96,4 +97,3 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Flatpak: permisos** (Fase 8). `--device=dri` (placa de video), `--socket=wayland` y `--socket=fallback-x11`, sin red. Los diálogos de Abrir y Guardar ya van por el portal xdg. La carpeta de recuperación queda en `~/.var/app/<id>/data` sin pedir nada.
 - **Flatpak: guardado seguro con el portal de documentos** (Fase 8). Un archivo abierto con doble clic o con el portal da acceso solo a ese archivo, así que no se puede crear `<archivo>.guardando` al lado. Opciones: si falla el temporal, escribir directo sobre el archivo, o pedir `--filesystem=home` (Flathub lo acepta con justificación en apps de diseño). Decidir y probar dentro del Flatpak.
 - **Compilar sin internet** (Fase 0 → Fase 8). El primer build de Manifold clona su código de GitHub. Para el empaquetado, o para un aula sin conexión, se puede compilar la biblioteca una vez y usar `MANIFOLD_CSG_LIB_DIR`.
-- **Licencia open source** (Fase 8). El campo `license` de los `Cargo.toml` queda sin poner hasta elegirla.

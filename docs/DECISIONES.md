@@ -532,3 +532,7 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Release:** `.github/workflows/release.yml`. Al subir una etiqueta `v*` arma los dos instaladores y crea la Release; las 0.x salen como versión de prueba. A mano (`workflow_dispatch`) arma los dos como artefactos, sin Release.
 - **Error al arrancar:** además de la consola, un cuadro de diálogo del sistema (`rfd::MessageDialog`), porque en Windows la versión instalada no tiene consola.
 - **Símbolos:** el binario queda con los nombres de las funciones (47 MB; sin ellos, 36), para que un error diga dónde pasó. El `.deb` pesa 16 MB.
+
+## 2026-12-07 · Licencia: GPL-3.0-or-later
+**Qué:** Camilo eligió la GPL 3. Va como «GPL 3 o posterior», la forma que recomienda la FSF, en `LICENSE` (el texto oficial) y en el campo `license` de todos los crates.
+**Por qué:** cualquiera puede usar, estudiar y modificar Garlopa, pero las versiones que se distribuyan tienen que seguir siendo libres. Las dependencias (MIT/Apache) y las tipografías (OFL y la licencia de DejaVu) son compatibles con la GPL.

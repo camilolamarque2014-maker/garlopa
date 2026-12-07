@@ -21,6 +21,8 @@ use crate::tema::Paleta;
 
 /// Cuánto se tiñen las caras de una pieza seleccionada con el color de selección.
 const TINTE_SELECCION: f32 = 0.35;
+/// Cuánto se tiñe de rojo lo que choca.
+const TINTE_CHOQUE: f32 = 0.6;
 /// Lo mismo para la pieza bajo el mouse: caras apenas teñidas y aristas a mitad de camino.
 const TINTE_RESALTADO: f32 = 0.12;
 const ARISTAS_RESALTADO: f32 = 0.6;
@@ -60,6 +62,7 @@ pub fn con_rayos_x(doc: &Documento, rayos_x: bool) -> bool {
 pub fn geometria_del_proyecto(
     doc: &Documento,
     reemplazadas: &BTreeSet<IdPieza>,
+    tiradores_rojos: &BTreeSet<nucleo::IdTirador>,
     cache: &mut CacheMallas,
 ) -> GeometriaModelo {
     let previa = doc.previa_union();
@@ -110,7 +113,8 @@ pub fn geometria_del_proyecto(
         agregar_herraje(&mut g.escena, h, None);
     }
     for t in doc.proyecto.tiradores.values() {
-        if reemplazadas.contains(&t.pieza) {
+        // Los que chocan van en rojo en la capa de móviles.
+        if reemplazadas.contains(&t.pieza) || tiradores_rojos.contains(&t.id) {
             continue;
         }
         if let Some(p) = doc.proyecto.pieza(t.pieza).filter(|p| !p.oculta) {
@@ -133,6 +137,7 @@ pub fn colores_del_proyecto(
     rayos_x: bool,
 ) -> Vec<ColoresPieza> {
     let seleccion = color(paleta.seleccion_visor);
+    let rojo = color(paleta.error);
     let aristas = color(paleta.aristas);
     let fondo = color(paleta.fondo_visor);
     let opacidad = if rayos_x { OPACIDAD_RAYOS_X } else { 1.0 };
@@ -147,7 +152,9 @@ pub fn colores_del_proyecto(
                 };
             };
             let base = srgb(doc.color_de_pieza(p));
-            let (cara, arista) = if doc.esta_seleccionada(p.id) {
+            let (cara, arista) = if ajustes.rojas.contains(&p.id) {
+                (mezclar(base, rojo, TINTE_CHOQUE), rojo)
+            } else if doc.esta_seleccionada(p.id) {
                 (mezclar(base, seleccion, TINTE_SELECCION), seleccion)
             } else if ajustes.resaltadas.contains(&p.id) {
                 (
@@ -200,9 +207,12 @@ pub fn moviles(
             agregar_tirador(&mut e, t, p, None);
         }
     }
+    let rojo = color(paleta.error);
     for p in &ajustes.abiertas {
         let base = srgb(doc.color_de_pieza(p));
-        let (cara, arista) = if doc.esta_seleccionada(p.id) {
+        let (cara, arista) = if ajustes.rojas.contains(&p.id) {
+            (mezclar(base, rojo, TINTE_CHOQUE), rojo)
+        } else if doc.esta_seleccionada(p.id) {
             (mezclar(base, seleccion, TINTE_SELECCION), seleccion)
         } else {
             (base, color(paleta.aristas))
@@ -217,7 +227,20 @@ pub fn moviles(
             None => agregar_pieza(&mut e, p, cara, arista),
         }
         for t in doc.proyecto.tiradores_de(p.id) {
-            agregar_tirador(&mut e, t, p, None);
+            let c = ajustes.tiradores_rojos.contains(&t.id).then_some(rojo);
+            agregar_tirador(&mut e, t, p, c);
+        }
+    }
+    // Los tiradores quietos que chocan (los de lo abierto ya van arriba).
+    for id in &ajustes.tiradores_rojos {
+        let Some(t) = doc.proyecto.tiradores.get(id) else {
+            continue;
+        };
+        if ajustes.reemplazadas.contains(&t.pieza) {
+            continue;
+        }
+        if let Some(p) = doc.proyecto.pieza(t.pieza).filter(|p| !p.oculta) {
+            agregar_tirador(&mut e, t, p, Some(rojo));
         }
     }
     agregar_herrajes_abiertos(&mut e, doc);

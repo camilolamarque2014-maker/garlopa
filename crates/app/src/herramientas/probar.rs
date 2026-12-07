@@ -3,6 +3,8 @@
 //! - Arrastrar un cajón lo saca o lo mete sobre su corredera; arrastrar una puerta la gira
 //!   sobre sus bisagras, hasta la apertura de la bisagra.
 //! - Clic en un cajón o una puerta: lo abre del todo, o lo cierra si estaba abierto.
+//! - Si al abrirse choca con una pieza o un tirador, se frena ahí: lo que choca se pinta de
+//!   rojo y el rótulo dice con qué y a cuántos grados o mm.
 //!
 //! Lo abierto es un estado de la interfaz (como la selección): no cambia el modelo.
 
@@ -12,6 +14,7 @@ use egui::{Painter, Pos2};
 use geometria::picking::{self, MallasPiezas, Rayo};
 use glam::DVec3;
 use nucleo::IdPieza;
+use simulacion::choques::Choque;
 use simulacion::cinematica::{Movil, Tipo};
 
 use crate::cadenas as t;
@@ -26,6 +29,9 @@ struct Agarre {
     inicio: f64,
     /// El punto agarrado (en el modelo, en su lugar de ese momento).
     punto: DVec3,
+    /// El primer choque al abrirlo (con los demás como están), si no está ya pasado: no
+    /// se abre más allá.
+    choque: Option<Choque>,
 }
 
 #[derive(Default)]
@@ -90,7 +96,7 @@ impl Probar {
                 let f = if doc.apertura(m.union) > 0.0 {
                     0.0
                 } else {
-                    1.0
+                    doc.choque_de(m.union).map_or(1.0, |c| c.fraccion)
                 };
                 doc.abrir(m.union, f);
             }
@@ -100,10 +106,17 @@ impl Probar {
             let rayo = e.rayo_inicio_arrastre.or(e.rayo);
             self.agarre =
                 rayo.and_then(|r| movil_bajo_rayo(&r, doc, &e.mallas))
-                    .map(|(movil, punto)| Agarre {
-                        inicio: doc.apertura(movil.union),
-                        movil,
-                        punto,
+                    .map(|(movil, punto)| {
+                        let inicio = doc.apertura(movil.union);
+                        let choque = doc
+                            .choque_de(movil.union)
+                            .filter(|c| c.fraccion > inicio + 1e-9);
+                        Agarre {
+                            inicio,
+                            movil,
+                            punto,
+                            choque,
+                        }
                     });
             self.version += 1;
         }
@@ -112,10 +125,15 @@ impl Probar {
                 && let Some(r) = e.rayo
                 && let Some(f) = apertura_arrastrada(a, &r)
             {
-                doc.abrir(a.movil.union, f);
+                let tope = a.choque.as_ref().map_or(1.0, |c| c.fraccion);
+                doc.abrir(a.movil.union, f.min(tope));
             }
             let f = doc.apertura(a.movil.union);
-            self.rotulo = e.puntero.map(|p| (p, texto_apertura(&a.movil, f)));
+            let mut texto = texto_apertura(&a.movil, f);
+            if let Some(c) = a.choque.as_ref().filter(|c| f >= c.fraccion - 1e-9) {
+                texto = doc.mensaje_choque(c);
+            }
+            self.rotulo = e.puntero.map(|p| (p, texto));
         }
         if e.fin_arrastre && self.agarre.take().is_some() {
             self.rotulo = None;

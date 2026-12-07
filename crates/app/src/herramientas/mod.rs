@@ -54,6 +54,9 @@ pub struct AjustesEscena {
     pub extra: Vec<Pieza>,
     /// Cajones y puertas abiertos (modo Probar), dibujados con su color.
     pub abiertas: Vec<Pieza>,
+    /// Piezas y tiradores que chocan con lo abierto: van en rojo.
+    pub rojas: BTreeSet<IdPieza>,
+    pub tiradores_rojos: BTreeSet<nucleo::IdTirador>,
 }
 
 /// Lo que pasó con el mouse en el visor en este cuadro.

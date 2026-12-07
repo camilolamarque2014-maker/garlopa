@@ -10,6 +10,7 @@ publish.workspace = true
 # Las versiones están fijadas en el Cargo.toml raíz.
 geometria.workspace = true
 glam.workspace = true
+rapier3d.workspace = true
 nucleo.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -874,8 +874,10 @@ impl AppGarlopa {
         ui.checkbox(&mut self.mostrar_rendimiento, texto);
     }
 
+    /// La barra de herramientas. Si la ventana es angosta, sigue en otra fila (en las
+    /// pantallas chicas de las PCs de la escuela no entra en una).
     fn barra_herramientas(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.set_min_height(32.0);
             if ui
                 .add(Button::selectable(
@@ -1641,6 +1643,10 @@ fn cargar_demo(doc: &mut Documento) {
         cargar_demo_comoda(doc);
         return;
     }
+    if valor == "esquina" {
+        cargar_demo_esquina(doc);
+        return;
+    }
     if let Some(resto) = valor.strip_prefix("modulo") {
         // `modulo` o `modulo100` (cien módulos en fila, para medir).
         let modulos: u32 = resto.parse().unwrap_or(1);
@@ -1812,6 +1818,32 @@ fn cargar_demo_modulo(doc: &mut Documento, x: f64, y: f64) {
         .filter_map(|i| ids.get(*i).copied())
         .collect();
     doc.poner_tiradores(&frentes);
+}
+
+/// Dos módulos en esquina (el criterio de cierre de la Fase 5): el segundo, girado 90°, con
+/// su frente mirando a −X y 22 mm a la derecha del primero. Al abrirse, la puerta derecha
+/// del primero choca con el tirador de la puerta izquierda del segundo.
+fn cargar_demo_esquina(doc: &mut Documento) {
+    use nucleo::pieza::Movimiento;
+    cargar_demo_modulo(doc, 0.0, 0.0);
+    let antes: std::collections::BTreeSet<IdPieza> = doc.proyecto.piezas.keys().copied().collect();
+    cargar_demo_modulo(doc, 0.0, 0.0);
+    // Girado −90° alrededor del eje Z (el frente pasa de −Y a −X) y corrido: el frente
+    // queda en x = 622 (a 22 mm del lateral del primero) y el módulo, de y = −640 a −40.
+    let mut giro = Movimiento::rotacion(DVec3::ZERO, DVec3::Z, -std::f64::consts::FRAC_PI_2);
+    giro.traslacion = DVec3::new(640.0, -40.0, 0.0);
+    let movidas: Vec<Pieza> = doc
+        .proyecto
+        .piezas
+        .values()
+        .filter(|p| !antes.contains(&p.id))
+        .map(|p| {
+            let mut q = giro.aplicar(p);
+            q.nombre = format!("{} {}", p.nombre, t::DEMO_SEGUNDO_MODULO);
+            q
+        })
+        .collect();
+    doc.ejecutar(Comando::ReemplazarPiezas(movidas), t::ACCION_PIEZA_NUEVA);
 }
 
 /// Cómoda alta y angosta de melamina de 18, de 500 × 450 × 1400, con cinco cajones de
@@ -2541,6 +2573,65 @@ mod tests {
         doc.cerrar_todo();
         assert!(!doc.hay_abiertos() && doc.piezas_abiertas().is_empty());
         assert_eq!(doc.modelo(), modelo, "abrir no cambia el modelo");
+    }
+
+    /// El criterio de cierre de la Fase 5 (choques): en la esquina, los frentes de los dos
+    /// módulos se encuentran. Al abrirse, la puerta derecha del primero choca, con su
+    /// tirador, con la puerta izquierda del segundo (y al revés), y cada cajón con el
+    /// tirador del cajón vecino. Abierta hasta el choque, lo que choca queda en rojo.
+    #[test]
+    fn en_la_esquina_chocan_los_tiradores() {
+        use simulacion::choques::{Cosa, barrido};
+        let mut doc = documento_con_datos();
+        cargar_demo_esquina(&mut doc);
+        assert!(
+            !doc.proyecto.tiradores.is_empty(),
+            "los datos traen tiradores"
+        );
+        doc.actualizar_moviles();
+        assert_eq!(doc.moviles().moviles.len(), 6);
+        let choques = barrido(&doc.proyecto, doc.moviles());
+        let mensajes: Vec<String> = choques.iter().map(|c| doc.mensaje_choque(c)).collect();
+        for m in &mensajes {
+            eprintln!("{m}");
+        }
+        assert_eq!(choques.len(), 4, "{mensajes:?}");
+        // Cada choque es de un tirador (propio o del vecino).
+        for c in &choques {
+            let tirador = |v: &[Cosa]| v.iter().any(|x| matches!(x, Cosa::Tirador(_)));
+            assert!(tirador(&c.propias) || tirador(&c.contra), "{c:?}");
+        }
+        let puerta = choques
+            .iter()
+            .zip(&mensajes)
+            .find(|(_, m)| {
+                m.starts_with("El tirador de Puerta derecha choca con Puerta izquierda (módulo 2)")
+            })
+            .map(|(c, _)| c.clone())
+            .unwrap_or_else(|| panic!("{mensajes:?}"));
+        // A mano (vista de arriba): la puerta gira alrededor de (600, −18). Su tirador está
+        // a 249 ± 6 mm del eje y sobresale 35 (achicado: de 243,25 a 254,75 y hasta 34,75).
+        // Girada θ, la esquina del tirador más cerca del eje y más afuera está en
+        // x = 600 − 243,25 cos θ + 34,75 sen θ. La cara de la puerta del módulo 2 está en
+        // x = 622 (622,25 achicada): se tocan a θ = 87,07°.
+        assert!(
+            puerta.valor >= 87.07 - 1e-6 && puerta.valor <= 87.07 + 0.1,
+            "{}",
+            puerta.valor
+        );
+        assert!(
+            mensajes.iter().any(|m| m
+                .starts_with("Frente del cajón choca con tirador de Frente del cajón (módulo 2)")),
+            "{mensajes:?}"
+        );
+        // Abierta hasta ahí, la puerta del vecino y el tirador se ven en rojo.
+        doc.abrir(puerta.movil, puerta.fraccion);
+        let rojas = doc.chocando();
+        assert!(
+            puerta.propias.iter().all(|x| rojas.contains(x)),
+            "{rojas:?}"
+        );
+        assert!(puerta.contra.iter().all(|x| rojas.contains(x)), "{rojas:?}");
     }
 
     /// El criterio de cierre de la Fase 4: la cómoda alta y angosta vacía no vuelca; con

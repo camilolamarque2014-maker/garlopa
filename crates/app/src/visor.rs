@@ -36,6 +36,7 @@ const REARMAR_MIENTRAS_CORTA: Duration = Duration::from_millis(250);
 struct ClaveGeometria {
     modelo: u64,
     reemplazadas: BTreeSet<IdPieza>,
+    tiradores_rojos: BTreeSet<nucleo::IdTirador>,
     previa: Option<IdUnion>,
 }
 
@@ -261,6 +262,17 @@ impl Visor {
                     ajustes.abiertas.push(p);
                 }
             }
+            // Lo que choca con lo abierto, en rojo.
+            for c in doc.chocando() {
+                match c {
+                    simulacion::choques::Cosa::Pieza(id) => {
+                        ajustes.rojas.insert(*id);
+                    }
+                    simulacion::choques::Cosa::Tirador(id) => {
+                        ajustes.tiradores_rojos.insert(*id);
+                    }
+                }
+            }
             if let Some(s) = &self.simulacion {
                 ajustes.reemplazadas.extend(s.ocultas.iter().copied());
             }
@@ -269,6 +281,7 @@ impl Visor {
             let clave_geometria = ClaveGeometria {
                 modelo: doc.modelo(),
                 reemplazadas: ajustes.reemplazadas.clone(),
+                tiradores_rojos: ajustes.tiradores_rojos.clone(),
                 previa: doc.previa_union().map(|u| u.id),
             };
             if self.clave_geometria.as_ref() != Some(&clave_geometria) {
@@ -276,6 +289,7 @@ impl Visor {
                 self.geometria = escena_modelo::geometria_del_proyecto(
                     doc,
                     &ajustes.reemplazadas,
+                    &ajustes.tiradores_rojos,
                     &mut self.cache,
                 );
                 self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;

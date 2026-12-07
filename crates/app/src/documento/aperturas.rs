@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use glam::DVec3;
 use nucleo::comando::Comando;
 use nucleo::{IdPieza, IdUnion, Pieza, Tirador};
+use simulacion::choques::{self, Choque, Cosa};
 use simulacion::cinematica::{Movil, Moviles, Tipo, moviles};
 
 use super::Documento;
@@ -27,7 +28,83 @@ impl Documento {
         self.aperturas.retain(|u, _| vivos.contains(u));
         if self.aperturas.len() != antes {
             self.version += 1;
+            self.version_aperturas += 1;
         }
+        self.actualizar_chocando();
+    }
+
+    /// Recalcula lo que choca con lo abierto, si cambió el modelo o lo abierto.
+    fn actualizar_chocando(&mut self) {
+        let clave = (self.modelo, self.version_aperturas);
+        if self.clave_chocando == Some(clave) {
+            return;
+        }
+        self.chocando = choques::chocando(&self.proyecto, &self.moviles, &self.aperturas);
+        self.clave_chocando = Some(clave);
+    }
+
+    /// Las piezas y tiradores que chocan ahora (para pintarlos de rojo).
+    pub fn chocando(&self) -> &BTreeSet<Cosa> {
+        &self.chocando
+    }
+
+    /// El primer choque de un cajón o una puerta al abrirlo, con los demás como están.
+    pub fn choque_de(&self, union: IdUnion) -> Option<Choque> {
+        let m = self.moviles.moviles.iter().find(|m| m.union == union)?;
+        choques::choque_de(&self.proyecto, &self.moviles, m, &self.aperturas)
+    }
+
+    /// El nombre de lo que choca, para los mensajes: el de la pieza, o «tirador de» y el
+    /// de su pieza.
+    pub fn nombre_cosa(&self, c: Cosa) -> String {
+        match c {
+            Cosa::Pieza(id) => self
+                .proyecto
+                .pieza(id)
+                .map_or_else(String::new, |p| p.nombre.clone()),
+            Cosa::Tirador(id) => {
+                let pieza = self
+                    .proyecto
+                    .tiradores
+                    .get(&id)
+                    .and_then(|t| self.proyecto.pieza(t.pieza))
+                    .map_or_else(String::new, |p| p.nombre.clone());
+                t::tirador_de(&pieza)
+            }
+        }
+    }
+
+    /// El nombre de un cajón o una puerta: el de su pieza más hacia afuera (el frente).
+    pub fn nombre_movil(&self, m: &Movil) -> String {
+        m.piezas
+            .iter()
+            .filter_map(|id| self.proyecto.pieza(*id))
+            .max_by(|a, b| {
+                let c = |p: &Pieza| {
+                    p.transformacion
+                        .aplicar(p.medidas.como_vector() * 0.5)
+                        .dot(m.afuera)
+                };
+                c(a).total_cmp(&c(b))
+            })
+            .map_or_else(String::new, |p| p.nombre.clone())
+    }
+
+    /// «La puerta izquierda choca con el tirador del cajón a los 146,6°».
+    pub fn mensaje_choque(&self, c: &Choque) -> String {
+        let Some(m) = self.moviles.moviles.iter().find(|m| m.union == c.movil) else {
+            return String::new();
+        };
+        let contra: Vec<String> = c.contra.iter().map(|x| self.nombre_cosa(*x)).collect();
+        let su_tirador =
+            !c.propias.is_empty() && c.propias.iter().all(|x| matches!(x, Cosa::Tirador(_)));
+        t::mensaje_choque(
+            &self.nombre_movil(m),
+            su_tirador,
+            &contra,
+            c.valor,
+            m.es_cajon(),
+        )
     }
 
     /// Los cajones y las puertas del modelo (al día después de [`Self::actualizar_moviles`]).
@@ -64,6 +141,8 @@ impl Documento {
             self.aperturas.insert(union, f);
         }
         self.version += 1;
+        self.version_aperturas += 1;
+        self.actualizar_chocando();
     }
 
     pub fn abrir_todo(&mut self) {
@@ -77,6 +156,8 @@ impl Documento {
         if !self.aperturas.is_empty() {
             self.aperturas.clear();
             self.version += 1;
+            self.version_aperturas += 1;
+            self.actualizar_chocando();
         }
     }
 

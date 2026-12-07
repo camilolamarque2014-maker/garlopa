@@ -28,6 +28,8 @@ const ESPERA_HILO: Duration = Duration::from_millis(50);
 pub struct Resultados {
     pub flexion: Vec<ResultadoPieza>,
     pub vuelco: Result<vuelco::Resultado, vuelco::SinCalcular>,
+    /// El barrido de choques al abrir (cada puerta y cajón solo, el resto cerrado).
+    pub choques: Vec<simulacion::choques::Choque>,
 }
 
 #[derive(Default)]
@@ -61,6 +63,11 @@ impl Simulador {
     /// El último resultado de vuelco.
     pub fn vuelco(&self) -> Option<&Result<vuelco::Resultado, vuelco::SinCalcular>> {
         self.resultado.as_ref().map(|(_, r)| &r.vuelco)
+    }
+
+    /// El último barrido de choques.
+    pub fn choques(&self) -> Option<&[simulacion::choques::Choque]> {
+        self.resultado.as_ref().map(|(_, r)| r.choques.as_slice())
     }
 
     /// De qué clave (modelo y escenarios) es el último resultado.
@@ -100,6 +107,7 @@ impl Simulador {
                 Resultados {
                     flexion: Vec::new(),
                     vuelco: Err(vuelco::SinCalcular::SinPiezas),
+                    choques: Vec::new(),
                 },
             ));
             return;
@@ -136,12 +144,23 @@ impl Simulador {
                 let flexion = flexion(&proyecto, &materiales);
                 let medio = inicio.elapsed();
                 let vuelco = vuelco::vuelco(&proyecto, &datos, escenarios);
+                let tercio = inicio.elapsed();
+                let moviles = simulacion::cinematica::moviles(&proyecto);
+                let choques = simulacion::choques::barrido(&proyecto, &moviles);
                 log::info!(
-                    "flexión de {} piezas cargadas en {medio:?}; vuelco en {:?}",
+                    "flexión de {} piezas cargadas en {medio:?}; vuelco en {:?}; choques de {} \
+                     móviles en {:?}",
                     flexion.len(),
-                    inicio.elapsed() - medio
+                    tercio - medio,
+                    moviles.moviles.len(),
+                    inicio.elapsed() - tercio
                 );
-                tx.send(Resultados { flexion, vuelco }).ok();
+                tx.send(Resultados {
+                    flexion,
+                    vuelco,
+                    choques,
+                })
+                .ok();
             });
         match hilo {
             Ok(_) => self.calculo = Some((modelo, rx)),

@@ -91,6 +91,11 @@ pub struct Documento {
     modelo_moviles: Option<u64>,
     /// Cuánto está abierto cada cajón o puerta (por su unión). Estado de la interfaz.
     aperturas: std::collections::BTreeMap<nucleo::IdUnion, f64>,
+    /// Cambia con cada cambio de las aperturas.
+    version_aperturas: u64,
+    /// Lo que choca ahora con lo abierto, y de qué modelo y aperturas es.
+    chocando: BTreeSet<simulacion::choques::Cosa>,
+    clave_chocando: Option<(u64, u64)>,
 }
 
 impl Documento {
@@ -120,6 +125,9 @@ impl Documento {
             moviles: simulacion::cinematica::Moviles::default(),
             modelo_moviles: None,
             aperturas: std::collections::BTreeMap::new(),
+            version_aperturas: 0,
+            chocando: BTreeSet::new(),
+            clave_chocando: None,
         }
     }
 

@@ -88,7 +88,8 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Escenarios de vuelco en el archivo** (más adelante). Hoy son un ajuste del panel y no se guardan con el proyecto.
 - **Bisagras y correderas, forma** (Fase 5 → más adelante). El dibujo es esquemático, con proporciones del proyecto y no del fabricante. Con la puerta abierta, el brazo se estira de la cazoleta a la base en vez de seguir el mecanismo real. En la vista de vuelco (fantasmas), los herrajes de lo abierto no se dibujan.
 - **Agujeros de los tiradores** (Fase 5 → Fase 6). El tirador se dibuja y se compra, pero sus agujeros no se cortan en la pieza ni salen en los planos.
-- **Tiradores sobre la cara** (Fase 5). No se avisa si un tirador queda fuera de la cara de su pieza o choca con otro; los choques llegan en la entrega 2.
+- **Tiradores sobre la cara** (Fase 5 → más adelante). No se avisa si un tirador queda fuera de la cara de su pieza.
+- **Choques: lo que falta** (Fase 5 → Fase 6). Las paredes de la habitación (cuando exista) y otros muebles como objetos aparte. Los herrajes no chocan (bisagras y correderas quedan dentro del mueble). Las formas son cajas: un tirador de barra choca como su caja entera, no como la barra y las patas.
 - **Probar con una medida** (Fase 5). La caja de medidas no sirve en Probar (por ejemplo, escribir «45» para abrir una puerta a 45°).
 
 ## Distribución

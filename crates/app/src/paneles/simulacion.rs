@@ -46,7 +46,47 @@ pub fn ui(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, estado: &mut Estado
         ui.add_space(8.0);
         ui.label(RichText::new(t::VUELCO_TITULO).heading());
         seccion_vuelco(ui, doc, paleta, sim);
+        ui.add_space(8.0);
+        ui.label(RichText::new(t::CHOQUES_TITULO).heading())
+            .on_hover_text(t::CHOQUES_AYUDA);
+        seccion_choques(ui, doc, paleta, sim);
     });
+}
+
+/// La lista del barrido de choques, con un botón para ver cada uno.
+fn seccion_choques(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, sim: &Simulador) {
+    if doc.moviles().moviles.is_empty() {
+        ui.label(RichText::new(t::CHOQUES_SIN_MOVILES).color(paleta.texto_tenue));
+        return;
+    }
+    if sim.calculando(doc) {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label(RichText::new(t::SIMULACION_CALCULANDO).color(paleta.texto_tenue));
+        });
+    }
+    let Some(choques) = sim.choques() else {
+        return;
+    };
+    if choques.is_empty() {
+        ui.label(RichText::new(t::CHOQUES_NINGUNO).color(paleta.bien));
+        return;
+    }
+    let choques = choques.to_vec();
+    for c in &choques {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("●").color(paleta.error));
+            ui.label(doc.mensaje_choque(c));
+            if ui
+                .small_button(t::CHOQUES_VER)
+                .on_hover_text(t::CHOQUES_VER_AYUDA)
+                .clicked()
+            {
+                doc.cerrar_todo();
+                doc.abrir(c.movil, c.fraccion);
+            }
+        });
+    }
 }
 
 fn flexion(

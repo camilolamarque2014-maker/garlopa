@@ -713,6 +713,14 @@ pub const HERRAMIENTA_CINTA: &str = "Cinta métrica";
 pub const HERRAMIENTA_ACOTAR: &str = "Acotar";
 pub const HERRAMIENTA_CARGAS: &str = "Cargas";
 pub const HERRAMIENTA_PROBAR: &str = "Probar";
+pub const DEMO_SEGUNDO_MODULO: &str = "(módulo 2)";
+pub const CHOQUES_TITULO: &str = "Choques al abrir";
+pub const CHOQUES_AYUDA: &str = "Cada puerta y cada cajón se abre solo, con el resto cerrado, hasta lo que da su herraje. Se buscan choques contra piezas y tiradores (las paredes, cuando exista la habitación).";
+pub const CHOQUES_NINGUNO: &str = "Ninguna puerta ni cajón choca al abrirse.";
+pub const CHOQUES_SIN_MOVILES: &str = "No hay puertas con bisagras ni cajones con correderas.";
+pub const CHOQUES_VER: &str = "Ver";
+pub const CHOQUES_VER_AYUDA: &str =
+    "Abre la puerta o el cajón hasta el choque (herramienta Probar).";
 pub const INSTRUCCION_PROBAR: &str =
     "Arrastrá un cajón o una puerta para abrirlo. Clic: abrir o cerrar del todo.";
 pub const INSTRUCCION_PROBAR_ARRASTRANDO: &str = "Soltá para dejarlo así.";
@@ -1764,4 +1772,36 @@ pub fn explicacion_vuelco(
             grados(r.angulo_critico)
         ),
     }
+}
+
+/// «tirador de Frente del cajón».
+pub fn tirador_de(pieza: &str) -> String {
+    format!("tirador de {pieza}")
+}
+
+/// «Puerta izquierda choca con tirador de Frente del cajón a los 146,6°» (o «a los 112,5 mm»
+/// en un cajón). Con `su_tirador`, lo que choca es el tirador del móvil.
+pub fn mensaje_choque(
+    movil: &str,
+    su_tirador: bool,
+    contra: &[String],
+    valor: f64,
+    es_cajon: bool,
+) -> String {
+    let donde = if es_cajon {
+        format!("a los {} mm", nucleo::medida::formatear(valor, 1))
+    } else {
+        format!("a los {}°", nucleo::medida::formatear(valor, 1))
+    };
+    let contra = match contra {
+        [] => String::new(),
+        [uno] => uno.clone(),
+        [inicio @ .., ultimo] => format!("{} y {ultimo}", inicio.join(", ")),
+    };
+    let quien = if su_tirador {
+        format!("El tirador de {movil}")
+    } else {
+        movil.to_owned()
+    };
+    format!("{quien} choca con {contra} {donde}")
 }

@@ -47,7 +47,7 @@ impl Grupo {
 /// instancia de un componente) llegue a todas las instancias. Incluye a la propia
 /// `editada`. Si la pieza no está en un componente, devuelve solo `editada`.
 ///
-/// De las otras instancias se conservan el id y el nombre de cada pieza; el resto (medidas,
+/// De las otras instancias se conservan el id, el nombre y el bloqueo de cada pieza; el resto (medidas,
 /// material, veta, posición dentro de la instancia…) se copia.
 pub fn propagar_a_instancias(proyecto: &Proyecto, editada: &Pieza) -> Vec<Pieza> {
     let mut resultado = vec![editada.clone()];
@@ -72,6 +72,8 @@ pub fn propagar_a_instancias(proyecto: &Proyecto, editada: &Pieza) -> Vec<Pieza>
         let mut copia = editada.clone();
         copia.id = *id;
         copia.nombre = anterior.nombre.clone();
+        // Bloquear es de cada copia: no se contagia.
+        copia.bloqueada = anterior.bloqueada;
         copia.transformacion = desde_marco(&otra.transformacion, &local);
         resultado.push(copia);
     }

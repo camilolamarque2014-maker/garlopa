@@ -26,7 +26,11 @@ impl Documento {
             self.avisar(t::MENSAJE_NADA_SELECCIONADO.to_owned());
             return;
         }
-        let mut ids: BTreeSet<IdPieza> = self.seleccion.iter().copied().collect();
+        let elegidas: Vec<IdPieza> = self.seleccion.iter().copied().collect();
+        if self.avisar_si_bloqueadas(&elegidas) {
+            return;
+        }
+        let mut ids: BTreeSet<IdPieza> = elegidas.into_iter().collect();
         // En un componente abierto, se borra la pieza correspondiente de cada copia.
         if let Some(g) = self.grupo_abierto()
             && let Some(componente) = g.componente
@@ -185,6 +189,21 @@ impl Documento {
         // Las editadas a mano ganan sobre lo propagado (si se editan dos copias a la vez).
         for p in piezas {
             todas.insert(p.id, p);
+        }
+        // Una bloqueada no cambia de lugar ni de medidas (tampoco por ser copia de otra).
+        let bloqueadas: Vec<IdPieza> = todas
+            .values()
+            .filter(|p| {
+                self.proyecto.pieza(p.id).is_some_and(|antes| {
+                    antes.bloqueada
+                        && p.bloqueada
+                        && (antes.transformacion != p.transformacion || antes.medidas != p.medidas)
+                })
+            })
+            .map(|p| p.id)
+            .collect();
+        if self.avisar_si_bloqueadas(&bloqueadas) {
+            return false;
         }
         self.ejecutar(
             Comando::ReemplazarPiezas(todas.into_values().collect()),

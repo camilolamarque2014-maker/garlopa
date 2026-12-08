@@ -10,7 +10,7 @@ Está hecha para alumnos y profesores de escuelas técnicas de Argentina. Si ven
 
 - **Interfaz a tu gusto:** tres temas (Oscuro, Claro tipo SketchUp y Oscuro tipo Blender), paneles que se acomodan y se recuerdan, etiquetas (capas) para ocultar grupos de piezas y colores de identificación.
 - **Atajos editables:** perfiles Moderno (SketchUp) y Clásico (AutoCAD, con línea de comandos); se cambian, se exportan y se importan.
-- **Modelado:** piezas como cajas con material, veta y tapacantos; mover, copiar y rotar con medidas exactas; grupos y componentes; ocultar y aislar; deshacer y rehacer.
+- **Modelado:** piezas como cajas con material, veta y tapacantos; mover, copiar y rotar con medidas exactas; espejo, alinear y distribuir (por ejemplo, estantes parejos); grupos y componentes (con «hacer única»); ocultar, aislar y bloquear; plano de sección para ver el interior; deshacer y rehacer.
 - **Modo realista:** la veta de cada madera, orientada según la pieza, con sol y sombra; se alterna con el modo técnico (liviano) con un botón o la tecla Z.
 - **Maderas y tableros reales:** 31 maderas y 8 tipos de tablero, con densidad, resistencia y medidas comerciales, cada dato con su fuente.
 - **Uniones y herrajes:** tarugos, tornillos, minifix, tornillo oculto, bisagras de cazoleta, correderas, sistema 32, ranuras, rebajes, caja y espiga, media madera, cola de milano, ingletes y más. Los agujeros y los cortes se ven en la pieza (con Rayos X, por dentro). La app te dice cuáles podés hacer con las herramientas de tu taller.

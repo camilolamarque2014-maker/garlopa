@@ -225,6 +225,10 @@ pub struct Pieza {
     pub transformacion: Transformacion,
     #[serde(default)]
     pub oculta: bool,
+    /// Bloqueada: no se mueve, no se gira, no cambia de medidas ni se borra (sí se puede
+    /// elegir, ocultar, etiquetar o cambiarle el material).
+    #[serde(default)]
+    pub bloqueada: bool,
 }
 
 impl Pieza {
@@ -313,6 +317,7 @@ impl Pieza {
             color: None,
             transformacion: Transformacion { posicion, rotacion },
             oculta: false,
+            bloqueada: false,
         })
     }
 
@@ -340,10 +345,63 @@ impl Pieza {
         (min, max)
     }
 
+    /// La pieza reflejada en el plano que pasa por `punto` con normal `normal` (unitaria).
+    ///
+    /// Una caja reflejada sigue siendo una caja con las mismas medidas, pero el reflejo da
+    /// vuelta la mano de los ejes. Para volver a ejes de mano derecha se invierte el eje local
+    /// más parecido a la normal (el que el espejo da vuelta) y el origen pasa a la otra
+    /// punta de ese eje. Devuelve la pieza y ese eje: lo que estaba en la coordenada local
+    /// `c` de ese eje queda en `medida − c` (ver [`reflejar_local`]).
+    pub fn reflejada(&self, punto: DVec3, normal: DVec3) -> (Pieza, usize) {
+        let reflejar = |v: DVec3| v - 2.0 * v.dot(normal) * normal;
+        let r = self.transformacion.rotacion;
+        let ejes = [r * DVec3::X, r * DVec3::Y, r * DVec3::Z];
+        let k = (0..3)
+            .max_by(|&a, &b| {
+                ejes[a]
+                    .dot(normal)
+                    .abs()
+                    .total_cmp(&ejes[b].dot(normal).abs())
+            })
+            .unwrap_or(2);
+        let medida = self.medidas.como_vector()[k];
+        let mut nuevos = ejes.map(reflejar);
+        nuevos[k] = -nuevos[k];
+        let p = self.transformacion.posicion;
+        let espejo = p - 2.0 * (p - punto).dot(normal) * normal;
+        // El origen nuevo: el reflejo de la otra punta del eje k.
+        let posicion = espejo + reflejar(ejes[k]) * medida;
+        let rotacion =
+            DQuat::from_mat3(&DMat3::from_cols(nuevos[0], nuevos[1], nuevos[2])).normalize();
+        (
+            Pieza {
+                transformacion: Transformacion { posicion, rotacion },
+                ..self.clone()
+            },
+            k,
+        )
+    }
+
     /// Volumen en mm³ (caja llena; los cortes de ensambles se restan en la Fase 2).
     pub fn volumen(&self) -> f64 {
         self.medidas.largo * self.medidas.ancho * self.medidas.espesor
     }
+}
+
+/// Lleva un punto en los ejes de una pieza a los ejes de su reflejo (ver
+/// [`Pieza::reflejada`]): la coordenada del eje `k` pasa a `medida − c`.
+pub fn reflejar_local(local: DVec3, k: usize, medida: f64) -> DVec3 {
+    let mut v = local;
+    v[k] = medida - v[k];
+    v
+}
+
+/// Lleva una dirección en los ejes de una pieza a los ejes de su reflejo: se invierte la
+/// componente del eje `k`.
+pub fn reflejar_direccion(local: DVec3, k: usize) -> DVec3 {
+    let mut v = local;
+    v[k] = -v[k];
+    v
 }
 
 #[cfg(test)]
@@ -546,5 +604,69 @@ mod tests {
         };
         let p = DVec3::new(1.0, 2.0, 3.0);
         assert!(cerca(t.invertir(t.aplicar(p)), p));
+    }
+
+    #[test]
+    fn reflejar_una_tabla_en_el_plano_x_0() {
+        // Tabla de 400 × 300 × 18 que va de x = 100 a x = 500: su reflejo en x = 0 va de
+        // -500 a -100, con las mismas medidas.
+        let p = Pieza::desde_caja(
+            IdPieza(1),
+            DVec3::new(100.0, 0.0, 0.0),
+            [DVec3::X, DVec3::Y, DVec3::Z],
+            [400.0, 300.0, 18.0],
+            material(),
+        )
+        .unwrap_or_else(|| panic!());
+        let (r, k) = p.reflejada(DVec3::ZERO, DVec3::X);
+        assert_eq!(
+            k, 0,
+            "se invierte el largo, que es el eje paralelo a la normal"
+        );
+        assert_eq!(r.medidas, p.medidas);
+        let (min, max) = r.caja_envolvente();
+        assert!(cerca(min, DVec3::new(-500.0, 0.0, 0.0)), "{min}");
+        assert!(cerca(max, DVec3::new(-100.0, 300.0, 18.0)), "{max}");
+        // Un agujero a 50 mm del borde izquierdo (x = 150) queda en x = -150, que en la
+        // pieza nueva está a 400 − 50 = 350 mm de su origen.
+        let local = DVec3::new(50.0, 10.0, 18.0);
+        let nuevo = r.transformacion.aplicar(reflejar_local(local, k, 400.0));
+        assert!(cerca(nuevo, DVec3::new(-150.0, 10.0, 18.0)), "{nuevo}");
+    }
+
+    #[test]
+    fn reflejar_una_pieza_girada_conserva_la_mano_y_los_puntos() {
+        let mut p = Pieza::desde_caja(
+            IdPieza(1),
+            DVec3::new(30.0, 40.0, 50.0),
+            [DVec3::X, DVec3::Y, DVec3::Z],
+            [600.0, 200.0, 18.0],
+            material(),
+        )
+        .unwrap_or_else(|| panic!());
+        p = Movimiento::rotacion(DVec3::ZERO, DVec3::new(1.0, 2.0, 3.0).normalize(), 0.7)
+            .aplicar(&p);
+        let normal = DVec3::new(1.0, -1.0, 0.5).normalize();
+        let punto = DVec3::new(10.0, 0.0, 0.0);
+        let (r, k) = p.reflejada(punto, normal);
+        let espejo = |v: DVec3| v - 2.0 * (v - punto).dot(normal) * normal;
+        let m = DMat3::from_quat(r.transformacion.rotacion);
+        assert!((m.determinant() - 1.0).abs() < 1e-9, "mano derecha");
+        for local in [
+            DVec3::ZERO,
+            DVec3::new(600.0, 0.0, 0.0),
+            DVec3::new(123.0, 45.0, 6.0),
+            DVec3::new(600.0, 200.0, 18.0),
+        ] {
+            let medida = p.medidas.como_vector()[k];
+            let a = espejo(p.transformacion.aplicar(local));
+            let b = r.transformacion.aplicar(reflejar_local(local, k, medida));
+            assert!(cerca(a, b), "{a} ≠ {b}");
+        }
+        // Las direcciones también: la normal de una cara sigue siendo la de su reflejo.
+        let d = DVec3::Z;
+        let a = espejo(p.transformacion.aplicar(d)) - espejo(p.transformacion.aplicar(DVec3::ZERO));
+        let b = r.transformacion.rotacion * reflejar_direccion(d, k);
+        assert!(cerca(a, b), "{a} ≠ {b}");
     }
 }

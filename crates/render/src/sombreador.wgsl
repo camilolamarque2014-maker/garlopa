@@ -32,6 +32,11 @@ struct Globales {
     modo: vec4<f32>,
     // xy: centro del piso con sombra. z: radio donde empieza a desvanecerse. w: radio final.
     piso: vec4<f32>,
+    // Plano de sección: se descarta lo que cumple dot(xyz, punto) > w. Sin sección,
+    // (0, 0, 0, 1): no se descarta nada.
+    seccion: vec4<f32>,
+    // Color (sRGB) del interior que deja ver el corte, rayado.
+    color_seccion: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> g: Globales;
@@ -188,6 +193,20 @@ fn iluminar(base_srgb: vec3<f32>, normal_in: vec3<f32>, mundo: vec3<f32>, brillo
     return a_srgb(color);
 }
 
+// --- Plano de sección ---
+
+fn cortado(mundo: vec3<f32>) -> bool {
+    return dot(g.seccion.xyz, mundo) > g.seccion.w;
+}
+
+// El interior de una pieza cortada (sus caras de atrás, que se ven por el corte): rayas a
+// 45° en la pantalla, como el rayado de un corte en un plano.
+fn rayado(pantalla: vec2<f32>) -> vec4<f32> {
+    let raya = fract((pantalla.x + pantalla.y) / 9.0) < 0.35;
+    let c = g.color_seccion.rgb;
+    return vec4<f32>(select(c, c * 0.55, raya), 1.0);
+}
+
 // --- Caras ---
 
 struct EntradaCara {
@@ -227,6 +246,23 @@ fn vs_cara(v: EntradaCara) -> SalidaCara {
 
 @fragment
 fn fs_cara(s: SalidaCara) -> @location(0) vec4<f32> {
+    return color_cara(s);
+}
+
+// Las piezas con el plano de sección: lo de un lado no se dibuja y, por el corte, el
+// interior se ve rayado (sin descartar las caras de atrás).
+@fragment
+fn fs_cara_cortada(s: SalidaCara, @builtin(front_facing) de_frente: bool) -> @location(0) vec4<f32> {
+    if cortado(s.mundo) {
+        discard;
+    }
+    if !de_frente {
+        return rayado(s.clip.xy);
+    }
+    return color_cara(s);
+}
+
+fn color_cara(s: SalidaCara) -> vec4<f32> {
     if g.modo.x < 0.5 {
         // Técnico: luz ambiente alta y una difusa suave; las caras se distinguen sin parecer
         // "plástico".
@@ -245,10 +281,26 @@ fn fs_cara(s: SalidaCara) -> @location(0) vec4<f32> {
     return vec4<f32>(iluminar(base, s.normal, s.mundo, brillo), s.color.a);
 }
 
-// Solo profundidad, desde el sol (mapa de sombras).
+// Solo profundidad, desde el sol (mapa de sombras). Lo que saca el plano de sección no
+// hace sombra.
+struct SalidaSombra {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) mundo: vec3<f32>,
+};
+
 @vertex
-fn vs_sombra(v: EntradaCara) -> @builtin(position) vec4<f32> {
-    return g.sombra_vp * vec4<f32>(v.posicion, 1.0);
+fn vs_sombra(v: EntradaCara) -> SalidaSombra {
+    var s: SalidaSombra;
+    s.clip = g.sombra_vp * vec4<f32>(v.posicion, 1.0);
+    s.mundo = v.posicion;
+    return s;
+}
+
+@fragment
+fn fs_sombra(s: SalidaSombra) {
+    if cortado(s.mundo) {
+        discard;
+    }
 }
 
 // --- Líneas ---
@@ -276,6 +328,14 @@ fn vs_linea(v: EntradaLinea) -> SalidaLinea {
 
 @fragment
 fn fs_linea(s: SalidaLinea) -> @location(0) vec4<f32> {
+    return s.color;
+}
+
+@fragment
+fn fs_linea_cortada(s: SalidaLinea) -> @location(0) vec4<f32> {
+    if cortado(s.mundo) {
+        discard;
+    }
     return s.color;
 }
 

@@ -28,6 +28,7 @@ mod informe_despiece;
 mod linea_comandos;
 mod paneles;
 mod preferencias;
+mod seccion;
 mod simulador;
 mod tema;
 mod ventana_habitacion;

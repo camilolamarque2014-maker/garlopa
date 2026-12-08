@@ -3,12 +3,14 @@
 //! Todo cambio al proyecto pasa por [`Documento::ejecutar`], que usa el patrón command de
 //! `nucleo`. La selección no es parte del modelo: no entra al historial.
 
+mod acomodar;
 mod anotaciones;
 mod aperturas;
 mod edicion;
 mod etiquetas;
 mod uniones;
 
+pub use acomodar::Alineacion;
 pub use anotaciones::Anotacion;
 
 use std::collections::BTreeSet;
@@ -99,6 +101,9 @@ pub struct Documento {
     /// Lo que choca ahora con lo abierto, y de qué modelo y aperturas es.
     chocando: BTreeSet<simulacion::choques::Cosa>,
     clave_chocando: Option<(u64, u64)>,
+    /// Las piezas de los cajones y puertas abiertos, en su lugar abierto (al día con
+    /// `clave_chocando`): se eligen donde se ven.
+    abiertas: std::collections::BTreeMap<IdPieza, Pieza>,
 }
 
 impl Documento {
@@ -132,6 +137,7 @@ impl Documento {
             version_aperturas: 0,
             chocando: BTreeSet::new(),
             clave_chocando: None,
+            abiertas: std::collections::BTreeMap::new(),
         }
     }
 
@@ -349,13 +355,15 @@ impl Documento {
     }
 
     /// Las piezas que se pueden señalar con el mouse: las visibles y, con un grupo abierto,
-    /// solo las de ese grupo.
+    /// solo las de ese grupo. Las de un cajón o una puerta abiertos vienen en su lugar
+    /// abierto, que es donde se ven: así se puede elegir lo que tapaban.
     pub fn piezas_elegibles(&self) -> impl Iterator<Item = &Pieza> + Clone {
         let abierto = self.grupo_abierto();
         self.proyecto
             .piezas
             .values()
             .filter(move |p| self.proyecto.se_ve(p) && abierto.is_none_or(|g| g.contiene(p.id)))
+            .map(|p| self.abiertas.get(&p.id).unwrap_or(p))
     }
 
     /// Si la pieza queda atenuada (hay un grupo abierto y ella está afuera).

@@ -91,7 +91,7 @@ impl Orden {
     pub fn queda_activa(self) -> bool {
         !matches!(
             self,
-            Orden::Capas | Orden::Espejo | Orden::Deshacer | Orden::Rehacer | Orden::Realista
+            Orden::Capas | Orden::Deshacer | Orden::Rehacer | Orden::Realista
         )
     }
 }
@@ -105,6 +105,10 @@ pub enum Interpretacion {
     Orden(Orden, Option<String>),
     /// La respuesta a la pregunta de ZOOM.
     OpcionZoom(OpcionZoom),
+    /// MIRROR: el eje del espejo (0 = X, 1 = Y, 2 = Z).
+    EjeEspejo(usize),
+    /// MIRROR: si se deja el original (sí = copia en espejo).
+    DejarOriginal(bool),
     /// `@x,y,z`: desplazamiento relativo (sin la `@`).
     Relativa(String),
     /// Un número, una distancia, `x4`…: va a la herramienta, como la caja de medidas.
@@ -150,6 +154,8 @@ pub struct LineaComandos {
     /// Cuántos movimientos había hecho la herramienta Mover al empezar MOVE (MOVE termina
     /// después de uno, como en AutoCAD).
     hechas_al_empezar: u32,
+    /// MIRROR: el eje ya elegido (falta preguntar si se deja el original).
+    eje_espejo: Option<usize>,
 }
 
 impl LineaComandos {
@@ -163,6 +169,14 @@ impl LineaComandos {
 
     pub fn ultima(&self) -> Option<Orden> {
         self.ultima
+    }
+
+    pub fn eje_espejo(&self) -> Option<usize> {
+        self.eje_espejo
+    }
+
+    pub fn elegir_eje_espejo(&mut self, eje: usize) {
+        self.eje_espejo = Some(eje);
     }
 
     pub fn hechas_al_empezar(&self) -> u32 {
@@ -186,15 +200,18 @@ impl LineaComandos {
         self.ultima = Some(orden);
         self.activa = orden.queda_activa().then_some(orden);
         self.hechas_al_empezar = hechas;
+        self.eje_espejo = None;
     }
 
     pub fn terminar(&mut self) {
         self.activa = None;
+        self.eje_espejo = None;
     }
 
     pub fn limpiar(&mut self) {
         self.texto.clear();
         self.activa = None;
+        self.eje_espejo = None;
     }
 
     /// Entiende lo que se escribió, según el comando que esté andando.
@@ -207,6 +224,23 @@ impl LineaComandos {
             && let Some(opcion) = OpcionZoom::desde_texto(texto)
         {
             return Interpretacion::OpcionZoom(opcion);
+        }
+        if self.activa == Some(Orden::Espejo) {
+            let respuesta = texto.to_uppercase();
+            if self.eje_espejo.is_none() {
+                match respuesta.as_str() {
+                    "X" => return Interpretacion::EjeEspejo(0),
+                    "Y" => return Interpretacion::EjeEspejo(1),
+                    "Z" => return Interpretacion::EjeEspejo(2),
+                    _ => {}
+                }
+            } else {
+                match respuesta.as_str() {
+                    "S" | "SI" | "SÍ" | "Y" | "YES" => return Interpretacion::DejarOriginal(true),
+                    "N" | "NO" => return Interpretacion::DejarOriginal(false),
+                    _ => {}
+                }
+            }
         }
         if let Some(resto) = texto.strip_prefix('@') {
             return Interpretacion::Relativa(resto.trim().to_owned());
@@ -295,8 +329,10 @@ impl LineaComandos {
 }
 
 /// Lo que dice la línea antes del cursor.
-pub fn pregunta(activa: Option<Orden>, instruccion: &str) -> String {
+pub fn pregunta(activa: Option<Orden>, eje_espejo: Option<usize>, instruccion: &str) -> String {
     match activa {
+        Some(Orden::Espejo) if eje_espejo.is_none() => t::LINEA_ESPEJO_EJE.to_owned(),
+        Some(Orden::Espejo) => format!("{}: {}", Orden::Espejo.nombre(), t::LINEA_ESPEJO_COPIA),
         None => t::LINEA_COMANDO.to_owned(),
         Some(Orden::Zoom) => format!("{}: {}", Orden::Zoom.nombre(), t::LINEA_ZOOM_OPCIONES),
         Some(Orden::Borrar) => format!("{}: {}", Orden::Borrar.nombre(), t::LINEA_BORRAR_ELEGI),
@@ -448,5 +484,19 @@ mod tests {
         assert_eq!(linea.texto(), "", "Esc con texto lo borra");
         let mut eventos = vec![tecla(egui::Key::Escape)];
         assert_eq!(linea.leer_eventos(&mut eventos), EventoLinea::Cancelar);
+    }
+
+    #[test]
+    fn mirror_pregunta_el_eje_y_si_deja_el_original() {
+        let mut l = LineaComandos::default();
+        l.empezar(Orden::Espejo, 0);
+        assert_eq!(l.interpretar("y"), Interpretacion::EjeEspejo(1));
+        // «S» en la primera pregunta no es un eje.
+        assert!(matches!(l.interpretar("s"), Interpretacion::Desconocida(_)));
+        l.elegir_eje_espejo(1);
+        assert_eq!(l.interpretar("s"), Interpretacion::DejarOriginal(true));
+        assert_eq!(l.interpretar("no"), Interpretacion::DejarOriginal(false));
+        l.terminar();
+        assert_eq!(l.eje_espejo(), None);
     }
 }

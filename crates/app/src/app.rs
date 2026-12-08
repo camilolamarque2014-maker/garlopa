@@ -21,7 +21,7 @@ use crate::captura::Captura;
 use crate::dialogo_datos::DialogoDatos;
 use crate::dialogo_planos::{DialogoPlanos, Recordado};
 use crate::disposicion::{self, Pestana};
-use crate::documento::{Documento, TipoMensaje};
+use crate::documento::{Alineacion, Documento, TipoMensaje};
 use crate::editor_atajos::EditorAtajos;
 use crate::exportaciones::{Exportaciones, Modelo};
 use crate::herramientas::{Herramienta, mm};
@@ -30,6 +30,7 @@ use crate::linea_comandos::{
 };
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
 use crate::preferencias;
+use crate::seccion::PlanoSeccion;
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
 use crate::ventana_habitacion::VentanaHabitacion;
@@ -77,6 +78,8 @@ pub struct AppGarlopa {
     simulador: Simulador,
     /// «Ver simulación»: las piezas cargadas deformadas y con el mapa de colores.
     ver_simulacion: bool,
+    /// El plano de sección (estado de la vista, no del modelo).
+    seccion: PlanoSeccion,
     /// Arrancar la animación del vuelco en cuanto esté calculada (`GARLOPA_VER_VUELCO`).
     vuelco_al_arrancar: bool,
     /// La exageración elegida con el deslizador (`None`: automática).
@@ -281,6 +284,7 @@ impl AppGarlopa {
             dialogo_datos: None,
             mostrar_preferencias: false,
             ventana_habitacion: None,
+            seccion: PlanoSeccion::default(),
         };
         // Archivos recientes y guardado automático de la última vez (en las corridas de
         // prueba no se leen, para no mezclar).
@@ -404,6 +408,16 @@ impl AppGarlopa {
             if valor == "ventana" {
                 app.ventana_habitacion = Some(VentanaHabitacion::default());
             }
+        }
+        // Solo para desarrollo: `GARLOPA_SECCION=x|y|z` prende el plano de sección en ese
+        // eje, en el medio del mueble.
+        if let Ok(valor) = std::env::var("GARLOPA_SECCION") {
+            app.seccion.eje = match valor.as_str() {
+                "x" => 0,
+                "z" => 2,
+                _ => 1,
+            };
+            app.seccion.alternar(app.doc.proyecto.caja_envolvente());
         }
         // Solo para desarrollo: `GARLOPA_VUELCO` trae el panel Simulación al frente y marca
         // escenarios de vuelco por letra: `a` abiertos, `c` carga en el cajón, `f` fuerza
@@ -597,7 +611,11 @@ impl AppGarlopa {
     // --- Línea de comandos ---
 
     fn pregunta_linea(&self) -> String {
-        linea::pregunta(self.linea.activa(), self.herramienta.instruccion())
+        linea::pregunta(
+            self.linea.activa(),
+            self.linea.eje_espejo(),
+            self.herramienta.instruccion(),
+        )
     }
 
     fn ejecutar_linea(&mut self, texto: &str) {
@@ -613,6 +631,13 @@ impl AppGarlopa {
             Interpretacion::Orden(orden, opcion) => self.ejecutar_orden(orden, opcion.as_deref()),
             Interpretacion::OpcionZoom(opcion) => {
                 self.zoom(opcion);
+                self.linea.terminar();
+            }
+            Interpretacion::EjeEspejo(eje) => self.linea.elegir_eje_espejo(eje),
+            Interpretacion::DejarOriginal(copiar) => {
+                if let Some(eje) = self.linea.eje_espejo() {
+                    self.doc.espejar_seleccion(eje, copiar);
+                }
                 self.linea.terminar();
             }
             Interpretacion::Relativa(r) => self.herramienta.desplazar(&r, &mut self.doc),
@@ -635,6 +660,14 @@ impl AppGarlopa {
                 self.zoom(OpcionZoom::Todo);
                 self.linea.terminar();
             }
+            // MIRROR: Enter elige lo que va entre <>: eje X, y después dejar el original.
+            Some(Orden::Espejo) => match self.linea.eje_espejo() {
+                None => self.linea.elegir_eje_espejo(0),
+                Some(eje) => {
+                    self.doc.espejar_seleccion(eje, true);
+                    self.linea.terminar();
+                }
+            },
             Some(_) => {
                 self.herramienta.cancelar();
                 self.elegir_herramienta(Herramienta::seleccionar());
@@ -670,7 +703,7 @@ impl AppGarlopa {
                 disposicion::mostrar(&mut self.dock, Pestana::Etiquetas);
                 self.doc.avisar(t::LINEA_CAPAS.to_owned());
             }
-            Orden::Espejo => self.doc.avisar_error(t::LINEA_SIN_ESPEJO.to_owned()),
+            Orden::Espejo => {}
             Orden::Deshacer => self.deshacer(),
             Orden::Rehacer => self.rehacer(),
             Orden::Realista => self.alternar_realista(),
@@ -683,6 +716,10 @@ impl AppGarlopa {
                     self.zoom(o);
                     self.linea.terminar();
                 }
+            }
+            Orden::Espejo if self.doc.seleccion().is_empty() => {
+                self.doc.avisar_error(t::LINEA_ESPEJO_ELEGI.to_owned());
+                self.linea.terminar();
             }
             // Con algo elegido, ERASE borra enseguida (como en AutoCAD).
             Orden::Borrar if !self.doc.seleccion().is_empty() || self.doc.anotacion().is_some() => {
@@ -954,6 +991,21 @@ impl AppGarlopa {
         {
             self.doc.mostrar_todo();
         }
+        let bloqueadas = self.doc.hay_bloqueadas_en_seleccion();
+        if ui
+            .add_enabled(
+                hay_seleccion,
+                Button::new(if bloqueadas {
+                    t::EDITAR_DESBLOQUEAR
+                } else {
+                    t::EDITAR_BLOQUEAR
+                }),
+            )
+            .on_hover_text(t::AYUDA_BLOQUEAR)
+            .clicked()
+        {
+            self.doc.bloquear_seleccion(!bloqueadas);
+        }
         ui.separator();
         if ui
             .add_enabled(
@@ -983,6 +1035,17 @@ impl AppGarlopa {
         {
             self.doc.desagrupar();
         }
+        if ui
+            .add_enabled(
+                self.doc.se_puede_hacer_unica(),
+                Button::new(t::EDITAR_HACER_UNICA),
+            )
+            .on_disabled_hover_text(t::ERROR_HACER_UNICA)
+            .on_hover_text(t::AYUDA_HACER_UNICA)
+            .clicked()
+        {
+            self.doc.hacer_unica();
+        }
         let en_grupo = self.doc.grupo_abierto().is_some();
         if en_grupo {
             if ui
@@ -1003,6 +1066,8 @@ impl AppGarlopa {
                 self.doc.avisar(t::ERROR_ENTRAR_GRUPO.to_owned());
             }
         }
+        ui.separator();
+        ui.add_enabled_ui(hay_seleccion, |ui| self.menu_acomodar(ui));
         ui.separator();
         ui.menu_button(t::MENU_PERFIL_ATAJOS, |ui| {
             let mut elegido = None;
@@ -1025,6 +1090,76 @@ impl AppGarlopa {
         if ui.button(t::EDITAR_PREFERENCIAS).clicked() {
             self.mostrar_preferencias = true;
         }
+    }
+
+    /// Espejo, Alinear y Distribuir (en el menú Editar).
+    fn menu_acomodar(&mut self, ui: &mut egui::Ui) {
+        const EJES_ESPEJO: [(usize, &str); 3] =
+            [(0, t::ESPEJO_X), (1, t::ESPEJO_Y), (2, t::ESPEJO_Z)];
+        ui.menu_button(t::EDITAR_ESPEJO, |ui| {
+            ui.label(RichText::new(t::ESPEJO_EN_EL_LUGAR).strong());
+            for (eje, texto) in EJES_ESPEJO {
+                if ui.button(texto).clicked() {
+                    self.doc.espejar_seleccion(eje, false);
+                }
+            }
+            ui.separator();
+            ui.label(RichText::new(t::ESPEJO_COPIA).strong())
+                .on_hover_text(t::AYUDA_ESPEJO_COPIA);
+            for (eje, texto) in EJES_ESPEJO {
+                if ui
+                    .button(texto)
+                    .on_hover_text(t::AYUDA_ESPEJO_COPIA)
+                    .clicked()
+                {
+                    self.doc.espejar_seleccion(eje, true);
+                }
+            }
+        });
+        ui.menu_button(t::EDITAR_ALINEAR, |ui| {
+            let filas = [
+                [
+                    (0, Alineacion::Minimo, t::ALINEAR_IZQUIERDA),
+                    (0, Alineacion::Centro, t::ALINEAR_CENTRO_X),
+                    (0, Alineacion::Maximo, t::ALINEAR_DERECHA),
+                ],
+                [
+                    (1, Alineacion::Minimo, t::ALINEAR_ADELANTE),
+                    (1, Alineacion::Centro, t::ALINEAR_CENTRO_Y),
+                    (1, Alineacion::Maximo, t::ALINEAR_ATRAS),
+                ],
+                [
+                    (2, Alineacion::Minimo, t::ALINEAR_ABAJO),
+                    (2, Alineacion::Centro, t::ALINEAR_CENTRO_Z),
+                    (2, Alineacion::Maximo, t::ALINEAR_ARRIBA),
+                ],
+            ];
+            for (i, fila) in filas.into_iter().enumerate() {
+                if i > 0 {
+                    ui.separator();
+                }
+                for (eje, como, texto) in fila {
+                    if ui.button(texto).clicked() {
+                        self.doc.alinear_seleccion(eje, como);
+                    }
+                }
+            }
+        });
+        ui.menu_button(t::EDITAR_DISTRIBUIR, |ui| {
+            for (eje, texto) in [
+                (0, t::DISTRIBUIR_X),
+                (1, t::DISTRIBUIR_Y),
+                (2, t::DISTRIBUIR_Z),
+            ] {
+                if ui
+                    .button(texto)
+                    .on_hover_text(t::AYUDA_DISTRIBUIR)
+                    .clicked()
+                {
+                    self.doc.distribuir_seleccion(eje);
+                }
+            }
+        });
     }
 
     /// Editar → Preferencias…: muestra la ventana y aplica lo que cambió.
@@ -1265,6 +1400,14 @@ impl AppGarlopa {
         }
         ui.checkbox(&mut self.ver_simulacion, t::VER_SIMULACION)
             .on_hover_text(t::AYUDA_VER_SIMULACION);
+        let mut seccion = self.seccion.activo;
+        if ui
+            .checkbox(&mut seccion, t::VER_SECCION)
+            .on_hover_text(t::AYUDA_SECCION)
+            .clicked()
+        {
+            self.seccion.alternar(self.doc.proyecto.caja_envolvente());
+        }
         if ui
             .add(Button::new(t::VER_ZOOM_TODO).shortcut_text(self.tecla(Accion::ZoomATodo)))
             .clicked()
@@ -1460,7 +1603,20 @@ impl AppGarlopa {
             {
                 self.ver_simulacion = !self.ver_simulacion;
             }
+            ui.separator();
+            if ui
+                .add(Button::selectable(self.seccion.activo, t::VER_SECCION))
+                .on_hover_text(t::AYUDA_SECCION)
+                .clicked()
+            {
+                self.seccion.alternar(self.doc.proyecto.caja_envolvente());
+            }
+            if self.seccion.activo {
+                let caja = self.doc.proyecto.caja_envolvente();
+                self.seccion.controles(ui, caja);
+            }
         });
+        self.visor.poner_seccion(self.seccion.para_render());
     }
 
     /// Lista desplegable con el material de las piezas nuevas.
@@ -3191,6 +3347,32 @@ mod tests {
         doc.cerrar_todo();
         assert!(!doc.hay_abiertos() && doc.piezas_abiertas().is_empty());
         assert_eq!(doc.modelo(), modelo, "abrir no cambia el modelo");
+    }
+
+    /// Con una puerta abierta, el mouse elige lo que estaba detrás de ella (la puerta se
+    /// elige donde se ve, abierta).
+    #[test]
+    fn con_la_puerta_abierta_se_elige_lo_de_atras() {
+        use geometria::picking::{self, MallasPiezas, Rayo};
+        let mut doc = documento_con_datos();
+        cargar_demo_modulo(&mut doc, 0.0, 0.0);
+        doc.actualizar_moviles();
+        let nombre = |doc: &Documento| {
+            // De frente, a la altura de la puerta izquierda (x = 150, z = 460).
+            let rayo = Rayo::nuevo(DVec3::new(150.0, -2000.0, 460.0), DVec3::Y);
+            picking::pieza_bajo_rayo(&rayo, doc.piezas_elegibles(), &MallasPiezas::new())
+                .and_then(|(id, _)| doc.proyecto.pieza(id))
+                .map(|p| p.nombre.clone())
+        };
+        assert_eq!(nombre(&doc).as_deref(), Some("Puerta izquierda"));
+        doc.abrir_todo();
+        let detras = nombre(&doc);
+        assert!(
+            detras.as_deref().is_some_and(|n| n != "Puerta izquierda"),
+            "{detras:?}"
+        );
+        doc.cerrar_todo();
+        assert_eq!(nombre(&doc).as_deref(), Some("Puerta izquierda"));
     }
 
     /// El criterio de cierre de la Fase 5 (choques): en la esquina, los frentes de los dos

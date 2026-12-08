@@ -163,6 +163,10 @@ pub enum ErrorModelo {
     EtiquetaSinNombre(IdEtiqueta),
     #[error("la etiqueta {0:?} la usan piezas: primero hay que sacársela")]
     EtiquetaEnUso(IdEtiqueta),
+    #[error(
+        "la pieza {0:?} está bloqueada: desbloqueala para moverla, cambiarle las medidas o borrarla"
+    )]
+    PiezaBloqueada(IdPieza),
 }
 
 impl Comando {
@@ -196,6 +200,12 @@ impl Comando {
                 if let Some(id) = ids.iter().find(|id| !proyecto.piezas.contains_key(id)) {
                     return Err(ErrorModelo::PiezaInexistente(*id));
                 }
+                if let Some(id) = ids
+                    .iter()
+                    .find(|id| proyecto.piezas.get(id).is_some_and(|p| p.bloqueada))
+                {
+                    return Err(ErrorModelo::PiezaBloqueada(*id));
+                }
                 // Un grupo no puede quedar apuntando a una pieza que ya no existe.
                 if let Some(id) = ids.iter().find(|id| proyecto.grupo_de(**id).is_some()) {
                     return Err(ErrorModelo::PiezaEnGrupo(*id));
@@ -228,11 +238,18 @@ impl Comando {
                     return Err(ErrorModelo::Vacio);
                 }
                 for p in piezas {
-                    if !proyecto.piezas.contains_key(&p.id) {
+                    let Some(antes) = proyecto.piezas.get(&p.id) else {
                         return Err(ErrorModelo::PiezaInexistente(p.id));
-                    }
+                    };
                     if !p.medidas.son_validas() {
                         return Err(ErrorModelo::MedidasInvalidas(p.id));
+                    }
+                    // Bloqueada (antes y después): no cambia de lugar ni de medidas.
+                    if antes.bloqueada
+                        && p.bloqueada
+                        && (antes.transformacion != p.transformacion || antes.medidas != p.medidas)
+                    {
+                        return Err(ErrorModelo::PiezaBloqueada(p.id));
                     }
                 }
             }
@@ -809,6 +826,7 @@ fn validar_piezas_de_grupos(proyecto: &Proyecto, grupos: &[Grupo]) -> Result<(),
 
 #[cfg(test)]
 mod tests {
+    use crate::Movimiento;
     use glam::DVec3;
 
     use super::*;
@@ -1449,6 +1467,60 @@ mod tests {
         assert_eq!(
             Comando::CambiarHabitacion(Some(Box::new(mala))).aplicar(&mut p),
             Err(ErrorModelo::HabitacionInvalida)
+        );
+    }
+
+    #[test]
+    fn una_pieza_bloqueada_no_se_mueve_ni_se_borra() {
+        let mut p = Proyecto::nuevo();
+        let a = tabla(&mut p, 0.0);
+        let id = a.id;
+        Comando::CrearPiezas(vec![a.clone()])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        // Bloquear es un cambio más (se deshace).
+        let bloqueada = Pieza {
+            bloqueada: true,
+            ..a.clone()
+        };
+        Comando::ReemplazarPiezas(vec![bloqueada.clone()])
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let movida = Movimiento::traslacion(DVec3::X * 10.0).aplicar(&bloqueada);
+        assert_eq!(
+            Comando::ReemplazarPiezas(vec![movida]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaBloqueada(id))
+        );
+        assert_eq!(
+            Comando::BorrarPiezas(vec![id]).aplicar(&mut p),
+            Err(ErrorModelo::PiezaBloqueada(id))
+        );
+        // Ocultarla o renombrarla sí.
+        let oculta = Pieza {
+            oculta: true,
+            nombre: "Lateral".into(),
+            ..bloqueada.clone()
+        };
+        assert!(
+            Comando::ReemplazarPiezas(vec![oculta])
+                .aplicar(&mut p)
+                .is_ok()
+        );
+        // Desbloquear y mover en el mismo paso, no: primero se desbloquea.
+        let suelta = Pieza {
+            bloqueada: false,
+            ..bloqueada
+        };
+        assert!(
+            Comando::ReemplazarPiezas(vec![suelta.clone()])
+                .aplicar(&mut p)
+                .is_ok()
+        );
+        let movida = Movimiento::traslacion(DVec3::X * 10.0).aplicar(&suelta);
+        assert!(
+            Comando::ReemplazarPiezas(vec![movida])
+                .aplicar(&mut p)
+                .is_ok()
         );
     }
 }

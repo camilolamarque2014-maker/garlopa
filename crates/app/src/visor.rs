@@ -10,7 +10,7 @@ use geometria::cache::CacheMallas;
 use geometria::picking::Rayo;
 use glam::Vec2;
 use nucleo::{IdPieza, IdUnion};
-use render::{Camara, ColoresPieza, Escena, EstiloVisor, ModoVisor, RendererVisor, Vista};
+use render::{Camara, ColoresPieza, Escena, EstiloVisor, ModoVisor, RendererVisor, Seccion, Vista};
 
 use crate::arrastre::ArrastreContinuo;
 use crate::cadenas as t;
@@ -117,6 +117,8 @@ pub struct Visor {
     modo_pendiente: bool,
     /// Flechas con la dirección de la veta sobre las piezas.
     flechas_veta: bool,
+    /// El plano de sección: lo de un lado no se dibuja ni se puede señalar.
+    seccion: Option<Seccion>,
 }
 
 impl Visor {
@@ -153,6 +155,15 @@ impl Visor {
             modo: ModoVisor::default(),
             modo_pendiente: true,
             flechas_veta: false,
+            seccion: None,
+        }
+    }
+
+    /// Pone (o saca) el plano de sección.
+    pub fn poner_seccion(&mut self, seccion: Option<Seccion>) {
+        if seccion != self.seccion {
+            self.seccion = seccion;
+            self.redibujar = true;
         }
     }
 
@@ -445,6 +456,7 @@ impl Visor {
             renderer.poner_rayos_x(self.rayos_x_escena);
             self.colores_pendientes = false;
         }
+        renderer.poner_seccion(self.seccion);
         if self.previa_pendiente {
             renderer.poner_temporal(&estado.device, &self.previa);
             self.previa_pendiente = false;
@@ -513,7 +525,11 @@ impl Visor {
             1.0 - (p.y - rect.top()) / rect.height() * 2.0,
         );
         let (origen, direccion) = self.camara.rayo(ndc, self.aspecto);
-        Rayo::nuevo(origen.as_dvec3(), direccion.as_dvec3())
+        let rayo = Rayo::nuevo(origen.as_dvec3(), direccion.as_dvec3());
+        match self.seccion {
+            Some(s) => rayo_cortado(rayo, s),
+            None => rayo,
+        }
     }
 
     fn manejar_herramienta(
@@ -659,4 +675,23 @@ fn estilo_desde(p: &Paleta) -> EstiloVisor {
         eje_y: color(p.eje_y),
         eje_z: color(p.eje_z),
     }
+}
+
+/// Con el plano de sección, el rayo empieza donde cruza el plano: lo que quedó del lado que
+/// no se dibuja no se puede señalar. Si mira para el lado sacado, no toca nada.
+fn rayo_cortado(rayo: Rayo, s: Seccion) -> Rayo {
+    let n = s.normal.as_dvec3();
+    let d = f64::from(s.distancia);
+    let lado = n.dot(rayo.origen) - d;
+    if lado <= 0.0 {
+        // El ojo está del lado que se ve.
+        return rayo;
+    }
+    let acerca = n.dot(rayo.direccion);
+    if acerca >= -1e-9 {
+        // Se aleja del plano: todo lo que mira está sacado.
+        return Rayo::nuevo(rayo.origen + rayo.direccion * 1e12, rayo.direccion);
+    }
+    let t = lado / -acerca;
+    Rayo::nuevo(rayo.punto(t), rayo.direccion)
 }

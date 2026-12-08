@@ -203,6 +203,10 @@ impl Mover {
                     doc.avisar(t::MENSAJE_NADA_PARA_MOVER.to_owned());
                     return;
                 }
+                // Lo bloqueado no se mueve (copiarlo, sí).
+                if !self.copia && doc.avisar_si_bloqueadas(&ids) {
+                    return;
+                }
                 if doc.seleccion().is_empty() {
                     doc.seleccionar(ids.iter().copied(), false);
                 }

@@ -350,6 +350,8 @@ impl Hecha {
                 }
                 None => false,
             }
+        } else if doc.avisar_si_bloqueadas(&self.ids) {
+            false
         } else {
             doc.mover(&self.ids, &self.paso, accion_mover)
         };

@@ -195,6 +195,10 @@ fn fila_pieza(
         } else if r.clicked() && doc.proyecto.se_ve(p) {
             acciones.push(Accion::SeleccionarPieza(p.id, ctrl));
         }
+        if p.bloqueada {
+            ui.label(RichText::new(t::ICONO_BLOQUEADA).color(paleta.texto_tenue))
+                .on_hover_text(t::ARBOL_BLOQUEADA);
+        }
     });
 }
 

@@ -54,11 +54,52 @@ pub const EDITAR_DESAGRUPAR: &str = "Desagrupar";
 pub const EDITAR_ENTRAR_GRUPO: &str = "Editar grupo";
 pub const EDITAR_SALIR_GRUPO: &str = "Salir del grupo";
 pub const EDITAR_BORRAR_GUIAS: &str = "Borrar guías";
+pub const EDITAR_BLOQUEAR: &str = "Bloquear";
+pub const EDITAR_DESBLOQUEAR: &str = "Desbloquear";
+pub const AYUDA_BLOQUEAR: &str =
+    "Una pieza bloqueada no se mueve, no se gira, no cambia de medidas ni se borra";
+pub const EDITAR_HACER_UNICA: &str = "Hacer única";
+pub const AYUDA_HACER_UNICA: &str =
+    "Esta copia del componente pasa a ser independiente: editarla ya no cambia las otras";
+pub const EDITAR_ESPEJO: &str = "Espejo";
+pub const ESPEJO_EN_EL_LUGAR: &str = "Dar vuelta en el lugar";
+pub const ESPEJO_COPIA: &str = "Copia en espejo al costado";
+pub const AYUDA_ESPEJO_COPIA: &str = "La copia queda pegada del lado positivo del eje \
+     (a la derecha en X, atrás en Y, arriba en Z), como el otro lateral de un mueble";
+pub const ESPEJO_X: &str = "De izquierda a derecha (eje X)";
+pub const ESPEJO_Y: &str = "De adelante hacia atrás (eje Y)";
+pub const ESPEJO_Z: &str = "De abajo hacia arriba (eje Z)";
+pub const EDITAR_ALINEAR: &str = "Alinear";
+pub const ALINEAR_IZQUIERDA: &str = "A la izquierda (X)";
+pub const ALINEAR_CENTRO_X: &str = "Al centro en X";
+pub const ALINEAR_DERECHA: &str = "A la derecha (X)";
+pub const ALINEAR_ADELANTE: &str = "Adelante (Y)";
+pub const ALINEAR_CENTRO_Y: &str = "Al centro en Y";
+pub const ALINEAR_ATRAS: &str = "Atrás (Y)";
+pub const ALINEAR_ABAJO: &str = "Abajo (Z)";
+pub const ALINEAR_CENTRO_Z: &str = "Al centro en Z";
+pub const ALINEAR_ARRIBA: &str = "Arriba (Z)";
+pub const EDITAR_DISTRIBUIR: &str = "Distribuir";
+pub const AYUDA_DISTRIBUIR: &str = "Iguala las separaciones entre lo elegido; las dos \
+     puntas no se mueven (por ejemplo, base, estantes y techo: los estantes quedan parejos)";
+pub const DISTRIBUIR_X: &str = "A lo ancho (X)";
+pub const DISTRIBUIR_Y: &str = "A lo profundo (Y)";
+pub const DISTRIBUIR_Z: &str = "A lo alto (Z)";
 
 pub const VER_TEMA: &str = "Tema";
 pub const VER_VISTAS: &str = "Vistas";
 pub const VER_PERSPECTIVA: &str = "Perspectiva";
 pub const VER_RAYOS_X: &str = "Rayos X";
+pub const VER_SECCION: &str = "Sección";
+pub const AYUDA_SECCION: &str = "Plano de sección: corta el mueble en vivo para ver el \
+     interior (lo cortado se ve rayado). No cambia el modelo";
+pub const SECCION_EJE_X: &str = "Corte de costado: plano perpendicular al eje X (rojo)";
+pub const SECCION_EJE_Y: &str = "Corte de frente: plano perpendicular al eje Y (verde)";
+pub const SECCION_EJE_Z: &str = "Corte de planta: plano perpendicular al eje Z (azul)";
+pub const SECCION_POSICION_AYUDA: &str =
+    "Dónde corta, sobre el eje. Arrastrá para recorrer el mueble o escribí la medida";
+pub const SECCION_DAR_VUELTA: &str = "⇄";
+pub const SECCION_DAR_VUELTA_AYUDA: &str = "Dar vuelta: ver el otro lado del corte";
 pub const AYUDA_RAYOS_X: &str =
     "Piezas transparentes, para ver los agujeros y los herrajes que quedan adentro";
 pub const VER_SIMULACION: &str = "Ver simulación";
@@ -244,13 +285,14 @@ pub const LINEA_ZOOM_OPCIONES: &str = "[Extensión (E) / Selección (S)] <E>:";
 pub const LINEA_BORRAR_ELEGI: &str = "Elegí lo que querés borrar y apretá Enter.";
 pub const LINEA_DESCONOCIDO: &str = "Comando desconocido:";
 pub const LINEA_CANCELADO: &str = "*Cancelado*";
-pub const LINEA_SIN_ESPEJO: &str =
-    "MIRROR (espejo) todavía no está: llega con las herramientas de edición de esta fase.";
+pub const LINEA_ESPEJO_EJE: &str = "MIRROR: ¿en qué eje? [X / Y / Z] <X>:";
+pub const LINEA_ESPEJO_COPIA: &str = "¿Dejar el original? [Sí (S) / No (N)] <S>:";
+pub const LINEA_ESPEJO_ELEGI: &str = "Primero elegí lo que querés espejar (clic sobre la pieza).";
 pub const LINEA_CAPAS: &str = "LAYER: las capas se llaman etiquetas. Creálas, apagálas y ponéselas a las piezas en el panel Etiquetas.";
 pub const LINEA_MATRIZ: &str = "ARRAY: hacé una copia (clic o @x,y,z) y después escribí la cantidad, por ejemplo x4 (4 copias seguidas) o /4 (4 repartidas).";
 pub const LINEA_RELATIVA_ERROR: &str = "Escribí el desplazamiento como @x,y,z o @x,y (por ejemplo @100,0,0), con punto decimal. Escribiste:";
 pub const LINEA_NADA_ELEGIDO: &str = "Primero elegí lo que querés mover (clic sobre la pieza).";
-pub const LINEA_AYUDA: &str = "Línea de comandos: M mover, CO copiar, RO rotar, DI distancia, DIM acotar, Z zoom, E borrar, AR matriz, U deshacer. Enter o la barra espaciadora repite el último; Esc cancela.";
+pub const LINEA_AYUDA: &str = "Línea de comandos: M mover, CO copiar, RO rotar, DI distancia, DIM acotar, Z zoom, E borrar, AR matriz, MI espejo, U deshacer. Enter o la barra espaciadora repite el último; Esc cancela.";
 
 // --- Pestañas ---
 pub const PESTANA_VISOR: &str = "Visor 3D";
@@ -984,6 +1026,13 @@ pub const ACCION_ARREGLO: &str = "Arreglo de copias";
 pub const ACCION_ROTAR: &str = "Rotar";
 pub const ACCION_OCULTAR: &str = "Ocultar";
 pub const ACCION_AISLAR: &str = "Aislar";
+pub const ACCION_BLOQUEAR: &str = "Bloquear";
+pub const ACCION_DESBLOQUEAR: &str = "Desbloquear";
+pub const ACCION_HACER_UNICA: &str = "Hacer única";
+pub const ACCION_ALINEAR: &str = "Alinear";
+pub const ACCION_DISTRIBUIR: &str = "Distribuir";
+pub const ACCION_ESPEJAR: &str = "Espejar";
+pub const ACCION_ESPEJAR_COPIA: &str = "Copia en espejo";
 pub const ACCION_MOSTRAR_TODO: &str = "Mostrar todo";
 pub const ACCION_CREAR_GRUPO: &str = "Crear grupo";
 pub const ACCION_CREAR_COMPONENTE: &str = "Crear componente";
@@ -1038,6 +1087,51 @@ pub const MENSAJE_EDITANDO_COMPONENTE: &str = "Editando el componente";
 pub const MENSAJE_COMPONENTE_TODAS: &str = "Los cambios se aplican a todas sus copias.";
 pub const MENSAJE_SALIR_GRUPO: &str = "Esc o clic afuera para salir.";
 pub const MENSAJE_NADA_OCULTO: &str = "No hay piezas ocultas.";
+pub const MENSAJE_BLOQUEADAS: &str =
+    "Bloqueada: no se puede mover ni borrar hasta que la desbloquees (Editar → Desbloquear).";
+pub const MENSAJE_DESBLOQUEADAS: &str = "Desbloqueada.";
+pub const MENSAJE_YA_BLOQUEADAS: &str = "Lo elegido ya está bloqueado.";
+pub const MENSAJE_NADA_BLOQUEADO: &str = "Lo elegido no está bloqueado.";
+pub const MENSAJE_ALINEADAS: &str = "Alineado.";
+pub const MENSAJE_YA_ALINEADAS: &str = "Ya estaba alineado.";
+pub const MENSAJE_YA_DISTRIBUIDAS: &str = "Ya estaba repartido parejo.";
+pub const MENSAJE_ESPEJADO: &str = "Espejado.";
+pub const MENSAJE_ESPEJADO_COPIA: &str = "Copia en espejo hecha (queda elegida).";
+pub const MENSAJE_UNIONES_REPARTIDAS: &str =
+    "Las uniones ubicadas a mano volvieron a repartirse parejo: revisalas.";
+pub const ERROR_HACER_UNICA: &str =
+    "Elegí una copia de un componente que tenga otras copias (con el grupo cerrado).";
+pub const ERROR_ALINEAR_POCAS: &str = "Para alinear, elegí dos cosas o más.";
+pub const ERROR_DISTRIBUIR_POCAS: &str =
+    "Para distribuir, elegí tres cosas o más: las dos de las puntas quedan quietas.";
+pub const ERROR_DISTRIBUIR_NO_ENTRAN: &str =
+    "No entran: entre las dos puntas no hay lugar para lo de adentro sin que se pise.";
+pub const ERROR_ESPEJO_COMPONENTE: &str = "Un componente no se puede espejar (sus copias \
+     comparten las piezas). Hacelo único y desagrupalo, o espejá las piezas sueltas.";
+
+/// Aviso cuando se quiere mover o borrar algo bloqueado.
+pub fn error_bloqueadas(n: usize) -> String {
+    if n == 1 {
+        "Hay una pieza bloqueada: desbloqueala primero (Editar → Desbloquear).".to_owned()
+    } else {
+        format!("Hay {n} piezas bloqueadas: desbloquealas primero (Editar → Desbloquear).")
+    }
+}
+
+pub fn mensaje_hecha_unica(n: usize) -> String {
+    if n == 1 {
+        "La copia ahora es independiente.".to_owned()
+    } else {
+        format!("{n} copias ahora son independientes.")
+    }
+}
+
+pub fn mensaje_distribuidas(separacion: f64) -> String {
+    format!(
+        "Repartido parejo: {} mm entre una y otra.",
+        nucleo::medida::formatear(separacion, 1)
+    )
+}
 pub const MENSAJE_GRUPO_CREADO: &str = "Grupo creado. Doble clic para editarlo por dentro.";
 pub const MENSAJE_COMPONENTE_CREADO: &str = "Componente creado. Copialo con Mover + Ctrl: \
 editar una copia cambia todas.";
@@ -1160,6 +1254,9 @@ pub const AVISO_FUENTE: &str =
 pub const ICONO_GRUPO: &str = "📦";
 pub const ICONO_COMPONENTE: &str = "🔗";
 pub const ICONO_VISIBLE: &str = "👁";
+pub const ICONO_BLOQUEADA: &str = "🔒";
+pub const PROP_BLOQUEADA: &str = "bloqueada";
+pub const ARBOL_BLOQUEADA: &str = "Bloqueada (Editar → Desbloquear)";
 pub const ARBOL_OCULTAR: &str = "Ocultar";
 pub const ARBOL_MOSTRAR: &str = "Mostrar";
 pub const ARBOL_AYUDA: &str = "Clic: seleccionar (Ctrl suma). Doble clic: renombrar.";

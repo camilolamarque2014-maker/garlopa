@@ -33,7 +33,7 @@ Un consejo para empezar: dibujá dos piezas que se toquen, seleccionalas con Ctr
 ## 2. La ventana
 
 - **Menús** (arriba): Archivo, Editar, Herramientas, Ver y Ayuda.
-- **Barra de herramientas** (debajo de los menús): las herramientas, las vistas, Perspectiva, Zoom a todo, Rayos X, Ver simulación y el material para las piezas nuevas. Si la ventana es angosta, la barra sigue en una segunda fila.
+- **Barra de herramientas** (debajo de los menús): las herramientas, las vistas, Perspectiva, Zoom a todo, Rayos X, Ver simulación, Sección y el material para las piezas nuevas. Si la ventana es angosta, la barra sigue en una segunda fila.
 - **Visor 3D** (en el centro): el mueble.
 - **Paneles** (a los costados): Propiedades, Árbol de piezas, Etiquetas, Materiales, Herrajes y ensambles, Despiece y Simulación. Las pestañas se pueden arrastrar para acomodarlas a tu gusto, y se cierran con la cruz (o con clic derecho). Las cerradas vuelven desde **Ver → Paneles**, y **Ver → Paneles → Restablecer disposición** deja todo como al principio. La app recuerda cómo las dejaste.
 - **Barra de estado** (abajo): a la izquierda, qué hacer con la herramienta que estás usando; a la derecha, la **caja de medidas**.
@@ -60,6 +60,8 @@ Un consejo para empezar: dibujá dos piezas que se toquen, seleccionalas con Ctr
 Los ejes son como en SketchUp: **X rojo**, **Y verde** y **Z azul**, hacia arriba.
 
 **Rayos X** vuelve transparentes las piezas, para ver los agujeros, las espigas y los herrajes que quedan adentro.
+
+**Sección** (botón de la barra, o Ver → Sección): corta el mueble en vivo con un plano, para ver el interior. Lo que el plano corta se ve **rayado en rojo**. Al prenderla aparecen sus controles en la barra: **X**, **Y** o **Z** eligen el eje (corte de costado, de frente o de planta), la medida dice dónde corta (arrastrala para recorrer el mueble o escribila) y **⇄** da vuelta el corte para ver el otro lado. Lo que queda del lado sacado no se puede elegir con el mouse. La sección es solo de la vista: no cambia el modelo ni se guarda en el archivo.
 
 **Modo realista** (botón **Realista** de la barra, tecla **Z** en el perfil Moderno o comando `VS` en el Clásico): dibuja la veta de cada madera, orientada según la veta de la pieza, con luz de sol y la sombra del mueble en el piso. Los tableros (melamina, MDF, etc.) se ven lisos, con su color. El modo **técnico** (colores planos) es el más liviano: si la PC anda lenta, volvé a él o bajá la calidad.
 
@@ -167,7 +169,19 @@ Desde el menú **Editar**:
 | Crear grupo | Ctrl + G | Junta lo seleccionado en un grupo |
 | Crear componente | G | Como un grupo, pero sus copias cambian juntas: si editás una, cambian todas |
 | Desagrupar | Ctrl + Shift + G | Deshace el grupo o el componente |
+| Hacer única | | La copia elegida de un componente pasa a ser independiente: editarla ya no cambia las otras |
 | Editar grupo | Doble clic | Entra al grupo para cambiar sus piezas (Esc para salir) |
+| Bloquear / Desbloquear | | Una pieza bloqueada no se mueve, no se gira, no cambia de medidas ni se borra. Se puede elegir, ocultar, copiar y cambiarle el material. En el Árbol lleva un 🔒 |
+
+### Espejo, alinear y distribuir
+
+También en **Editar**, con algo seleccionado. Un grupo cerrado cuenta como una sola cosa.
+
+- **Espejo → Dar vuelta en el lugar:** refleja lo elegido en el plano que pasa por su centro (de izquierda a derecha en X, de adelante hacia atrás en Y, de abajo hacia arriba en Z). Los tiradores, los anclajes y las cargas en un punto se dan vuelta con su pieza.
+- **Espejo → Copia en espejo al costado:** hace la copia reflejada pegada a lo elegido, del lado positivo del eje (a la derecha en X, atrás en Y, arriba en Z). Por ejemplo, el lateral derecho a partir del izquierdo, o la otra mitad de un mueble simétrico. La copia trae sus tiradores y las uniones entre sus piezas, y queda elegida.
+- Las uniones ubicadas a mano vuelven a repartirse parejo al espejarlas (sus medidas se cuentan desde una punta que el espejo da vuelta): revisalas. Un componente no se puede espejar: hacelo único y desagrupalo, o espejá las piezas sueltas.
+- **Alinear:** lleva todo contra un lado (o al centro) de la caja que envuelve lo elegido: izquierda, centro o derecha (X), adelante, centro o atrás (Y), abajo, centro o arriba (Z).
+- **Distribuir:** iguala las separaciones a lo ancho, a lo profundo o a lo alto. Las dos cosas de las puntas no se mueven. Por ejemplo, para repartir parejos los estantes de un módulo, elegí la base, los estantes y el techo, y Distribuir → A lo alto. La barra de estado dice cuántos mm quedaron entre uno y otro.
 
 Todo se puede deshacer con **Ctrl + Z** y rehacer con **Ctrl + Y**. El menú dice qué se va a deshacer.
 
@@ -374,7 +388,7 @@ Escribí el comando sin hacer clic en ningún lado y apretá Enter o la barra es
 | `U`, `UNDO` / `REDO` | Deshacer / Rehacer |
 | `VS`, `VSCURRENT` | Modo realista (prender y apagar) |
 | `LA`, `LAYER`, `CAPA` | Abre el panel Etiquetas (las capas). |
-| `MI`, `MIRROR`, `SIMETRIA` | Todavía no está (llega con la herramienta Espejo). |
+| `MI`, `MIRROR`, `SIMETRIA` | Espejo de lo seleccionado: pregunta el eje (`X`, `Y` o `Z`; Enter = X) y si se deja el original (`S` = copia en espejo al costado, `N` = dar vuelta en el lugar; Enter = S). |
 
 Con un comando andando:
 

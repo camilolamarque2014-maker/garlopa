@@ -37,6 +37,19 @@ struct Globales {
     sol: [f32; 4],
     modo: [f32; 4],
     piso: [f32; 4],
+    seccion: [f32; 4],
+    color_seccion: [f32; 4],
+}
+
+/// Color (sRGB) del interior de las piezas cortadas por el plano de sección: un rojo
+/// ladrillo apagado, que se distingue de las maderas y de la selección.
+const COLOR_SECCION: [f32; 4] = [0.72, 0.30, 0.22, 1.0];
+
+/// Un plano de sección: se deja de dibujar lo que cumple `normal · p > distancia`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Seccion {
+    pub normal: Vec3,
+    pub distancia: f32,
 }
 
 /// Calidad gráfica del modo realista (ESPECIFICACION 10): cambia las sombras.
@@ -264,6 +277,12 @@ pub struct RendererVisor {
     pipeline_grilla: wgpu::RenderPipeline,
     /// El piso transparente que recibe la sombra (modo realista).
     pipeline_piso: wgpu::RenderPipeline,
+    /// Con el plano de sección: caras sin descartar las de atrás (el interior se ve
+    /// rayado), caras en rayos X y aristas, que no dibujan lo que queda del otro lado.
+    pipeline_caras_cortadas: wgpu::RenderPipeline,
+    pipeline_caras_transparentes_cortadas: wgpu::RenderPipeline,
+    pipeline_aristas_cortadas: wgpu::RenderPipeline,
+    seccion: Option<Seccion>,
     /// Solo profundidad, desde el sol.
     pipeline_sombras: wgpu::RenderPipeline,
     /// El grupo del pase de sombras: solo los uniformes (el mapa no puede estar a la vez
@@ -348,7 +367,7 @@ impl RendererVisor {
                 label: Some("garlopa_globales_sombras"),
                 entries: &[wgpu::BindGroupLayoutEntry {
                     binding: 0,
-                    visibility: wgpu::ShaderStages::VERTEX,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
@@ -468,6 +487,50 @@ impl RendererVisor {
             sesgo: wgpu::DepthBiasState::default(),
             mezcla: None,
         });
+        let pipeline_caras_cortadas = fabrica.crear(&ConfigPipeline {
+            etiqueta: "garlopa_caras_cortadas",
+            vs: "vs_cara",
+            fs: "fs_cara_cortada",
+            capa: capa_cara.clone(),
+            topologia: wgpu::PrimitiveTopology::TriangleList,
+            descartar_traseras: false,
+            escribe_profundidad: true,
+            comparacion: wgpu::CompareFunction::Less,
+            sesgo: wgpu::DepthBiasState {
+                constant: 2,
+                slope_scale: 1.5,
+                clamp: 0.0,
+            },
+            mezcla: None,
+        });
+        let pipeline_caras_transparentes_cortadas = fabrica.crear(&ConfigPipeline {
+            etiqueta: "garlopa_caras_transparentes_cortadas",
+            vs: "vs_cara",
+            fs: "fs_cara_cortada",
+            capa: capa_cara.clone(),
+            topologia: wgpu::PrimitiveTopology::TriangleList,
+            descartar_traseras: true,
+            escribe_profundidad: false,
+            comparacion: wgpu::CompareFunction::Less,
+            sesgo: wgpu::DepthBiasState {
+                constant: 2,
+                slope_scale: 1.5,
+                clamp: 0.0,
+            },
+            mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
+        });
+        let pipeline_aristas_cortadas = fabrica.crear(&ConfigPipeline {
+            etiqueta: "garlopa_aristas_cortadas",
+            vs: "vs_linea",
+            fs: "fs_linea_cortada",
+            capa: capa_linea.clone(),
+            topologia: wgpu::PrimitiveTopology::LineList,
+            descartar_traseras: false,
+            escribe_profundidad: true,
+            comparacion: wgpu::CompareFunction::LessEqual,
+            sesgo: wgpu::DepthBiasState::default(),
+            mezcla: None,
+        });
         // Como las aristas, pero con mezcla: el lado negativo de cada eje es tenue.
         let pipeline_ejes = fabrica.crear(&ConfigPipeline {
             etiqueta: "garlopa_ejes",
@@ -525,6 +588,10 @@ impl RendererVisor {
             pipeline_ejes,
             pipeline_grilla,
             pipeline_piso,
+            pipeline_caras_cortadas,
+            pipeline_caras_transparentes_cortadas,
+            pipeline_aristas_cortadas,
+            seccion: None,
             pipeline_sombras,
             grupo_sombras,
             muestreo_sombras,
@@ -636,6 +703,11 @@ impl RendererVisor {
             && self.modo.calidad.lado_sombras() == Some(self.sombras.lado)
     }
 
+    /// El plano de sección (o ninguno).
+    pub fn poner_seccion(&mut self, seccion: Option<Seccion>) {
+        self.seccion = seccion;
+    }
+
     /// Rayos X: las caras de las piezas al final, transparentes (su opacidad viene en los
     /// colores).
     pub fn poner_rayos_x(&mut self, rayos_x: bool) {
@@ -721,6 +793,10 @@ impl RendererVisor {
                 },
             ],
             piso: self.piso.as_ref().map_or([0.0; 4], |(_, d)| *d),
+            seccion: self.seccion.map_or([0.0, 0.0, 0.0, 1.0], |s| {
+                [s.normal.x, s.normal.y, s.normal.z, s.distancia]
+            }),
+            color_seccion: COLOR_SECCION,
         };
         queue.write_buffer(&self.uniformes, 0, bytemuck::bytes_of(&globales));
 
@@ -792,10 +868,22 @@ impl RendererVisor {
             // ejes donde coinciden, como en SketchUp) y la grilla al final, sin escribir
             // profundidad. En rayos X las caras de las piezas pasan al final, transparentes:
             // los herrajes y las aristas de atrás se ven a través.
-            let pipeline_piezas = if self.rayos_x {
-                &self.pipeline_caras_transparentes
+            let cortado = self.seccion.is_some();
+            let pipeline_piezas = match (self.rayos_x, cortado) {
+                (true, false) => &self.pipeline_caras_transparentes,
+                (true, true) => &self.pipeline_caras_transparentes_cortadas,
+                (false, false) => &self.pipeline_caras,
+                (false, true) => &self.pipeline_caras_cortadas,
+            };
+            // Los herrajes y las aristas del modelo también se cortan; la vista previa, los
+            // ejes y la grilla no.
+            let (pipeline_herrajes, pipeline_aristas_modelo) = if cortado {
+                (
+                    &self.pipeline_caras_cortadas,
+                    &self.pipeline_aristas_cortadas,
+                )
             } else {
-                &self.pipeline_caras
+                (&self.pipeline_caras, &self.pipeline_aristas)
             };
             let sin_caras: Option<Malla> = None;
             let (caras_modelo, caras_moviles) = if self.modo.solo_aristas {
@@ -815,12 +903,12 @@ impl RendererVisor {
             for (pipeline, malla) in antes
                 .iter()
                 .chain(&[
-                    (&self.pipeline_caras, &self.modelo.herrajes),
-                    (&self.pipeline_caras, &self.moviles.herrajes),
+                    (pipeline_herrajes, &self.modelo.herrajes),
+                    (pipeline_herrajes, &self.moviles.herrajes),
                     (&self.pipeline_caras, &self.temporal_caras),
                     (&self.pipeline_ejes, &self.ejes),
-                    (&self.pipeline_aristas, &self.modelo.aristas),
-                    (&self.pipeline_aristas, &self.moviles.aristas),
+                    (pipeline_aristas_modelo, &self.modelo.aristas),
+                    (pipeline_aristas_modelo, &self.moviles.aristas),
                     (&self.pipeline_aristas, &self.temporal_aristas),
                 ])
                 .chain(despues)
@@ -912,7 +1000,13 @@ fn crear_pipeline_sombras(
             },
         }),
         multisample: wgpu::MultisampleState::default(),
-        fragment: None,
+        // Sin color: solo descarta lo que saca el plano de sección.
+        fragment: Some(wgpu::FragmentState {
+            module: modulo,
+            entry_point: Some("fs_sombra"),
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+            targets: &[],
+        }),
         multiview_mask: None,
         cache: None,
     })

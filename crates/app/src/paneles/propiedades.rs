@@ -135,7 +135,16 @@ fn una_pieza(
         });
 
     ui.add_space(8.0);
-    ui.label(RichText::new(t::PROP_MEDIDAS).strong());
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(t::PROP_MEDIDAS).strong());
+        if p.bloqueada {
+            ui.label(
+                RichText::new(format!("{} {}", t::ICONO_BLOQUEADA, t::PROP_BLOQUEADA))
+                    .color(paleta.texto_tenue),
+            )
+            .on_hover_text(t::AYUDA_BLOQUEAR);
+        }
+    });
     let mut nuevas = p.medidas;
     let mut cambio = false;
     egui::Grid::new("propiedades_medidas")
@@ -459,6 +468,10 @@ fn cambiar_material(doc: &mut Documento, piezas: &[Pieza], id: IdMaterial) {
 }
 
 fn aplicar_medidas(doc: &mut Documento, p: &Pieza, medidas: Medidas) {
+    if doc.avisar_si_bloqueadas(&[p.id]) {
+        // El campo vuelve a mostrar la medida de la pieza.
+        return;
+    }
     match p.con_medidas(medidas) {
         Some(nueva) => {
             doc.editar_piezas(vec![nueva], t::ACCION_CAMBIAR_MEDIDAS);

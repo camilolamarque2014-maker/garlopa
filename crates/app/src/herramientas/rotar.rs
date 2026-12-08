@@ -206,6 +206,10 @@ impl Rotar {
                     doc.avisar(t::MENSAJE_NADA_PARA_MOVER.to_owned());
                     return;
                 }
+                // Lo bloqueado no se gira (copiarlo girado, sí).
+                if !self.copia && doc.avisar_si_bloqueadas(&ids) {
+                    return;
+                }
                 if doc.seleccion().is_empty() {
                     doc.seleccionar(ids.iter().copied(), false);
                 }

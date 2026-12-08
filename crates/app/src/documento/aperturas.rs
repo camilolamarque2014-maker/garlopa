@@ -40,6 +40,11 @@ impl Documento {
             return;
         }
         self.chocando = choques::chocando(&self.proyecto, &self.moviles, &self.aperturas);
+        self.abiertas = self
+            .calcular_abiertas()
+            .into_iter()
+            .map(|p| (p.id, p))
+            .collect();
         self.clave_chocando = Some(clave);
     }
 
@@ -178,6 +183,10 @@ impl Documento {
 
     /// Las piezas de los cajones y puertas abiertos, en su lugar abierto.
     pub fn piezas_abiertas(&self) -> Vec<Pieza> {
+        self.abiertas.values().cloned().collect()
+    }
+
+    fn calcular_abiertas(&self) -> Vec<Pieza> {
         let mut v = Vec::new();
         for m in &self.moviles.moviles {
             let f = self.apertura(m.union);

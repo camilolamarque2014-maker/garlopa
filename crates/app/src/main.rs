@@ -30,6 +30,7 @@ mod paneles;
 mod preferencias;
 mod simulador;
 mod tema;
+mod ventana_habitacion;
 mod visor;
 
 use cadenas as t;

@@ -20,7 +20,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Versión del esquema que escribe esta app.
-pub const VERSION_FORMATO: u32 = 7;
+pub const VERSION_FORMATO: u32 = 8;
 /// Extensión de los archivos de proyecto, sin el punto.
 pub const EXTENSION: &str = "garlopa";
 
@@ -313,7 +313,7 @@ type Migracion = fn(&mut Value) -> Result<(), String>;
 
 /// `MIGRACIONES[n]` lleva `proyecto.json` del formato `n` al `n + 1`.
 const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [
-    de_0_a_1, de_1_a_2, de_2_a_3, de_3_a_4, de_4_a_5, de_5_a_6, de_6_a_7,
+    de_0_a_1, de_1_a_2, de_2_a_3, de_3_a_4, de_4_a_5, de_5_a_6, de_6_a_7, de_7_a_8,
 ];
 
 fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
@@ -383,6 +383,12 @@ fn de_5_a_6(_proyecto: &mut Value) -> Result<(), String> {
 /// Formato 7: el proyecto suma `tiradores` y las bisagras, su `apertura`. Un archivo del
 /// formato 6 no los tiene: sin tiradores, y las bisagras se abren a 90°.
 fn de_6_a_7(_proyecto: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+/// Formato 8: el proyecto suma `habitacion` (opcional). Un archivo del formato 7 no la
+/// tiene: sin habitación.
+fn de_7_a_8(_proyecto: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
@@ -538,6 +544,7 @@ mod tests {
         Comando::Lote(vec![
             Comando::CrearCotas(vec![cota]),
             Comando::CrearGuias(vec![guia]),
+            Comando::CambiarHabitacion(Some(Box::new(nucleo::Habitacion::alrededor(None)))),
         ])
         .aplicar(&mut p)
         .unwrap_or_else(|e| panic!("{e}"));

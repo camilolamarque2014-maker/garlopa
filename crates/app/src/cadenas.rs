@@ -259,6 +259,54 @@ pub const PESTANA_ARBOL: &str = "Árbol de piezas";
 pub const PESTANA_MATERIALES: &str = "Materiales";
 pub const PESTANA_UNIONES: &str = "Herrajes y ensambles";
 pub const PESTANA_ETIQUETAS: &str = "Etiquetas";
+
+// --- Habitación ---
+pub const VER_HABITACION: &str = "Habitación…";
+pub const VER_MOSTRAR_HABITACION: &str = "Mostrar la habitación";
+pub const HAB_TITULO: &str = "Habitación";
+pub const HAB_SIN: &str = "Todavía no hay habitación. Sirve para ver cómo queda el mueble, para ver si las puertas y los cajones chocan contra la pared y para saber si el anclaje antivuelco tiene una pared detrás.";
+pub const HAB_CREAR: &str = "Crear alrededor del mueble";
+pub const HAB_VISIBLE: &str = "Mostrar (apagada no se dibuja ni choca)";
+pub const HAB_ANCHO: &str = "Ancho (X)";
+pub const HAB_PROFUNDIDAD: &str = "Profundidad (Y)";
+pub const HAB_ALTO: &str = "Alto";
+pub const HAB_ESPESOR: &str = "Espesor de pared";
+pub const HAB_ESQUINA_X: &str = "Esquina X";
+pub const HAB_ESQUINA_Y: &str = "Esquina Y";
+pub const HAB_ESQUINA_AYUDA: &str = "Dónde está la esquina interior izquierda del frente. Las medidas son interiores, de pared a pared.";
+pub const HAB_PAREDES: &str = "Paredes:";
+pub const HAB_FONDO: &str = "Fondo";
+pub const HAB_IZQUIERDA: &str = "Izquierda";
+pub const HAB_DERECHA: &str = "Derecha";
+pub const HAB_FRENTE: &str = "Frente";
+pub const HAB_PISO: &str = "Piso";
+pub const HAB_ZOCALO: &str = "Zócalo: alto";
+pub const HAB_ZOCALO_AYUDA: &str =
+    "Con alto 0 no hay zócalo. Un mueble contra la pared lo tiene que salvar.";
+pub const HAB_ZOCALO_ESPESOR: &str = "espesor";
+pub const HAB_ABERTURAS: &str = "Puertas y ventanas";
+pub const HAB_ABERTURAS_AYUDA: &str =
+    "«Desde» se mide desde la esquina que queda a la izquierda mirando la pared desde adentro.";
+pub const HAB_PARED: &str = "Pared";
+pub const HAB_DESDE: &str = "Desde";
+pub const HAB_ANCHO_ABERTURA: &str = "Ancho";
+pub const HAB_ALTO_ABERTURA: &str = "Alto";
+pub const HAB_ANTEPECHO: &str = "Antepecho";
+pub const HAB_PUERTA: &str = "Puerta";
+pub const HAB_VENTANA: &str = "Ventana";
+pub const HAB_BORRAR_ABERTURA: &str = "Sacar esta abertura";
+pub const HAB_AGREGAR_PUERTA: &str = "Agregar puerta";
+pub const HAB_AGREGAR_VENTANA: &str = "Agregar ventana";
+pub const HAB_NO_ENTRA: &str =
+    "No entra en ninguna pared: achicá otra abertura o agrandá la habitación.";
+pub const HAB_INVALIDA: &str = "Así no se puede: revisá que las medidas no sean 0 y que cada puerta o ventana entre en su pared, sin pisarse con otra ni pasar del alto.";
+pub const HAB_AL_FONDO: &str = "Mueble contra el fondo";
+pub const HAB_AL_FONDO_AYUDA: &str =
+    "Corre la habitación para que la pared del fondo quede pegada a la parte de atrás del mueble.";
+pub const HAB_QUITAR: &str = "Quitar la habitación";
+pub const ACCION_HABITACION: &str = "Cambiar la habitación";
+pub const ACCION_HABITACION_CREAR: &str = "Crear la habitación";
+pub const ACCION_HABITACION_QUITAR: &str = "Quitar la habitación";
 pub const DOCK_CERRAR: &str = "Cerrar";
 pub const DOCK_SOLTAR: &str = "Soltar en una ventana";
 pub const DOCK_OCULTAR_BARRA: &str = "Ocultar la barra de pestañas";
@@ -1987,6 +2035,36 @@ pub fn explicacion_vuelco(
 }
 
 /// «tirador de Frente del cajón».
+/// El nombre de una parte de la habitación en los mensajes de choque.
+pub fn parte_habitacion(parte: nucleo::habitacion::Parte) -> &'static str {
+    use nucleo::habitacion::{Lado, Parte};
+    match parte {
+        Parte::Pared(Lado::Fondo) => "la pared del fondo",
+        Parte::Pared(Lado::Izquierda) => "la pared izquierda",
+        Parte::Pared(Lado::Derecha) => "la pared derecha",
+        Parte::Pared(Lado::Frente) => "la pared del frente",
+        Parte::Zocalo(Lado::Fondo) => "el zócalo del fondo",
+        Parte::Zocalo(Lado::Izquierda) => "el zócalo de la izquierda",
+        Parte::Zocalo(Lado::Derecha) => "el zócalo de la derecha",
+        Parte::Zocalo(Lado::Frente) => "el zócalo del frente",
+        Parte::Piso => "el piso",
+    }
+}
+
+pub const ANCLAJE_SIN_PARED: &str =
+    "El anclaje no tiene una pared detrás: corré la habitación o el mueble (Ver → Habitación…).";
+
+pub fn anclaje_lejos(pared: &str, mm: f64) -> String {
+    format!(
+        "El anclaje está a {} mm de {pared}: para atornillarlo, el mueble tiene que quedar contra la pared.",
+        nucleo::medida::formatear(mm, 0)
+    )
+}
+
+pub fn anclaje_en(pared: &str) -> String {
+    format!("Anclado a {pared}.")
+}
+
 pub fn tirador_de(pieza: &str) -> String {
     format!("tirador de {pieza}")
 }

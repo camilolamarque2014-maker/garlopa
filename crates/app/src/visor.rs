@@ -330,6 +330,8 @@ impl Visor {
                     simulacion::choques::Cosa::Tirador(id) => {
                         ajustes.tiradores_rojos.insert(*id);
                     }
+                    // La pared no se pinta: se ve la puerta o el cajón en rojo.
+                    simulacion::choques::Cosa::Habitacion(_) => {}
                 }
             }
             if let Some(s) = &self.simulacion {

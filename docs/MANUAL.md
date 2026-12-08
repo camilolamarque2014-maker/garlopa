@@ -275,13 +275,26 @@ El panel calcula si el mueble se cae hacia adelante en distintos escenarios, que
 - **Fuerza horizontal arriba:** alguien que se apoya o tira (44,5 N, del mismo ensayo).
 - **Con las cargas de uso:** las que pusiste con Cargas.
 
-Muestra si vuelca o no, el peso, el margen hasta el borde, la fuerza que lo vuelca y el ángulo crítico. Con **Agregar anclaje a la pared** se pone un anclaje atrás y arriba, y el mueble deja de volcar. En el visor, con Ver simulación, se ven el centro de masa, la base de apoyo y el borde por donde volcaría.
+Muestra si vuelca o no, el peso, el margen hasta el borde, la fuerza que lo vuelca y el ángulo crítico. Con **Agregar anclaje a la pared** se pone un anclaje atrás y arriba, y el mueble deja de volcar. Si hay habitación, el panel dice si el anclaje tiene una pared detrás y avisa si el mueble queda a más de 5 cm de la pared. En el visor, con Ver simulación, se ven el centro de masa, la base de apoyo y el borde por donde volcaría.
 
 Si vuelca, **Ver cómo vuelca** muestra una animación del mueble cayendo (hecha con rapier, como un solo cuerpo rígido). Es solo para mirar: el resultado es el del cálculo. Mientras cae no se ven los herrajes, y un cajón abierto puede atravesar el piso.
 
 ### Choques al abrir
 
-La sección **Choques al abrir** abre cada puerta y cada cajón por separado, con el resto cerrado, y busca si choca con otra pieza o con un tirador. Para cada choque dice qué choca con qué y a cuántos grados o milímetros. El botón **Ver** abre esa puerta o ese cajón hasta el choque.
+La sección **Choques al abrir** abre cada puerta y cada cajón por separado, con el resto cerrado, y busca si choca con otra pieza, con un tirador o, si hay habitación, con una pared o el zócalo. Para cada choque dice qué choca con qué y a cuántos grados o milímetros. El botón **Ver** abre esa puerta o ese cajón hasta el choque.
+
+### La habitación
+
+En **Ver → Habitación…** se arma una habitación simple alrededor del mueble: paredes, piso, zócalo, puertas y ventanas. Sirve para ver cómo queda el mueble, para que **Probar** y los choques avisen si una puerta o un cajón da contra la pared, y para saber si el anclaje antivuelco tiene una pared detrás.
+
+- **Crear alrededor del mueble** propone una habitación de ejemplo con el mueble contra la pared del fondo (las medidas se cambian). Arranca con el fondo y la pared derecha, que desde la vista isométrica quedan detrás del mueble.
+- Las medidas son **interiores**, de pared a pared. Cada pared se prende o se apaga, y con alto 0 no hay zócalo.
+- En cada puerta o ventana, **Desde** es la distancia a la esquina que queda a la izquierda mirando esa pared desde adentro. Las ventanas tienen **antepecho** (la altura desde el piso).
+- **Mueble contra el fondo** corre la habitación para que la parte de atrás del mueble quede contra la pared (o contra su zócalo).
+- Los cambios se pasan al modelo al soltar el campo, y se deshacen con Ctrl + Z.
+- **Ver → Mostrar la habitación** la apaga sin borrarla. Apagada, no se dibuja ni choca.
+
+La habitación se guarda con el proyecto, pero no va al despiece, a los planos ni al STL/OBJ.
 
 ## 10. Despiece, compras y planos
 

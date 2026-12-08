@@ -14,7 +14,8 @@ Está hecha para alumnos y profesores de escuelas técnicas de Argentina. Si ven
 - **Modo realista:** la veta de cada madera, orientada según la pieza, con sol y sombra; se alterna con el modo técnico (liviano) con un botón o la tecla Z.
 - **Maderas y tableros reales:** 31 maderas y 8 tipos de tablero, con densidad, resistencia y medidas comerciales, cada dato con su fuente.
 - **Uniones y herrajes:** tarugos, tornillos, minifix, tornillo oculto, bisagras de cazoleta, correderas, sistema 32, ranuras, rebajes, caja y espiga, media madera, cola de milano, ingletes y más. Los agujeros y los cortes se ven en la pieza (con Rayos X, por dentro). La app te dice cuáles podés hacer con las herramientas de tu taller.
-- **Tiradores, puertas y cajones:** manijas y pomos; con la herramienta Probar se abren las puertas y los cajones con el mouse, y la app avisa si algo choca al abrirse.
+- **Tiradores, puertas y cajones:** manijas y pomos; con la herramienta Probar se abren las puertas y los cajones con el mouse, y la app avisa si algo choca al abrirse, también contra las paredes.
+- **Habitación:** paredes, piso, zócalo, puerta y ventana simples alrededor del mueble, para ver cómo queda y si el anclaje antivuelco tiene una pared detrás.
 - **Simulación:** cuánto se flexiona un estante con su carga (con un semáforo y la deformación exagerada en colores), cuánto peso sostiene cada unión contra lo que declara el fabricante, y si el mueble vuelca, con los escenarios del ensayo ASTM F2057-23 y una animación de cómo cae.
 - **Despiece y compras:** lista de cortes, placas, herrajes, tapacanto y cola, en CSV o PDF.
 - **Planos:** láminas en PDF con vistas en método E (ISO-E), líneas ocultas, cotas y rótulo IRAM; una lámina por pieza con sus mecanizados.

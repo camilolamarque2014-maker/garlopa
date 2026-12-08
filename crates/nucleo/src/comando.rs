@@ -11,6 +11,7 @@ use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
 use crate::dibujo::Planos;
 use crate::grupo::{Grupo, IdGrupo};
+use crate::habitacion::Habitacion;
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
 use crate::proyecto::{Etiqueta, Proyecto};
@@ -77,6 +78,8 @@ pub enum Comando {
     BorrarEtiquetas(Vec<IdEtiqueta>),
     /// Cambia etiquetas que ya existen (el nombre o si se ven).
     ReemplazarEtiquetas(Vec<Etiqueta>),
+    /// Pone, cambia o saca la habitación.
+    CambiarHabitacion(Option<Box<Habitacion>>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -150,6 +153,8 @@ pub enum ErrorModelo {
     TiradorInvalido(IdTirador),
     #[error("la pieza {0:?} tiene tiradores: primero hay que borrarlos")]
     PiezaConTiradores(IdPieza),
+    #[error("la habitación tiene medidas inválidas o aberturas que no entran")]
+    HabitacionInvalida,
     #[error("la etiqueta {0:?} no existe")]
     EtiquetaInexistente(IdEtiqueta),
     #[error("ya hay una etiqueta con el id {0:?}")]
@@ -477,6 +482,14 @@ impl Comando {
                     validar_tirador(proyecto, t)?;
                 }
             }
+            Comando::CambiarHabitacion(h) => {
+                if h.as_ref().is_some_and(|h| !h.es_valida()) {
+                    return Err(ErrorModelo::HabitacionInvalida);
+                }
+                if h.as_deref() == proyecto.habitacion.as_ref() {
+                    return Err(ErrorModelo::Vacio);
+                }
+            }
             Comando::CrearEtiquetas(etiquetas) => {
                 if etiquetas.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -696,6 +709,10 @@ impl Comando {
                     .filter_map(|t| proyecto.tiradores.insert(t.id, t))
                     .collect();
                 Comando::ReemplazarTiradores(anteriores)
+            }
+            Comando::CambiarHabitacion(h) => {
+                let anterior = std::mem::replace(&mut proyecto.habitacion, h.map(|h| *h));
+                Comando::CambiarHabitacion(anterior.map(Box::new))
             }
             Comando::CrearEtiquetas(etiquetas) => {
                 let ids = etiquetas.iter().map(|e| e.id).collect();
@@ -1415,5 +1432,23 @@ mod tests {
         let e: Etiqueta = serde_json::from_str(r#"{"id":1,"nombre":"Cajones"}"#)
             .unwrap_or_else(|err| panic!("{err}"));
         assert!(e.visible);
+    }
+
+    #[test]
+    fn la_habitacion_se_pone_y_se_deshace() {
+        use crate::habitacion::Habitacion;
+        let mut p = Proyecto::nuevo();
+        let h = Habitacion::alrededor(None);
+        let inverso = Comando::CambiarHabitacion(Some(Box::new(h.clone())))
+            .aplicar(&mut p)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(p.habitacion.as_ref(), Some(&h));
+        inverso.aplicar(&mut p).unwrap_or_else(|e| panic!("{e}"));
+        assert!(p.habitacion.is_none());
+        let mala = Habitacion { alto: 0.0, ..h };
+        assert_eq!(
+            Comando::CambiarHabitacion(Some(Box::new(mala))).aplicar(&mut p),
+            Err(ErrorModelo::HabitacionInvalida)
+        );
     }
 }

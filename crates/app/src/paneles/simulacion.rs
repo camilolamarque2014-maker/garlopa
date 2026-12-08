@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 use egui::{Color32, RichText, Ui};
 use glam::DVec3;
 use nucleo::carga::{Anclaje, Carga, IdCarga, TipoCarga};
+use nucleo::habitacion::Parte;
 use nucleo::{Comando, IdPieza};
 use simulacion::flexion::{Calculo, ResultadoPieza, Semaforo};
 use simulacion::uniones::{Estado as EstadoUnion, Origen, ResultadoUnion};
@@ -388,12 +389,42 @@ fn seccion_vuelco(ui: &mut Ui, doc: &mut Documento, paleta: &Paleta, sim: &Simul
             });
         }
         vuelco::Estado::Anclado => {
+            pared_del_anclaje(ui, doc, paleta);
             if ui.button(t::VUELCO_SACAR_ANCLAJE).clicked() {
                 let ids = doc.proyecto.anclajes.keys().copied().collect();
                 doc.ejecutar(Comando::BorrarAnclajes(ids), t::ACCION_SACAR_ANCLAJE);
             }
         }
         vuelco::Estado::NoVuelca => {}
+    }
+}
+
+/// Hasta cuántos mm de la pared se da por bueno un anclaje: deja lugar para el zócalo o un
+/// listón separador. Es un criterio de la interfaz para avisar, no un dato técnico.
+const ANCLAJE_HASTA_PARED: f64 = 50.0;
+
+/// Con habitación, dice si cada anclaje tiene una pared detrás y a cuánto está.
+fn pared_del_anclaje(ui: &mut Ui, doc: &Documento, paleta: &Paleta) {
+    let Some(h) = &doc.proyecto.habitacion else {
+        return;
+    };
+    for a in doc.proyecto.anclajes.values() {
+        let Some(p) = doc.proyecto.pieza(a.pieza) else {
+            continue;
+        };
+        let punto = p.transformacion.aplicar(a.local);
+        let (texto, color) = match h.pared_mas_cercana(punto) {
+            None => (t::ANCLAJE_SIN_PARED.to_owned(), paleta.aviso),
+            Some((lado, d)) if d > ANCLAJE_HASTA_PARED => (
+                t::anclaje_lejos(t::parte_habitacion(Parte::Pared(lado)), d),
+                paleta.aviso,
+            ),
+            Some((lado, _)) => (
+                t::anclaje_en(t::parte_habitacion(Parte::Pared(lado))),
+                paleta.bien,
+            ),
+        };
+        ui.label(RichText::new(texto).color(color));
     }
 }
 

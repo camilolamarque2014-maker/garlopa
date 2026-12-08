@@ -32,6 +32,7 @@ use crate::paneles::{self, EstadoPaneles, lista_materiales};
 use crate::preferencias;
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
+use crate::ventana_habitacion::VentanaHabitacion;
 use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
@@ -101,6 +102,7 @@ pub struct AppGarlopa {
     editor_atajos: Option<EditorAtajos>,
     dialogo_datos: Option<DialogoDatos>,
     mostrar_preferencias: bool,
+    ventana_habitacion: Option<VentanaHabitacion>,
 }
 
 /// Diálogo "Pieza con medidas…".
@@ -278,6 +280,7 @@ impl AppGarlopa {
             editor_atajos: None,
             dialogo_datos: None,
             mostrar_preferencias: false,
+            ventana_habitacion: None,
         };
         // Archivos recientes y guardado automático de la última vez (en las corridas de
         // prueba no se leen, para no mezclar).
@@ -389,6 +392,18 @@ impl AppGarlopa {
             }
             app.doc.seleccionar(estante, false);
             disposicion::mostrar(&mut app.dock, Pestana::Etiquetas);
+        }
+        // Solo para desarrollo: `GARLOPA_HABITACION` pone la habitación de ejemplo
+        // alrededor del mueble (`GARLOPA_HABITACION=ventana` abre también su ventana).
+        if let Ok(valor) = std::env::var("GARLOPA_HABITACION") {
+            let h = nucleo::Habitacion::alrededor(app.doc.proyecto.caja_envolvente());
+            app.doc.ejecutar(
+                Comando::CambiarHabitacion(Some(Box::new(h))),
+                t::ACCION_HABITACION_CREAR,
+            );
+            if valor == "ventana" {
+                app.ventana_habitacion = Some(VentanaHabitacion::default());
+            }
         }
         // Solo para desarrollo: `GARLOPA_VUELCO` trae el panel Simulación al frente y marca
         // escenarios de vuelco por letra: `a` abiertos, `c` carga en el cajón, `f` fuerza
@@ -1232,6 +1247,22 @@ impl AppGarlopa {
         {
             self.visor.alternar_flechas_veta();
         }
+        if ui.button(t::VER_HABITACION).clicked() {
+            self.ventana_habitacion = Some(VentanaHabitacion::default());
+        }
+        if let Some(h) = self.doc.proyecto.habitacion.clone() {
+            let mut visible = h.visible;
+            if ui
+                .checkbox(&mut visible, t::VER_MOSTRAR_HABITACION)
+                .clicked()
+            {
+                let h = nucleo::Habitacion { visible, ..h };
+                self.doc.ejecutar(
+                    Comando::CambiarHabitacion(Some(Box::new(h))),
+                    t::ACCION_HABITACION,
+                );
+            }
+        }
         ui.checkbox(&mut self.ver_simulacion, t::VER_SIMULACION)
             .on_hover_text(t::AYUDA_VER_SIMULACION);
         if ui
@@ -2024,6 +2055,11 @@ impl eframe::App for AppGarlopa {
         }
         if self.mostrar_preferencias {
             self.ventana_preferencias(&ctx);
+        }
+        if let Some(v) = &mut self.ventana_habitacion
+            && !v.mostrar(&ctx, &mut self.doc, &self.paleta)
+        {
+            self.ventana_habitacion = None;
         }
         if let Some(b) = &mut self.bienvenida {
             match b.mostrar(

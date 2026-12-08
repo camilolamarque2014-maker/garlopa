@@ -35,6 +35,12 @@ const COLOR_TARUGO: [u8; 3] = [214, 178, 120];
 /// La excéntrica del minifix suele ser de zamak, más clara que los tornillos.
 const COLOR_EXCENTRICA: [u8; 3] = [190, 192, 196];
 const COLOR_METAL: [u8; 3] = [150, 154, 160];
+/// Colores de la habitación (solo para dibujar): paredes blanco tiza, zócalo blanco, piso
+/// de madera clara y aristas grises, que no compiten con las del mueble.
+const COLOR_PARED: [u8; 3] = [228, 225, 218];
+const COLOR_ZOCALO: [u8; 3] = [245, 245, 242];
+const COLOR_PISO: [u8; 3] = [176, 150, 118];
+const COLOR_ARISTA_HABITACION: [u8; 3] = [120, 120, 124];
 
 /// La geometría del modelo, armada solo cuando cambia el modelo (no con la selección).
 #[derive(Default)]
@@ -121,6 +127,9 @@ pub fn geometria_del_proyecto(
     g.escena.veta = None;
     if flechas_veta {
         agregar_flechas_veta(&mut g.escena, doc, reemplazadas, flecha);
+    }
+    if let Some(h) = doc.proyecto.habitacion.as_ref().filter(|h| h.visible) {
+        agregar_habitacion(&mut g.escena, h);
     }
     for h in &herrajes {
         agregar_herraje(&mut g.escena, h, None);
@@ -377,6 +386,112 @@ pub fn agregar_tirador(e: &mut Escena, t: &nucleo::Tirador, p: &Pieza, color: Op
     for tri in herrajes::triangulos_tirador(t, p) {
         e.agregar_triangulo_herraje(tri.map(DVec3::as_vec3), c);
     }
+}
+
+/// Paredes, zócalo y piso. No se eligen con el mouse (van sin pieza).
+fn agregar_habitacion(e: &mut Escena, h: &nucleo::Habitacion) {
+    use nucleo::habitacion::Parte;
+    for c in h.cajas() {
+        let color = srgb(match c.parte {
+            Parte::Pared(_) => COLOR_PARED,
+            Parte::Zocalo(_) => COLOR_ZOCALO,
+            Parte::Piso => COLOR_PISO,
+        });
+        agregar_caja(e, c.min.as_vec3(), c.max.as_vec3(), color);
+        // El zócalo y el piso con todas sus aristas; las paredes, con su contorno.
+        if c.parte != Parte::Piso && !matches!(c.parte, Parte::Pared(_)) {
+            for (a, b) in aristas_caja(c.min.as_vec3(), c.max.as_vec3()) {
+                e.agregar_linea(a, b, srgb(COLOR_ARISTA_HABITACION));
+            }
+        }
+    }
+    for (a, b) in h.aristas() {
+        e.agregar_linea(a.as_vec3(), b.as_vec3(), srgb(COLOR_ARISTA_HABITACION));
+    }
+}
+
+/// Una caja alineada con los ejes, con sus seis caras hacia afuera.
+fn agregar_caja(e: &mut Escena, a: Vec3, b: Vec3, color: Color) {
+    let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let caras = [
+        (
+            [
+                p(a.x, a.y, a.z),
+                p(a.x, b.y, a.z),
+                p(b.x, b.y, a.z),
+                p(b.x, a.y, a.z),
+            ],
+            Vec3::NEG_Z,
+        ),
+        (
+            [
+                p(a.x, a.y, b.z),
+                p(b.x, a.y, b.z),
+                p(b.x, b.y, b.z),
+                p(a.x, b.y, b.z),
+            ],
+            Vec3::Z,
+        ),
+        (
+            [
+                p(a.x, a.y, a.z),
+                p(b.x, a.y, a.z),
+                p(b.x, a.y, b.z),
+                p(a.x, a.y, b.z),
+            ],
+            Vec3::NEG_Y,
+        ),
+        (
+            [
+                p(a.x, b.y, a.z),
+                p(a.x, b.y, b.z),
+                p(b.x, b.y, b.z),
+                p(b.x, b.y, a.z),
+            ],
+            Vec3::Y,
+        ),
+        (
+            [
+                p(a.x, a.y, a.z),
+                p(a.x, a.y, b.z),
+                p(a.x, b.y, b.z),
+                p(a.x, b.y, a.z),
+            ],
+            Vec3::NEG_X,
+        ),
+        (
+            [
+                p(b.x, a.y, a.z),
+                p(b.x, b.y, a.z),
+                p(b.x, b.y, b.z),
+                p(b.x, a.y, b.z),
+            ],
+            Vec3::X,
+        ),
+    ];
+    for (esquinas, normal) in caras {
+        e.agregar_cuadrilatero(esquinas, normal, color);
+    }
+}
+
+/// Las doce aristas de una caja alineada con los ejes.
+fn aristas_caja(a: Vec3, b: Vec3) -> Vec<(Vec3, Vec3)> {
+    let esquina = |i: usize| {
+        Vec3::new(
+            if i & 1 == 0 { a.x } else { b.x },
+            if i & 2 == 0 { a.y } else { b.y },
+            if i & 4 == 0 { a.z } else { b.z },
+        )
+    };
+    let mut v = Vec::new();
+    for i in 0..8 {
+        for bit in [1, 2, 4] {
+            if i & bit == 0 {
+                v.push((esquina(i), esquina(i | bit)));
+            }
+        }
+    }
+    v
 }
 
 /// El color sRGB con que se ve un herraje (también en el OBJ).

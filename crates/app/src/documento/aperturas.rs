@@ -71,6 +71,7 @@ impl Documento {
                     .map_or_else(String::new, |p| p.nombre.clone());
                 t::tirador_de(&pieza)
             }
+            Cosa::Habitacion(parte) => t::parte_habitacion(parte).to_owned(),
         }
     }
 

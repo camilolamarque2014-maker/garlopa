@@ -11,11 +11,13 @@
 //!   ese paso y el anterior se afina por bisección hasta [`PRECISION`] (0,1° o 0,1 mm).
 //! - **Barrido:** cada móvil por separado, con el resto cerrado.
 //!
-//! Las paredes de la habitación se suman cuando exista (Fase 6).
+//! - **Habitación:** si está visible, sus paredes y su zócalo son obstáculos (el piso no:
+//!   el mueble se apoya en él).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DMat3, DQuat, DVec3};
+use nucleo::habitacion::Parte;
 use nucleo::pieza::Movimiento;
 use nucleo::{IdPieza, IdTirador, IdUnion, Pieza, Proyecto};
 use rapier3d::parry::math::{Pose, Rotation, Vector};
@@ -39,6 +41,8 @@ const MUESTRAS_GIRO: f64 = 72.0;
 pub enum Cosa {
     Pieza(IdPieza),
     Tirador(IdTirador),
+    /// Una pared o el zócalo de la habitación.
+    Habitacion(Parte),
 }
 
 /// Una caja orientada: centro y tres semiejes perpendiculares (en el modelo).
@@ -275,6 +279,27 @@ fn todos(
     v
 }
 
+/// Las paredes y el zócalo de la habitación visible, como obstáculos.
+fn habitacion(proyecto: &Proyecto) -> Vec<Cuerpo> {
+    let Some(h) = proyecto.habitacion.as_ref().filter(|h| h.visible) else {
+        return Vec::new();
+    };
+    h.cajas()
+        .into_iter()
+        .filter(|c| c.parte != Parte::Piso)
+        .map(|c| {
+            let m = (c.max - c.min) * 0.5;
+            Cuerpo {
+                cosa: Cosa::Habitacion(c.parte),
+                caja: Caja {
+                    centro: (c.min + c.max) * 0.5,
+                    semiejes: [DVec3::X * m.x, DVec3::Y * m.y, DVec3::Z * m.z],
+                },
+            }
+        })
+        .collect()
+}
+
 /// Las piezas unidas a las del móvil por alguna unión (la del herraje, por ejemplo): se
 /// tocan a propósito.
 fn unidas(proyecto: &Proyecto, movil: &Movil) -> BTreeSet<IdPieza> {
@@ -310,12 +335,13 @@ pub fn cuerpos(
         }
         let ignorar = match c.cosa {
             Cosa::Pieza(id) => unidas.contains(&id),
-            Cosa::Tirador(_) => false,
+            Cosa::Tirador(_) | Cosa::Habitacion(_) => false,
         };
         if !ignorar {
             obstaculos.push(c);
         }
     }
+    obstaculos.extend(habitacion(proyecto));
     (propios, obstaculos)
 }
 
@@ -359,6 +385,7 @@ pub fn chocando(
     }
     let ahora = todos(proyecto, moviles, aperturas);
     let cerrado = todos(proyecto, moviles, &BTreeMap::new());
+    let paredes = habitacion(proyecto);
     for m in abiertos {
         let unidas = unidas(proyecto, m);
         let propios: Vec<usize> = (0..ahora.len())
@@ -380,6 +407,14 @@ pub fn chocando(
                 {
                     rojas.insert(ahora[i].1.cosa);
                     rojas.insert(ahora[j].1.cosa);
+                }
+            }
+            for w in &paredes {
+                let origen = ahora[i].1.caja.centro;
+                if se_cruzan(&ahora[i].1.caja, &w.caja, origen)
+                    && !se_cruzan(&cerrado[i].1.caja, &w.caja, origen)
+                {
+                    rojas.insert(ahora[i].1.cosa);
                 }
             }
         }
@@ -503,5 +538,60 @@ mod tests {
             caja: caja([100.0, -30.0, 50.0], [300.0, -10.0, 900.0]),
         }];
         assert!(primer_choque(&cajon, &propios, &obstaculos).is_none());
+    }
+
+    #[test]
+    fn la_puerta_choca_con_la_pared() {
+        // La puerta del primer test (400 de ancho, bisagras en x = 0, gira hacia −Y) con
+        // una pared a la izquierda, con la cara interior en x = −100. Pasados los 90°, lo
+        // más a la izquierda de la puerta es su esquina de afuera, a 400 cos θ: toca la
+        // pared cuando 400 cos θ = −100, θ = 104,48°. Con las cajas achicadas 0,25 mm, la
+        // esquina está a (399,75; 0,25) del pivote y la cara de la pared en x = −100,25:
+        // 399,75 cos θ + 0,25 sen θ = −100,25 da θ = 104,56°.
+        use nucleo::habitacion::{Habitacion, Lado};
+        let mut p = Proyecto::nuevo();
+        p.habitacion = Some(Habitacion {
+            visible: true,
+            origen: [-100.0, -1000.0],
+            ancho: 2000.0,
+            profundidad: 1000.0,
+            alto: 2500.0,
+            espesor: 150.0,
+            paredes: [false, true, false, false],
+            piso: true,
+            zocalo_alto: 0.0,
+            zocalo_espesor: 10.0,
+            aberturas: Vec::new(),
+        });
+        let paredes = habitacion(&p);
+        assert_eq!(paredes.len(), 1, "el piso no es obstáculo");
+        assert_eq!(
+            paredes[0].cosa,
+            Cosa::Habitacion(Parte::Pared(Lado::Izquierda))
+        );
+        let puerta = Movil {
+            union: IdUnion(1),
+            piezas: vec![IdPieza(1)],
+            cuerpo: IdPieza(9),
+            afuera: DVec3::NEG_Y,
+            tipo: Tipo::Puerta {
+                pivote: DVec3::new(0.0, -18.0, 0.0),
+                eje: DVec3::Z,
+                apertura: 170f64.to_radians(),
+                signo: -1.0,
+            },
+        };
+        let propios = [Cuerpo {
+            cosa: Cosa::Pieza(IdPieza(1)),
+            caja: caja([0.0, -18.0, 0.0], [400.0, 0.0, 600.0]),
+        }];
+        let c = primer_choque(&puerta, &propios, &paredes)
+            .unwrap_or_else(|| panic!("tiene que chocar"));
+        assert!((c.valor - 104.56).abs() <= PRECISION, "{}", c.valor);
+        // Apagada, la habitación no choca.
+        if let Some(h) = &mut p.habitacion {
+            h.visible = false;
+        }
+        assert!(habitacion(&p).is_empty());
     }
 }

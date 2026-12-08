@@ -10,6 +10,7 @@ use crate::cota::{Cota, Guia, IdCota, IdGuia};
 use crate::despiece::OpcionesDespiece;
 use crate::dibujo::Planos;
 use crate::grupo::{Grupo, IdComponente, IdGrupo};
+use crate::habitacion::Habitacion;
 use crate::material::{IdMaterial, Material};
 use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
 use crate::tirador::{IdTirador, Tirador};
@@ -71,6 +72,9 @@ pub struct Proyecto {
     /// Tiradores y manijas sobre frentes y puertas.
     #[serde(default)]
     pub tiradores: BTreeMap<IdTirador, Tirador>,
+    /// Paredes, piso y aberturas alrededor del mueble (opcional).
+    #[serde(default)]
+    pub habitacion: Option<Habitacion>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,

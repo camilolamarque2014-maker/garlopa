@@ -1,0 +1,97 @@
+{
+  "version_esquema": 1,
+  "id": "rack_tv",
+  "nombre": "Rack de TV",
+  "tipo": "placa",
+  "descripcion": "Mueble bajo para el televisor, con estante y puertas o hueco abierto.",
+  "parametros": [
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 1200,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. Conviene que sea más ancho que el televisor."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Abt Electronics, «TV stand buying guide» (abt.com/learn/tv-stand-buying-guide)",
+      "tipo_fuente": "secundaria",
+      "nota": "No hay una medida fija: el centro de la pantalla tiene que quedar a la altura de los ojos de quien mira sentado. Alto del rack = altura de los ojos − distancia de la base del televisor al centro de la pantalla. Si no se mide, Abt propone 44 pulgadas (1118 mm) para los ojos."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente: tiene que entrar el pie del televisor y lo que vaya adentro (decodificador, consola). Medirlos."
+    },
+    {
+      "id": "espesor_placa",
+      "nombre": "Espesor de la placa",
+      "valor": 18,
+      "min": 15,
+      "max": 25,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (melamina: espesores 15, 18 y 25 mm; «El espesor estándar es 18 mm»)",
+      "tipo_fuente": null,
+      "nota": "Espesores comerciales del catálogo del proyecto (que remite a docs/MADERAS.md; verificar con el proveedor). 18 mm es el de uso general."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo",
+      "valor": 3,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (hardboard / chapadur: espesor 3 mm)",
+      "tipo_fuente": null,
+      "nota": "Fondo de hardboard (chapadur) de 3 mm, el único espesor del catálogo. Si el fondo es de melamina, usar espesor_placa."
+    },
+    {
+      "id": "luz_puertas",
+      "nombre": "Luz de puertas",
+      "valor": 2,
+      "min": 1,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), CLIP top BLUMOTION 110°, «Minimum reveal table», p. 13. Copia: https://s3.amazonaws.com/s3-absupply-net/pdf/blum_hinge_catalog.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Juego entre puertas y alrededor de ellas. La tabla de luz mínima de la CLIP top 110° da 1,0 mm para puerta de 19 mm con distancia de taladro C = 3 o 4 (0,9 con C de 5 a 7; 0,5 para puerta de 16). Dos puertas que se abren a la vez necesitan cada una su luz, por eso entre puertas va el doble: 2 mm. El mínimo (1) vale entre puerta y lateral. La tabla supone canto recto con radio de 1 mm; con canto perfilado la luz cambia. Sin máximo publicado."
+    },
+    {
+      "id": "estantes",
+      "nombre": "Estantes",
+      "valor": 1,
+      "min": 0,
+      "max": null,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. El largo máximo sin que el estante se combe lo controla la simulación de flexión."
+    },
+    {
+      "id": "ancho_maximo_puerta",
+      "nombre": "Ancho máximo de una puerta",
+      "valor": 600,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, p. 9.156, bisagras Aximat 300: «Max. 600 mm door width». https://files.hafele.co.uk/CatalogFiles/www/23T9-156.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Por encima de este ancho el asistente pone dos puertas. Es el límite que da Häfele para la bisagra Aximat 300; Blum no da un ancho máximo, pero pide que la distancia entre la bisagra de arriba y la de abajo sea mayor que el ancho de la puerta («Concealed hinges», Quick reference, p. 2). Häfele también avisa que con puertas de menos de 400 mm hacen falta luces mayores."
+    }
+  ]
+}

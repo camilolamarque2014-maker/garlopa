@@ -1,0 +1,53 @@
+{
+  "version_esquema": 1,
+  "id": "escritorio",
+  "nombre": "Escritorio",
+  "tipo": "placa",
+  "descripcion": "Escritorio de placa con tapa sobre dos laterales y un panel de fondo (faldón) que lo traba.",
+  "parametros": [
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": null,
+      "min": 762,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "A. Guidice, «What to think about when designing any table», Fine Woodworking (12-5-2021), https://www.finewoodworking.com/project-guides/tables-and-desks/what-to-think-about-when-designing-any-table",
+      "tipo_fuente": "secundaria",
+      "nota": "Guidice da unas 30 pulgadas (762 mm) de ancho por persona sentada a una mesa; se toma como mínimo para un puesto. No se encontró una medida de norma para el escritorio."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": 760,
+      "min": 460,
+      "max": 820,
+      "unidad": "mm",
+      "fuente": "EN 1729-1:2015, tabla de talles reproducida por fabricantes del Reino Unido: Cobolt Furniture, «What is BS EN 1729?» (coboltfurniture.co.uk); Envoplan, «Key information» (envoplanfurnish.com/key-information); OSI, «Classroom chair size guide» (schools.osiofficefurniture.co.uk/classroom-chair-size-guide)",
+      "tipo_fuente": "secundaria",
+      "nota": "Altura de mesa del talle 6 de EN 1729-1 (estaturas de 160 a 190 cm, alumnos de 14 años en adelante). Rango: talle 1 (460) a talle 7 (820); el talle 7 solo figura en la tabla de Cobolt. Tolerancia ±10 mm (Envoplan). Norma paga: valores tomados de reproducciones. Lang (Popular Woodworking) propone, para uso doméstico, una o dos pulgadas menos que una mesa de comedor (29–30 pulgadas)."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "EN 1729-1 fija una profundidad mínima de tapa por talle, pero no se pudo leer la tabla (la muestra pública corta antes). Buscar la tabla A.2 de EN 1729-1:2015."
+    },
+    {
+      "id": "espesor_placa",
+      "nombre": "Espesor de la placa",
+      "valor": 18,
+      "min": 15,
+      "max": 25,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (melamina: espesores 15, 18 y 25 mm; «El espesor estándar es 18 mm»)",
+      "tipo_fuente": null,
+      "nota": "Espesores comerciales del catálogo del proyecto (que remite a docs/MADERAS.md; verificar con el proveedor). 18 mm es el de uso general."
+    }
+  ]
+}

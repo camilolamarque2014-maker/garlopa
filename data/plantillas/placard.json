@@ -1,0 +1,119 @@
+{
+  "version_esquema": 1,
+  "id": "placard",
+  "nombre": "Placard",
+  "tipo": "placa",
+  "descripcion": "Placard de piso a techo (o casi), con zócalo, barral para colgar, estante maletero y puertas de abrir.",
+  "parametros": [
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 1200,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Depende del ambiente (alto del techo menos un juego para poder pararlo). No hay una medida de norma: medir el lugar. IKEA PAX viene en 79 y 93 pulgadas (2007 y 2362 mm) como referencia comercial."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad del cuerpo",
+      "valor": 584,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "IKEA EE. UU., «Step by step: find your perfect clothes storage system» (sistema PAX: «14 or 23 inches deep»), https://www.ikea.com/us/en/rooms/bedroom/how-to/step-by-step-find-your-perfect-clothes-storage-system-puba0dfefd0",
+      "tipo_fuente": "secundaria",
+      "nota": "Profundidad del sistema PAX para colgar: 23 pulgadas (584 mm). La ropa colgada en percha necesita esa profundidad; la versión de 14 pulgadas (356 mm) es para estantes."
+    },
+    {
+      "id": "altura_barral",
+      "nombre": "Altura del barral",
+      "valor": 1660,
+      "min": 1520,
+      "max": 1780,
+      "unidad": "mm",
+      "fuente": "Hotel Designs, «A guide to hotel design pt 9: the wardrobe», https://hoteldesigns.net/a-guide-to-hotel-design-pt-9-the-wardrobe/; rango: J. Panero y M. Zelnik, «Human dimension & interior space» (1979), «Closet and storage facilities», citado en Wikipedia, «Clothes rail» (en.wikipedia.org/wiki/Clothes_rail)",
+      "tipo_fuente": "secundaria",
+      "nota": "Hotel Designs: 1660 mm es la altura «generalmente aceptada» para colgar un vestido largo. Panero y Zelnik dan 1630–1730 mm (hombres) y 1520–1780 mm (mujeres), percentiles 5 y 95, por alcance de la mano. Para dos barrales, uno arriba del otro, Wikipedia da 1900 a 2150 mm para el de arriba y la mitad para el de abajo."
+    },
+    {
+      "id": "alto_zocalo",
+      "nombre": "Alto del zócalo",
+      "valor": 150,
+      "min": 80,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf; valor: EGGER UK, A. Gibson, «What is the ideal kitchen worktop height in the UK?», https://www.egger.com/en/blog/kitchen-worktop-height-guide?country=GB",
+      "tipo_fuente": "secundaria",
+      "nota": "EN 1116 da 80 mm como mínimo (para poder limpiar); para bases que se mueven, EN 14749 pide 100. Egger dice que el zócalo «normalmente» ronda los 150 mm y que se ajusta según la necesidad. Norma paga: valores tomados de un resumen."
+    },
+    {
+      "id": "espesor_placa",
+      "nombre": "Espesor de la placa",
+      "valor": 18,
+      "min": 15,
+      "max": 25,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (melamina: espesores 15, 18 y 25 mm; «El espesor estándar es 18 mm»)",
+      "tipo_fuente": null,
+      "nota": "Espesores comerciales del catálogo del proyecto (que remite a docs/MADERAS.md; verificar con el proveedor). 18 mm es el de uso general."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo",
+      "valor": 3,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (hardboard / chapadur: espesor 3 mm)",
+      "tipo_fuente": null,
+      "nota": "Fondo de hardboard (chapadur) de 3 mm, el único espesor del catálogo. Si el fondo es de melamina, usar espesor_placa."
+    },
+    {
+      "id": "luz_puertas",
+      "nombre": "Luz de puertas",
+      "valor": 2,
+      "min": 1,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), CLIP top BLUMOTION 110°, «Minimum reveal table», p. 13. Copia: https://s3.amazonaws.com/s3-absupply-net/pdf/blum_hinge_catalog.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Juego entre puertas y alrededor de ellas. La tabla de luz mínima de la CLIP top 110° da 1,0 mm para puerta de 19 mm con distancia de taladro C = 3 o 4 (0,9 con C de 5 a 7; 0,5 para puerta de 16). Dos puertas que se abren a la vez necesitan cada una su luz, por eso entre puertas va el doble: 2 mm. El mínimo (1) vale entre puerta y lateral. La tabla supone canto recto con radio de 1 mm; con canto perfilado la luz cambia. Sin máximo publicado."
+    },
+    {
+      "id": "estantes",
+      "nombre": "Estantes (maletero)",
+      "valor": 1,
+      "min": 0,
+      "max": null,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. El largo máximo sin que el estante se combe lo controla la simulación de flexión."
+    },
+    {
+      "id": "ancho_maximo_puerta",
+      "nombre": "Ancho máximo de una puerta",
+      "valor": 600,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, p. 9.156, bisagras Aximat 300: «Max. 600 mm door width». https://files.hafele.co.uk/CatalogFiles/www/23T9-156.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Por encima de este ancho el asistente pone dos puertas. Es el límite que da Häfele para la bisagra Aximat 300; Blum no da un ancho máximo, pero pide que la distancia entre la bisagra de arriba y la de abajo sea mayor que el ancho de la puerta («Concealed hinges», Quick reference, p. 2). Häfele también avisa que con puertas de menos de 400 mm hacen falta luces mayores."
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "version_esquema": 1,
+  "id": "alacena",
+  "nombre": "Alacena",
+  "tipo": "placa",
+  "descripcion": "Módulo de cocina colgado sobre la mesada, con fondo, estantes y una o dos puertas.",
+  "parametros": [
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 800,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. Conviene que coincida con el bajo mesada de abajo (EN 1116 coordina los anchos entre muebles de cocina)."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con el alto de la alacena: depende de la altura del techo y de la campana. Medir del borde de abajo de la alacena (mesada + separacion_mesada) hasta donde se quiera llegar."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad",
+      "valor": 310,
+      "min": 310,
+      "max": 400,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "EN 1116 da un mínimo de 310 mm (para que entre la vajilla) y un máximo de 400 mm (para que no estorbe sobre una mesada de 600). Se toma el mínimo como valor."
+    },
+    {
+      "id": "separacion_mesada",
+      "nombre": "Separación entre la mesada y la alacena",
+      "valor": 450,
+      "min": 450,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Distancia mínima entre la mesada y la cara de abajo de la alacena según EN 1116. Sobre la cocina manda la distancia a la campana, que la norma deja al fabricante de la campana."
+    },
+    {
+      "id": "espesor_placa",
+      "nombre": "Espesor de la placa",
+      "valor": 18,
+      "min": 15,
+      "max": 25,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (melamina: espesores 15, 18 y 25 mm; «El espesor estándar es 18 mm»)",
+      "tipo_fuente": null,
+      "nota": "Espesores comerciales del catálogo del proyecto (que remite a docs/MADERAS.md; verificar con el proveedor). 18 mm es el de uso general."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo",
+      "valor": 3,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (hardboard / chapadur: espesor 3 mm)",
+      "tipo_fuente": null,
+      "nota": "Fondo de hardboard (chapadur) de 3 mm, el único espesor del catálogo. Si el fondo es de melamina, usar espesor_placa."
+    },
+    {
+      "id": "luz_puertas",
+      "nombre": "Luz de puertas",
+      "valor": 2,
+      "min": 1,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), CLIP top BLUMOTION 110°, «Minimum reveal table», p. 13. Copia: https://s3.amazonaws.com/s3-absupply-net/pdf/blum_hinge_catalog.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Juego entre puertas y alrededor de ellas. La tabla de luz mínima de la CLIP top 110° da 1,0 mm para puerta de 19 mm con distancia de taladro C = 3 o 4 (0,9 con C de 5 a 7; 0,5 para puerta de 16). Dos puertas que se abren a la vez necesitan cada una su luz, por eso entre puertas va el doble: 2 mm. El mínimo (1) vale entre puerta y lateral. La tabla supone canto recto con radio de 1 mm; con canto perfilado la luz cambia. Sin máximo publicado."
+    },
+    {
+      "id": "estantes",
+      "nombre": "Estantes",
+      "valor": 1,
+      "min": 0,
+      "max": null,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. El largo máximo sin que el estante se combe lo controla la simulación de flexión."
+    },
+    {
+      "id": "ancho_maximo_puerta",
+      "nombre": "Ancho máximo de una puerta",
+      "valor": 600,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, p. 9.156, bisagras Aximat 300: «Max. 600 mm door width». https://files.hafele.co.uk/CatalogFiles/www/23T9-156.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Por encima de este ancho el asistente pone dos puertas. Es el límite que da Häfele para la bisagra Aximat 300; Blum no da un ancho máximo, pero pide que la distancia entre la bisagra de arriba y la de abajo sea mayor que el ancho de la puerta («Concealed hinges», Quick reference, p. 2). Häfele también avisa que con puertas de menos de 400 mm hacen falta luces mayores."
+    }
+  ]
+}

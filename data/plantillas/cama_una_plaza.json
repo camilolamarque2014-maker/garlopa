@@ -1,0 +1,75 @@
+{
+  "version_esquema": 1,
+  "id": "cama_una_plaza",
+  "nombre": "Cama de una plaza",
+  "tipo": "placa",
+  "descripcion": "Cama de placa para colchón de una plaza: laterales, cabecera, piecera y tablas de apoyo.",
+  "parametros": [
+    {
+      "id": "ancho_colchon",
+      "nombre": "Ancho del colchón",
+      "valor": 800,
+      "min": 800,
+      "max": 900,
+      "unidad": "mm",
+      "fuente": "Fichas de colchones de 1 plaza de fabricantes argentinos en Frávega (fravega.com): Atlas ATL080 Estelar 80 × 190 × 18 cm; Calm Elemental 80 × 190 × 20 cm; Suavestar Lujo 80 × 190, 23 cm; Cannon Tropical 80 × 190, 18 cm; Piero Foam II 080 × 190; rango: Mercado Libre Argentina, «Guía de colchones de 1 plaza» (mercadolibre.com.ar/blog/guia-colchones-1-plaza)",
+      "tipo_fuente": "primaria",
+      "nota": "La medida de una plaza en la Argentina es 80 × 190 cm; la guía de Mercado Libre aclara que también hay de 90 cm de ancho. Medir el colchón real antes de cortar."
+    },
+    {
+      "id": "largo_colchon",
+      "nombre": "Largo del colchón",
+      "valor": 1900,
+      "min": 1900,
+      "max": 2000,
+      "unidad": "mm",
+      "fuente": "Fichas de colchones de 1 plaza de fabricantes argentinos en Frávega (fravega.com): Atlas ATL080 Estelar 80 × 190 × 18 cm; Calm Elemental 80 × 190 × 20 cm; Suavestar Lujo 80 × 190, 23 cm; Cannon Tropical 80 × 190, 18 cm; Piero Foam II 080 × 190; rango: Mercado Libre Argentina, «Guía de colchones de 1 plaza» (mercadolibre.com.ar/blog/guia-colchones-1-plaza)",
+      "tipo_fuente": "primaria",
+      "nota": "190 cm es lo común; hay de 200 cm para personas altas."
+    },
+    {
+      "id": "alto_colchon",
+      "nombre": "Alto del colchón",
+      "valor": null,
+      "min": 180,
+      "max": 230,
+      "unidad": "mm",
+      "fuente": "Fichas de colchones de 1 plaza de fabricantes argentinos en Frávega (fravega.com): Atlas ATL080 Estelar 80 × 190 × 18 cm; Calm Elemental 80 × 190 × 20 cm; Suavestar Lujo 80 × 190, 23 cm; Cannon Tropical 80 × 190, 18 cm; Piero Foam II 080 × 190",
+      "tipo_fuente": "primaria",
+      "nota": "Alturas vistas en fichas de colchones argentinos de 1 plaza: 18, 20 y 23 cm. Depende del modelo: medirlo."
+    },
+    {
+      "id": "altura_cama",
+      "nombre": "Altura de la cama (piso a cara de arriba del colchón)",
+      "valor": 635,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Casper, «Bed height» (casper.com/blog/bed-height)",
+      "tipo_fuente": "secundaria",
+      "nota": "Casper da unas 25 pulgadas (635 mm) como altura estándar, medida del piso a la cara de arriba del colchón. Prueba práctica: sentado en el borde, los pies apoyan en el piso y las rodillas quedan a la altura de la cadera. Altura del apoyo = altura_cama − alto_colchon."
+    },
+    {
+      "id": "luz_colchon",
+      "nombre": "Juego alrededor del colchón",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con el juego entre el colchón y el marco. Medir el colchón y dejar el juego que haga falta para hacer la cama."
+    },
+    {
+      "id": "espesor_placa",
+      "nombre": "Espesor de la placa",
+      "valor": 18,
+      "min": 15,
+      "max": 25,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (melamina: espesores 15, 18 y 25 mm; «El espesor estándar es 18 mm»)",
+      "tipo_fuente": null,
+      "nota": "Espesores comerciales del catálogo del proyecto (que remite a docs/MADERAS.md; verificar con el proveedor). 18 mm es el de uso general."
+    }
+  ]
+}

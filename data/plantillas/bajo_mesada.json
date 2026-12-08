@@ -1,0 +1,119 @@
+{
+  "version_esquema": 1,
+  "id": "bajo_mesada",
+  "nombre": "Módulo bajo mesada",
+  "tipo": "placa",
+  "descripcion": "Módulo de cocina sobre zócalo, con fondo, estantes y una o dos puertas; la mesada no se dibuja.",
+  "parametros": [
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 800,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "docs/FASES.md, Fase 7: criterio de cierre «Bajo mesada 80 cm»",
+      "tipo_fuente": null,
+      "nota": "El 800 es el del criterio de cierre de la fase, no un dato técnico. EN 1116 nombra anchos nominales de 400, 500, 600 y 900 mm para las bases que alojan electrodomésticos (resumen de CATAS), pero no fija un mínimo ni un máximo para el módulo. Límite práctico: el largo de la placa (1830 o 2600 mm)."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto del cuerpo (con zócalo, sin mesada)",
+      "valor": 870,
+      "min": 820,
+      "max": 920,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf; EGGER UK, A. Gibson, «What is the ideal kitchen worktop height in the UK?», https://www.egger.com/en/blog/kitchen-worktop-height-guide?country=GB",
+      "tipo_fuente": "secundaria",
+      "nota": "EN 1116 pide un hueco bajo la mesada de al menos 820, 870 o 920 mm para las alturas de trabajo de 850, 900 y 950 mm; el cuerpo con zócalo llena ese hueco. Egger: «The typical base unit height in the UK is 870mm». Con 870 y mesada de 900, la mesada puede tener hasta 30 mm. Regla: alto = alto_mesada_total − espesor de la mesada."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad del cuerpo (sin puertas)",
+      "valor": 550,
+      "min": 550,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Resumen de EN 1116:2018 en el catálogo de iTeh Standards (standards.iteh.ai), visto a través del buscador",
+      "tipo_fuente": "secundaria",
+      "nota": "Profundidad mínima del módulo bajo una mesada de 600 mm según el resumen de EN 1116; se toma el mínimo como valor. Con puerta de 18 mm quedan unos 30 mm de vuelo de la mesada al frente. No se pudo leer la norma: confirmar con el texto de EN 1116:2018."
+    },
+    {
+      "id": "alto_zocalo",
+      "nombre": "Alto del zócalo",
+      "valor": 150,
+      "min": 80,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf; valor: EGGER UK, A. Gibson, «What is the ideal kitchen worktop height in the UK?», https://www.egger.com/en/blog/kitchen-worktop-height-guide?country=GB",
+      "tipo_fuente": "secundaria",
+      "nota": "EN 1116 da 80 mm como mínimo (para poder limpiar); para bases que se mueven, EN 14749 pide 100. Egger dice que el zócalo «normalmente» ronda los 150 mm y que se ajusta según la necesidad. Norma paga: valores tomados de un resumen."
+    },
+    {
+      "id": "alto_mesada_total",
+      "nombre": "Altura de la mesada terminada (informativa)",
+      "valor": 900,
+      "min": 850,
+      "max": 950,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Solo informativa: el asistente no dibuja la mesada. EN 1116 fija tres alturas de trabajo, 850, 900 y 950 mm (el resumen las escribe «8500+50», que parece 850 con tolerancia 0/+50), para adaptarse a quien la usa; no se aplica a mesadas regulables ni a cocinas adaptadas. Egger también da 900 mm como la más común. Mesada: profundidad mínima 600 mm (EN 1116)."
+    },
+    {
+      "id": "espesor_placa",
+      "nombre": "Espesor de la placa",
+      "valor": 18,
+      "min": 15,
+      "max": 25,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (melamina: espesores 15, 18 y 25 mm; «El espesor estándar es 18 mm»)",
+      "tipo_fuente": null,
+      "nota": "Espesores comerciales del catálogo del proyecto (que remite a docs/MADERAS.md; verificar con el proveedor). 18 mm es el de uso general."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo",
+      "valor": 3,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "data/tableros.json (hardboard / chapadur: espesor 3 mm)",
+      "tipo_fuente": null,
+      "nota": "Fondo de hardboard (chapadur) de 3 mm, el único espesor del catálogo. Si el fondo es de melamina, usar espesor_placa."
+    },
+    {
+      "id": "luz_puertas",
+      "nombre": "Luz de puertas",
+      "valor": 2,
+      "min": 1,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), CLIP top BLUMOTION 110°, «Minimum reveal table», p. 13. Copia: https://s3.amazonaws.com/s3-absupply-net/pdf/blum_hinge_catalog.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Juego entre puertas y alrededor de ellas. La tabla de luz mínima de la CLIP top 110° da 1,0 mm para puerta de 19 mm con distancia de taladro C = 3 o 4 (0,9 con C de 5 a 7; 0,5 para puerta de 16). Dos puertas que se abren a la vez necesitan cada una su luz, por eso entre puertas va el doble: 2 mm. El mínimo (1) vale entre puerta y lateral. La tabla supone canto recto con radio de 1 mm; con canto perfilado la luz cambia. Sin máximo publicado."
+    },
+    {
+      "id": "estantes",
+      "nombre": "Estantes",
+      "valor": 1,
+      "min": 0,
+      "max": null,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. El largo máximo sin que el estante se combe lo controla la simulación de flexión."
+    },
+    {
+      "id": "ancho_maximo_puerta",
+      "nombre": "Ancho máximo de una puerta",
+      "valor": 600,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Häfele U.K., catálogo «TCH Technology» 2023, p. 9.156, bisagras Aximat 300: «Max. 600 mm door width». https://files.hafele.co.uk/CatalogFiles/www/23T9-156.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Por encima de este ancho el asistente pone dos puertas. Es el límite que da Häfele para la bisagra Aximat 300; Blum no da un ancho máximo, pero pide que la distancia entre la bisagra de arriba y la de abajo sea mayor que el ancho de la puerta («Concealed hinges», Quick reference, p. 2). Häfele también avisa que con puertas de menos de 400 mm hacen falta luces mayores."
+    }
+  ]
+}

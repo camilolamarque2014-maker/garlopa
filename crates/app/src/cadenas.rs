@@ -80,6 +80,16 @@ pub const SIM_VISOR_SIN_RESULTADOS: &str =
 pub const VER_ZOOM_TODO: &str = "Zoom a todo";
 pub const VER_ZOOM_SELECCION: &str = "Zoom a la selección";
 pub const VER_RENDIMIENTO: &str = "Rendimiento";
+pub const VER_REALISTA: &str = "Modo realista";
+pub const AYUDA_REALISTA: &str = "Alterna entre el modo técnico (colores planos, liviano) y el realista (veta de la madera, sol y sombra).";
+pub const BOTON_REALISTA: &str = "Realista";
+pub const VER_CALIDAD: &str = "Calidad del modo realista";
+pub const CALIDAD_BAJA: &str = "Baja (sin sombras)";
+pub const CALIDAD_MEDIA: &str = "Media";
+pub const CALIDAD_ALTA: &str = "Alta (sombras suaves)";
+pub const VER_SOLO_ARISTAS: &str = "Solo aristas";
+pub const VER_FLECHAS_VETA: &str = "Flechas de veta";
+pub const AYUDA_FLECHAS_VETA: &str = "Muestra hacia dónde corre la veta en cada pieza de madera.";
 
 // --- Vistas de cámara ---
 pub const VISTA_FRONTAL: &str = "Frontal";

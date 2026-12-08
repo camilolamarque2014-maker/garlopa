@@ -42,6 +42,9 @@ const CLAVE_ESCUELA: &str = "planos_escuela";
 const CLAVE_PROFESOR: &str = "planos_profesor";
 /// Clave de los perfiles de atajos (JSON, ver `atajos.rs`).
 const CLAVE_ATAJOS: &str = "atajos";
+/// Si el visor estaba en modo realista, y su calidad (baja / media / alta).
+const CLAVE_REALISTA: &str = "realista";
+const CLAVE_CALIDAD: &str = "calidad_realista";
 /// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
 const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
 
@@ -275,6 +278,23 @@ impl AppGarlopa {
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
         }
+        // El modo del visor: el de la última vez, o el que pidan `GARLOPA_REALISTA=1` y
+        // `GARLOPA_CALIDAD=baja|media|alta` (para probar y medir).
+        let pref = |clave: &str| cc.storage.and_then(|s| s.get_string(clave));
+        let realista = std::env::var("GARLOPA_REALISTA")
+            .ok()
+            .or_else(|| pref(CLAVE_REALISTA))
+            .is_some_and(|v| v == "1");
+        let calidad = std::env::var("GARLOPA_CALIDAD")
+            .ok()
+            .or_else(|| pref(CLAVE_CALIDAD))
+            .and_then(|c| calidad_desde_clave(&c))
+            .unwrap_or_default();
+        app.visor.poner_modo(render::ModoVisor {
+            realista,
+            calidad,
+            solo_aristas: false,
+        });
         // Solo para desarrollo: `GARLOPA_PLANOS` abre el diálogo de planos al arrancar
         // (`GARLOPA_PLANOS=pieza`, con las láminas de pieza).
         if let Some(v) = std::env::var_os("GARLOPA_PLANOS") {
@@ -489,8 +509,15 @@ impl AppGarlopa {
             Accion::Probar => self.elegir_herramienta(Herramienta::probar()),
             Accion::ZoomATodo => self.camara(AccionCamara::ZoomATodo),
             Accion::ZoomASeleccion => self.camara(AccionCamara::ZoomASeleccion),
+            Accion::Realista => self.alternar_realista(),
             Accion::Rendimiento => self.mostrar_rendimiento = !self.mostrar_rendimiento,
         }
+    }
+
+    fn alternar_realista(&mut self) {
+        let mut modo = self.visor.modo();
+        modo.realista = !modo.realista;
+        self.visor.poner_modo(modo);
     }
 
     /// La tecla de una acción en el perfil activo, para los menús.
@@ -587,6 +614,7 @@ impl AppGarlopa {
             Orden::Espejo => self.doc.avisar_error(t::LINEA_SIN_ESPEJO.to_owned()),
             Orden::Deshacer => self.deshacer(),
             Orden::Rehacer => self.rehacer(),
+            Orden::Realista => self.alternar_realista(),
             Orden::Zoom | Orden::Borrar => {}
         }
         self.linea.empezar(orden, self.herramienta.hechas());
@@ -1014,6 +1042,38 @@ impl AppGarlopa {
         {
             self.visor.alternar_rayos_x();
         }
+        let mut modo = self.visor.modo();
+        if ui
+            .add(
+                Button::selectable(modo.realista, t::VER_REALISTA)
+                    .shortcut_text(self.tecla(Accion::Realista)),
+            )
+            .on_hover_text(t::AYUDA_REALISTA)
+            .clicked()
+        {
+            modo.realista = !modo.realista;
+        }
+        ui.menu_button(t::VER_CALIDAD, |ui| {
+            for (calidad, texto) in [
+                (render::Calidad::Baja, t::CALIDAD_BAJA),
+                (render::Calidad::Media, t::CALIDAD_MEDIA),
+                (render::Calidad::Alta, t::CALIDAD_ALTA),
+            ] {
+                if ui.radio(modo.calidad == calidad, texto).clicked() {
+                    modo.calidad = calidad;
+                }
+            }
+        });
+        ui.checkbox(&mut modo.solo_aristas, t::VER_SOLO_ARISTAS);
+        self.visor.poner_modo(modo);
+        let mut flechas = self.visor.flechas_veta();
+        if ui
+            .checkbox(&mut flechas, t::VER_FLECHAS_VETA)
+            .on_hover_text(t::AYUDA_FLECHAS_VETA)
+            .clicked()
+        {
+            self.visor.alternar_flechas_veta();
+        }
         ui.checkbox(&mut self.ver_simulacion, t::VER_SIMULACION)
             .on_hover_text(t::AYUDA_VER_SIMULACION);
         if ui
@@ -1189,6 +1249,20 @@ impl AppGarlopa {
                 .clicked()
             {
                 self.visor.alternar_rayos_x();
+            }
+            if ui
+                .add(Button::selectable(
+                    self.visor.modo().realista,
+                    t::BOTON_REALISTA,
+                ))
+                .on_hover_text(format!(
+                    "{}. {}",
+                    self.con_tecla(t::VER_REALISTA, Accion::Realista),
+                    t::AYUDA_REALISTA
+                ))
+                .clicked()
+            {
+                self.alternar_realista();
             }
             if ui
                 .add(Button::selectable(self.ver_simulacion, t::VER_SIMULACION))
@@ -1826,6 +1900,16 @@ impl eframe::App for AppGarlopa {
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
         storage.set_string(CLAVE_ESCUELA, self.recordado.escuela.clone());
         storage.set_string(CLAVE_PROFESOR, self.recordado.profesor.clone());
+        let modo = self.visor.modo();
+        if std::env::var_os("GARLOPA_REALISTA").is_none() {
+            storage.set_string(
+                CLAVE_REALISTA,
+                if modo.realista { "1" } else { "0" }.to_owned(),
+            );
+        }
+        if std::env::var_os("GARLOPA_CALIDAD").is_none() {
+            storage.set_string(CLAVE_CALIDAD, clave_calidad(modo.calidad).to_owned());
+        }
         if std::env::var_os("GARLOPA_ATAJOS").is_none() {
             match self.atajos.guardar() {
                 Ok(json) => storage.set_string(CLAVE_ATAJOS, json),
@@ -1896,7 +1980,14 @@ fn cargar_demo(doc: &mut Documento) {
         let lado = (cantidad as f64).sqrt().ceil() as usize;
         for i in 0..cantidad {
             let (x, y) = ((i % lado) as f64 * 700.0, (i / lado) as f64 * 500.0);
-            agregar(doc, DVec3::new(x, y, 0.0), [600.0, 400.0, 18.0], "melamina");
+            // Mitad de placa y mitad de madera, para medir también la veta del modo
+            // realista.
+            let material = if i % 2 == 0 {
+                "melamina"
+            } else {
+                "pino_elliottii_taeda"
+            };
+            agregar(doc, DVec3::new(x, y, 0.0), [600.0, 400.0, 18.0], material);
         }
     }
     doc.ejecutar(Comando::CrearPiezas(piezas), t::ACCION_PIEZA_NUEVA);
@@ -2488,6 +2579,24 @@ impl TabViewer for VisorDePestanas<'_> {
         } else {
             [false, true]
         }
+    }
+}
+
+/// Nombre estable de la calidad para las preferencias. No traducir.
+fn clave_calidad(c: render::Calidad) -> &'static str {
+    match c {
+        render::Calidad::Baja => "baja",
+        render::Calidad::Media => "media",
+        render::Calidad::Alta => "alta",
+    }
+}
+
+fn calidad_desde_clave(clave: &str) -> Option<render::Calidad> {
+    match clave {
+        "baja" => Some(render::Calidad::Baja),
+        "media" => Some(render::Calidad::Media),
+        "alta" => Some(render::Calidad::Alta),
+        _ => None,
     }
 }
 

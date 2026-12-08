@@ -33,12 +33,13 @@ pub enum Orden {
     Caja,
     Deshacer,
     Rehacer,
+    Realista,
 }
 
 impl Orden {
     /// Nombre y alias en inglés (los de AutoCAD, que andan en cualquier idioma con `_`
     /// adelante) y los nombres completos de AutoCAD en español.
-    const ALIAS: [(Orden, &'static [&'static str]); 13] = [
+    const ALIAS: [(Orden, &'static [&'static str]); 14] = [
         (Orden::Mover, &["M", "MOVE", "DESPLAZA"]),
         (Orden::Copiar, &["CO", "CP", "COPY", "COPIA"]),
         (Orden::Rotar, &["RO", "ROTATE", "GIRA"]),
@@ -52,6 +53,8 @@ impl Orden {
         (Orden::Caja, &["BOX"]),
         (Orden::Deshacer, &["U", "UNDO"]),
         (Orden::Rehacer, &["REDO"]),
+        // VSCURRENT (estilo visual): alterna entre técnico y realista.
+        (Orden::Realista, &["VS", "VSCURRENT"]),
     ];
 
     pub fn desde_texto(texto: &str) -> Option<Orden> {
@@ -80,6 +83,7 @@ impl Orden {
             Orden::Caja => "BOX",
             Orden::Deshacer => "U",
             Orden::Rehacer => "REDO",
+            Orden::Realista => "VSCURRENT",
         }
     }
 
@@ -87,7 +91,7 @@ impl Orden {
     pub fn queda_activa(self) -> bool {
         !matches!(
             self,
-            Orden::Capas | Orden::Espejo | Orden::Deshacer | Orden::Rehacer
+            Orden::Capas | Orden::Espejo | Orden::Deshacer | Orden::Rehacer | Orden::Realista
         )
     }
 }

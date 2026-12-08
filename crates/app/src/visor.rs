@@ -10,7 +10,7 @@ use geometria::cache::CacheMallas;
 use geometria::picking::Rayo;
 use glam::Vec2;
 use nucleo::{IdPieza, IdUnion};
-use render::{Camara, ColoresPieza, Escena, EstiloVisor, RendererVisor, Vista};
+use render::{Camara, ColoresPieza, Escena, EstiloVisor, ModoVisor, RendererVisor, Vista};
 
 use crate::arrastre::ArrastreContinuo;
 use crate::cadenas as t;
@@ -39,6 +39,7 @@ struct ClaveGeometria {
     tiradores_rojos: BTreeSet<nucleo::IdTirador>,
     previa: Option<IdUnion>,
     sin_herrajes: BTreeSet<IdUnion>,
+    flechas_veta: bool,
 }
 
 /// Acciones de cámara que vienen de menús, botones o atajos.
@@ -111,6 +112,11 @@ pub struct Visor {
     simulacion: Option<EscenaSimulacion>,
     /// La animación del vuelco: el cuadro y todas las piezas en su lugar de ese cuadro.
     vuelco: Option<(usize, Vec<nucleo::Pieza>)>,
+    /// Técnico o realista, calidad y solo aristas.
+    modo: ModoVisor,
+    modo_pendiente: bool,
+    /// Flechas con la dirección de la veta sobre las piezas.
+    flechas_veta: bool,
 }
 
 impl Visor {
@@ -144,7 +150,32 @@ impl Visor {
             arrastre: ArrastreContinuo::default(),
             simulacion: None,
             vuelco: None,
+            modo: ModoVisor::default(),
+            modo_pendiente: true,
+            flechas_veta: false,
         }
+    }
+
+    pub fn modo(&self) -> ModoVisor {
+        self.modo
+    }
+
+    pub fn poner_modo(&mut self, modo: ModoVisor) {
+        if modo != self.modo {
+            self.modo = modo;
+            self.modo_pendiente = true;
+            self.redibujar = true;
+        }
+    }
+
+    pub fn flechas_veta(&self) -> bool {
+        self.flechas_veta
+    }
+
+    pub fn alternar_flechas_veta(&mut self) {
+        self.flechas_veta = !self.flechas_veta;
+        self.version_escena = None;
+        self.redibujar = true;
     }
 
     /// El cuadro de la animación del vuelco que se está mostrando.
@@ -317,6 +348,7 @@ impl Visor {
                 tiradores_rojos: ajustes.tiradores_rojos.clone(),
                 previa: doc.previa_union().map(|u| u.id),
                 sin_herrajes: sin_herrajes.clone(),
+                flechas_veta: self.flechas_veta,
             };
             if self.clave_geometria.as_ref() != Some(&clave_geometria) {
                 let inicio = Instant::now();
@@ -325,6 +357,8 @@ impl Visor {
                     &ajustes.reemplazadas,
                     &ajustes.tiradores_rojos,
                     &sin_herrajes,
+                    self.flechas_veta,
+                    escena_modelo::color(paleta.acento),
                     &mut self.cache,
                 );
                 self.info.ms_escena = inicio.elapsed().as_secs_f32() * 1000.0;
@@ -394,6 +428,10 @@ impl Visor {
         if self.estilo_pendiente {
             renderer.poner_estilo(&estado.device, self.estilo);
             self.estilo_pendiente = false;
+        }
+        if self.modo_pendiente {
+            renderer.poner_modo(&estado.device, self.modo);
+            self.modo_pendiente = false;
         }
         if self.geometria_pendiente {
             renderer.poner_escena(&estado.device, &self.geometria.escena);

@@ -48,6 +48,7 @@ pub enum Accion {
     Probar,
     ZoomATodo,
     ZoomASeleccion,
+    Realista,
     Rendimiento,
 }
 
@@ -79,7 +80,7 @@ impl Grupo {
 }
 
 impl Accion {
-    pub const TODAS: [Accion; 26] = [
+    pub const TODAS: [Accion; 27] = [
         Accion::Nuevo,
         Accion::Abrir,
         Accion::Guardar,
@@ -105,6 +106,7 @@ impl Accion {
         Accion::Probar,
         Accion::ZoomATodo,
         Accion::ZoomASeleccion,
+        Accion::Realista,
         Accion::Rendimiento,
     ];
 
@@ -136,6 +138,7 @@ impl Accion {
             Accion::Probar => "probar",
             Accion::ZoomATodo => "zoom_todo",
             Accion::ZoomASeleccion => "zoom_seleccion",
+            Accion::Realista => "realista",
             Accion::Rendimiento => "rendimiento",
         }
     }
@@ -171,6 +174,7 @@ impl Accion {
             Accion::Probar => t::HERRAMIENTA_PROBAR,
             Accion::ZoomATodo => t::VER_ZOOM_TODO,
             Accion::ZoomASeleccion => t::VER_ZOOM_SELECCION,
+            Accion::Realista => t::VER_REALISTA,
             Accion::Rendimiento => t::VER_RENDIMIENTO,
         }
     }
@@ -197,7 +201,9 @@ impl Accion {
             | Accion::Acotar
             | Accion::Cargas
             | Accion::Probar => Grupo::Herramientas,
-            Accion::ZoomATodo | Accion::ZoomASeleccion | Accion::Rendimiento => Grupo::Ver,
+            Accion::ZoomATodo | Accion::ZoomASeleccion | Accion::Realista | Accion::Rendimiento => {
+                Grupo::Ver
+            }
         }
     }
 }
@@ -483,6 +489,8 @@ impl Base {
                 A::Probar => vec![Tecla::sola(Key::A)],
                 A::CrearComponente => vec![Tecla::sola(Key::G)],
                 A::ZoomATodo => vec![Tecla::shift(Key::Z)],
+                // Como en Blender (ESPECIFICACION 2.5).
+                A::Realista => vec![Tecla::sola(Key::Z)],
                 _ => Vec::new(),
             },
             // En AutoCAD las herramientas se piden por la línea de comandos.

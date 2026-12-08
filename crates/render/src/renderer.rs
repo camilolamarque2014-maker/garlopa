@@ -1,4 +1,4 @@
-//! Renderer del visor en modo técnico.
+//! Renderer del visor: modo técnico (liviano) y modo realista (veta, sol y sombra).
 //!
 //! Dibuja en una textura propia (con su buffer de profundidad y MSAA si la placa lo permite),
 //! que después la interfaz muestra como una imagen. Así el 3D no depende del render pass de
@@ -7,6 +7,8 @@
 use std::num::NonZeroU64;
 
 use bytemuck::{Pod, Zeroable};
+use glam::camera::rh::{proj::directx, view::look_to_mat4};
+use glam::{Mat4, Vec3};
 use wgpu::util::DeviceExt as _;
 
 use crate::camara::Camara;
@@ -15,6 +17,10 @@ use crate::escena::{self, ColoresPieza, Escena, EstiloVisor, VerticeCara, Vertic
 /// Formato que exige egui-wgpu para las texturas propias que se muestran en la interfaz.
 pub const FORMATO_COLOR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const FORMATO_PROFUNDIDAD: wgpu::TextureFormat = wgpu::TextureFormat::Depth24Plus;
+const FORMATO_SOMBRAS: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+/// Hacia dónde está el sol del modo realista (fijo en el mundo): adelante a la izquierda y
+/// arriba, mirando desde la vista isométrica, para que el frente del mueble quede iluminado.
+const SOL: Vec3 = Vec3::new(-0.35, -0.8, 1.1);
 const MUESTRAS_DESEADAS: u32 = 4;
 /// Texeles por fila de la tabla de colores (tiene que coincidir con el sombreador). Con 1024
 /// entra en cualquier placa: el mínimo garantizado es 2048.
@@ -24,8 +30,45 @@ const ANCHO_TABLA: u32 = 1024;
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Globales {
     vista_proyeccion: [[f32; 4]; 4],
+    sombra_vp: [[f32; 4]; 4],
     luz: [f32; 4],
     grilla: [f32; 4],
+    ojo: [f32; 4],
+    sol: [f32; 4],
+    modo: [f32; 4],
+    piso: [f32; 4],
+}
+
+/// Calidad gráfica del modo realista (ESPECIFICACION 10): cambia las sombras.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Calidad {
+    /// Sin sombras: lo más liviano.
+    Baja,
+    /// Sombras con un mapa de 1024 × 1024, de bordes duros.
+    #[default]
+    Media,
+    /// Mapa de 2048 × 2048 y bordes suavizados.
+    Alta,
+}
+
+impl Calidad {
+    fn lado_sombras(self) -> Option<u32> {
+        match self {
+            Calidad::Baja => None,
+            Calidad::Media => Some(1024),
+            Calidad::Alta => Some(2048),
+        }
+    }
+}
+
+/// Cómo se dibuja el modelo.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ModoVisor {
+    /// Veta, sol y sombra en lugar de colores planos.
+    pub realista: bool,
+    pub calidad: Calidad,
+    /// Solo las aristas de las piezas, sin caras.
+    pub solo_aristas: bool,
 }
 
 /// Un buffer de vértices con su cantidad.
@@ -62,6 +105,7 @@ struct Capa {
     caras: Option<Malla>,
     aristas: Option<Malla>,
     herrajes: Option<Malla>,
+    caja: Option<(Vec3, Vec3)>,
 }
 
 impl Capa {
@@ -70,7 +114,82 @@ impl Capa {
             caras: Malla::nueva(device, &format!("{etiqueta}_caras"), &escena.caras),
             aristas: Malla::nueva(device, &format!("{etiqueta}_aristas"), &escena.aristas),
             herrajes: Malla::nueva(device, &format!("{etiqueta}_herrajes"), &escena.herrajes),
+            caja: escena.caja,
         }
+    }
+}
+
+/// El mapa de sombras (profundidad vista desde el sol).
+struct MapaSombras {
+    lado: u32,
+    vista: wgpu::TextureView,
+}
+
+impl MapaSombras {
+    fn nuevo(device: &wgpu::Device, lado: u32) -> Self {
+        let textura = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("garlopa_mapa_sombras"),
+            size: wgpu::Extent3d {
+                width: lado,
+                height: lado,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: FORMATO_SOMBRAS,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        Self {
+            lado,
+            vista: textura.create_view(&wgpu::TextureViewDescriptor::default()),
+        }
+    }
+}
+
+/// Del mundo al mapa de sombras: una proyección ortográfica desde el sol que abarca la
+/// esfera que envuelve la caja.
+fn matriz_sombras(caja: (Vec3, Vec3)) -> Mat4 {
+    let (min, max) = caja;
+    let centro = (min + max) * 0.5;
+    let radio = ((max - min).length() * 0.5).max(100.0);
+    let sol = SOL.normalize();
+    let ojo = centro + sol * radio * 2.0;
+    let vista = look_to_mat4(ojo, -sol, Vec3::Z);
+    let proyeccion = directx::orthographic(-radio, radio, -radio, radio, radio * 0.5, radio * 3.5);
+    proyeccion * vista
+}
+
+/// Un cuadrado en el piso (z = 0) alrededor de la caja, para recibir la sombra.
+fn piso_para(caja: (Vec3, Vec3)) -> ([VerticeLinea; 6], [f32; 4]) {
+    let (min, max) = caja;
+    let centro = (min + max) * 0.5;
+    let radio = ((max - min).length() * 0.5).max(100.0);
+    let lado = radio * 2.5;
+    let v = |x: f32, y: f32| VerticeLinea {
+        posicion: [centro.x + x * lado, centro.y + y * lado, 0.0],
+        color: [0.0, 0.0, 0.0, 1.0],
+        pieza: escena::SIN_PIEZA,
+    };
+    (
+        [
+            v(-1.0, -1.0),
+            v(1.0, -1.0),
+            v(1.0, 1.0),
+            v(-1.0, -1.0),
+            v(1.0, 1.0),
+            v(-1.0, 1.0),
+        ],
+        [centro.x, centro.y, radio * 1.2, lado],
+    )
+}
+
+fn unir_cajas(a: Option<(Vec3, Vec3)>, b: Option<(Vec3, Vec3)>) -> Option<(Vec3, Vec3)> {
+    match (a, b) {
+        (Some((a0, a1)), Some((b0, b1))) => Some((a0.min(b0), a1.max(b1))),
+        (a, None) => a,
+        (None, b) => b,
     }
 }
 
@@ -143,6 +262,18 @@ pub struct RendererVisor {
     pipeline_aristas: wgpu::RenderPipeline,
     pipeline_ejes: wgpu::RenderPipeline,
     pipeline_grilla: wgpu::RenderPipeline,
+    /// El piso transparente que recibe la sombra (modo realista).
+    pipeline_piso: wgpu::RenderPipeline,
+    /// Solo profundidad, desde el sol.
+    pipeline_sombras: wgpu::RenderPipeline,
+    /// El grupo del pase de sombras: solo los uniformes (el mapa no puede estar a la vez
+    /// como destino y como textura).
+    grupo_sombras: wgpu::BindGroup,
+    muestreo_sombras: wgpu::Sampler,
+    sombras: MapaSombras,
+    piso: Option<(Malla, [f32; 4])>,
+    caja_piso: Option<(Vec3, Vec3)>,
+    modo: ModoVisor,
     uniformes: wgpu::Buffer,
     disposicion_grupo: wgpu::BindGroupLayout,
     grupo: wgpu::BindGroup,
@@ -194,8 +325,38 @@ impl RendererVisor {
                     },
                     count: None,
                 },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Depth,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                    count: None,
+                },
             ],
         });
+        let disposicion_grupo_sombras =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("garlopa_globales_sombras"),
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: NonZeroU64::new(size_of::<Globales>() as u64),
+                    },
+                    count: None,
+                }],
+            });
         let uniformes = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("garlopa_globales"),
             size: size_of::<Globales>() as u64,
@@ -203,7 +364,31 @@ impl RendererVisor {
             mapped_at_creation: false,
         });
         let tabla = TablaColores::nueva(device, 1);
-        let grupo = crear_grupo(device, &disposicion_grupo, &uniformes, &tabla);
+        let muestreo_sombras = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("garlopa_muestreo_sombras"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            compare: Some(wgpu::CompareFunction::LessEqual),
+            ..Default::default()
+        });
+        // Hasta que haga falta uno de verdad, un mapa de 1 × 1.
+        let sombras = MapaSombras::nuevo(device, 1);
+        let grupo = crear_grupo(
+            device,
+            &disposicion_grupo,
+            &uniformes,
+            &tabla,
+            &sombras,
+            &muestreo_sombras,
+        );
+        let grupo_sombras = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("garlopa_globales_sombras"),
+            layout: &disposicion_grupo_sombras,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniformes.as_entire_binding(),
+            }],
+        });
         let disposicion = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("garlopa_tecnico"),
             bind_group_layouts: &[Some(&disposicion_grupo)],
@@ -216,8 +401,15 @@ impl RendererVisor {
             modulo: &modulo,
             muestras,
         };
-        let atributos_cara =
-            wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Uint32];
+        let atributos_cara = wgpu::vertex_attr_array![
+            0 => Float32x3,
+            1 => Float32x3,
+            2 => Float32x4,
+            3 => Uint32,
+            4 => Float32x3,
+            5 => Uint32,
+            6 => Uint32
+        ];
         let atributos_linea = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Uint32];
         let capa_cara = wgpu::VertexBufferLayout {
             array_stride: size_of::<VerticeCara>() as u64,
@@ -252,7 +444,7 @@ impl RendererVisor {
             etiqueta: "garlopa_caras_transparentes",
             vs: "vs_cara",
             fs: "fs_cara",
-            capa: capa_cara,
+            capa: capa_cara.clone(),
             topologia: wgpu::PrimitiveTopology::TriangleList,
             descartar_traseras: true,
             escribe_profundidad: false,
@@ -290,6 +482,28 @@ impl RendererVisor {
             mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
         });
         // La grilla va última, sin escribir profundidad: no tapa a los ejes ni a las piezas.
+        let pipeline_piso = fabrica.crear(&ConfigPipeline {
+            etiqueta: "garlopa_piso",
+            vs: "vs_linea",
+            fs: "fs_piso",
+            capa: capa_linea.clone(),
+            topologia: wgpu::PrimitiveTopology::TriangleList,
+            descartar_traseras: false,
+            escribe_profundidad: false,
+            comparacion: wgpu::CompareFunction::LessEqual,
+            sesgo: wgpu::DepthBiasState::default(),
+            mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
+        });
+        let pipeline_sombras = crear_pipeline_sombras(
+            device,
+            &device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("garlopa_sombras"),
+                bind_group_layouts: &[Some(&disposicion_grupo_sombras)],
+                immediate_size: 0,
+            }),
+            &modulo,
+            capa_cara,
+        );
         let pipeline_grilla = fabrica.crear(&ConfigPipeline {
             etiqueta: "garlopa_grilla",
             vs: "vs_linea",
@@ -310,6 +524,14 @@ impl RendererVisor {
             pipeline_aristas,
             pipeline_ejes,
             pipeline_grilla,
+            pipeline_piso,
+            pipeline_sombras,
+            grupo_sombras,
+            muestreo_sombras,
+            sombras,
+            piso: None,
+            caja_piso: None,
+            modo: ModoVisor::default(),
             uniformes,
             disposicion_grupo,
             grupo,
@@ -354,12 +576,7 @@ impl RendererVisor {
         if filas > self.tabla.filas {
             // Crece con margen, para no recrearla con cada pieza nueva.
             self.tabla = TablaColores::nueva(device, filas.saturating_mul(2));
-            self.grupo = crear_grupo(
-                device,
-                &self.disposicion_grupo,
-                &self.uniformes,
-                &self.tabla,
-            );
+            self.rehacer_grupo(device);
         }
         let bytes = bytes_tabla(colores, filas);
         queue.write_texture(
@@ -381,6 +598,42 @@ impl RendererVisor {
                 depth_or_array_layers: 1,
             },
         );
+    }
+
+    fn rehacer_grupo(&mut self, device: &wgpu::Device) {
+        self.grupo = crear_grupo(
+            device,
+            &self.disposicion_grupo,
+            &self.uniformes,
+            &self.tabla,
+            &self.sombras,
+            &self.muestreo_sombras,
+        );
+    }
+
+    /// Técnico o realista, calidad y solo aristas.
+    pub fn poner_modo(&mut self, device: &wgpu::Device, modo: ModoVisor) {
+        self.modo = modo;
+        let lado = if modo.realista {
+            modo.calidad.lado_sombras()
+        } else {
+            None
+        };
+        if let Some(lado) = lado
+            && lado != self.sombras.lado
+        {
+            self.sombras = MapaSombras::nuevo(device, lado);
+            self.rehacer_grupo(device);
+        }
+    }
+
+    /// Si este cuadro lleva sombras: modo realista, calidad media o alta, y sin rayos X
+    /// (las piezas transparentes no tienen que tapar el sol).
+    fn con_sombras(&self) -> bool {
+        self.modo.realista
+            && !self.rayos_x
+            && !self.modo.solo_aristas
+            && self.modo.calidad.lado_sombras() == Some(self.sombras.lado)
     }
 
     /// Rayos X: las caras de las piezas al final, transparentes (su opacidad viene en los
@@ -431,8 +684,23 @@ impl RendererVisor {
         let luz = (-base.adelante + base.arriba * 0.5 + base.derecha * 0.35).normalize();
         let inicio_desvanecido = (camara.distancia * 1.5).max(2_000.0);
         let fin_desvanecido = (inicio_desvanecido * 2.5).min(escena::MEDIO_LADO_GRILLA);
+        let caja = unir_cajas(self.modelo.caja, self.moviles.caja);
+        let sombras = self.con_sombras() && caja.is_some();
+        if self.modo.realista && caja != self.caja_piso {
+            self.caja_piso = caja;
+            self.piso = caja.and_then(|c| {
+                let (vertices, datos) = piso_para(c);
+                Malla::nueva(device, "garlopa_piso", &vertices).map(|m| (m, datos))
+            });
+        }
+        let ojo = camara.ojo();
+        let sol = SOL.normalize();
         let globales = Globales {
             vista_proyeccion: camara.matriz_vista_proyeccion(aspecto).to_cols_array_2d(),
+            sombra_vp: caja
+                .map(matriz_sombras)
+                .unwrap_or(Mat4::IDENTITY)
+                .to_cols_array_2d(),
             luz: [luz.x, luz.y, luz.z, 0.0],
             grilla: [
                 camara.pivote.x,
@@ -440,6 +708,19 @@ impl RendererVisor {
                 inicio_desvanecido.min(fin_desvanecido * 0.8),
                 fin_desvanecido,
             ],
+            ojo: [ojo.x, ojo.y, ojo.z, 0.0],
+            sol: [sol.x, sol.y, sol.z, 0.0],
+            modo: [
+                if self.modo.realista { 1.0 } else { 0.0 },
+                if sombras { 1.0 } else { 0.0 },
+                1.0 / self.sombras.lado as f32,
+                if self.modo.calidad == Calidad::Alta {
+                    1.0
+                } else {
+                    0.0
+                },
+            ],
+            piso: self.piso.as_ref().map_or([0.0; 4], |(_, d)| *d),
         };
         queue.write_buffer(&self.uniformes, 0, bytemuck::bytes_of(&globales));
 
@@ -452,6 +733,36 @@ impl RendererVisor {
         let mut codificador = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("garlopa_visor"),
         });
+        if sombras {
+            let mut pass = codificador.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("garlopa_sombras"),
+                color_attachments: &[],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.sombras.vista,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&self.pipeline_sombras);
+            pass.set_bind_group(0, &self.grupo_sombras, &[]);
+            for malla in [
+                &self.modelo.caras,
+                &self.moviles.caras,
+                &self.modelo.herrajes,
+                &self.moviles.herrajes,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                malla.dibujar(&mut pass);
+            }
+        }
         {
             let mut pass = codificador.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("garlopa_visor"),
@@ -486,9 +797,15 @@ impl RendererVisor {
             } else {
                 &self.pipeline_caras
             };
+            let sin_caras: Option<Malla> = None;
+            let (caras_modelo, caras_moviles) = if self.modo.solo_aristas {
+                (&sin_caras, &sin_caras)
+            } else {
+                (&self.modelo.caras, &self.moviles.caras)
+            };
             let piezas = [
-                (pipeline_piezas, &self.modelo.caras),
-                (pipeline_piezas, &self.moviles.caras),
+                (pipeline_piezas, caras_modelo),
+                (pipeline_piezas, caras_moviles),
             ];
             let (antes, despues): (&[_], &[_]) = if self.rayos_x {
                 (&[], &piezas)
@@ -514,6 +831,11 @@ impl RendererVisor {
                     malla.dibujar(&mut pass);
                 }
             }
+            // La sombra en el piso, encima de la grilla.
+            if sombras && let Some((malla, _)) = &self.piso {
+                pass.set_pipeline(&self.pipeline_piso);
+                malla.dibujar(&mut pass);
+            }
         }
         queue.submit([codificador.finish()]);
         recreadas
@@ -525,6 +847,8 @@ fn crear_grupo(
     disposicion: &wgpu::BindGroupLayout,
     uniformes: &wgpu::Buffer,
     tabla: &TablaColores,
+    sombras: &MapaSombras,
+    muestreo_sombras: &wgpu::Sampler,
 ) -> wgpu::BindGroup {
     let vista_tabla = tabla
         .textura
@@ -541,7 +865,56 @@ fn crear_grupo(
                 binding: 1,
                 resource: wgpu::BindingResource::TextureView(&vista_tabla),
             },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wgpu::BindingResource::TextureView(&sombras.vista),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: wgpu::BindingResource::Sampler(muestreo_sombras),
+            },
         ],
+    })
+}
+
+/// El pase de sombras: solo profundidad, sin MSAA, con sesgo para que las caras no se
+/// hagan sombra a sí mismas.
+fn crear_pipeline_sombras(
+    device: &wgpu::Device,
+    disposicion: &wgpu::PipelineLayout,
+    modulo: &wgpu::ShaderModule,
+    capa: wgpu::VertexBufferLayout<'_>,
+) -> wgpu::RenderPipeline {
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some("garlopa_sombras"),
+        layout: Some(disposicion),
+        vertex: wgpu::VertexState {
+            module: modulo,
+            entry_point: Some("vs_sombra"),
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+            buffers: &[Some(capa)],
+        },
+        primitive: wgpu::PrimitiveState {
+            topology: wgpu::PrimitiveTopology::TriangleList,
+            front_face: wgpu::FrontFace::Ccw,
+            cull_mode: None,
+            ..Default::default()
+        },
+        depth_stencil: Some(wgpu::DepthStencilState {
+            format: FORMATO_SOMBRAS,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(wgpu::CompareFunction::Less),
+            stencil: wgpu::StencilState::default(),
+            bias: wgpu::DepthBiasState {
+                constant: 2,
+                slope_scale: 2.0,
+                clamp: 0.0,
+            },
+        }),
+        multisample: wgpu::MultisampleState::default(),
+        fragment: None,
+        multiview_mask: None,
+        cache: None,
     })
 }
 

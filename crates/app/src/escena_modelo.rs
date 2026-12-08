@@ -13,7 +13,7 @@ use glam::{DVec3, Vec3};
 use nucleo::union::{Herraje, Operacion};
 use nucleo::{IdPieza, Pieza};
 use render::escena::{Color, SIN_PIEZA};
-use render::{ColoresPieza, Escena};
+use render::{ColoresPieza, Escena, Figura, Veta};
 
 use crate::documento::Documento;
 use crate::herramientas::AjustesEscena;
@@ -64,6 +64,8 @@ pub fn geometria_del_proyecto(
     reemplazadas: &BTreeSet<IdPieza>,
     tiradores_rojos: &BTreeSet<nucleo::IdTirador>,
     sin_herrajes: &BTreeSet<nucleo::IdUnion>,
+    flechas_veta: bool,
+    flecha: Color,
     cache: &mut CacheMallas,
 ) -> GeometriaModelo {
     let previa = doc.previa_union();
@@ -97,6 +99,7 @@ pub fn geometria_del_proyecto(
         }
         g.piezas.push(p.id);
         g.escena.pieza = u32::try_from(g.piezas.len()).unwrap_or(SIN_PIEZA);
+        g.escena.veta = veta_de(doc, p);
         let malla = g
             .operaciones
             .get(&p.id)
@@ -111,6 +114,10 @@ pub fn geometria_del_proyecto(
     }
     g.mallas = Arc::new(mallas);
     g.escena.pieza = SIN_PIEZA;
+    g.escena.veta = None;
+    if flechas_veta {
+        agregar_flechas_veta(&mut g.escena, doc, reemplazadas, flecha);
+    }
     for h in &herrajes {
         agregar_herraje(&mut g.escena, h, None);
     }
@@ -196,6 +203,7 @@ pub fn moviles(
     for p in &ajustes.extra {
         let base = srgb(doc.color_de_pieza(p));
         let cara = con_opacidad(mezclar(base, seleccion, TINTE_SELECCION), opacidad);
+        e.veta = veta_de(doc, p);
         let malla = geometria
             .operaciones
             .get(&p.id)
@@ -220,6 +228,7 @@ pub fn moviles(
             (base, color(paleta.aristas))
         };
         let cara = con_opacidad(cara, opacidad);
+        e.veta = veta_de(doc, p);
         let malla = geometria
             .operaciones
             .get(&p.id)
@@ -233,6 +242,7 @@ pub fn moviles(
             agregar_tirador(&mut e, t, p, c);
         }
     }
+    e.veta = None;
     // Los tiradores quietos que chocan (los de lo abierto ya van arriba).
     for id in &ajustes.tiradores_rojos {
         let Some(t) = doc.proyecto.tiradores.get(id) else {
@@ -375,6 +385,73 @@ pub fn agregar_pieza(e: &mut Escena, p: &Pieza, color_cara: Color, color_arista:
     }
 }
 
+/// La veta de una pieza para el modo realista, con los datos de su madera (`color_veta`,
+/// `escala_veta_mm` y `figura` del JSON). Los tableros, las piezas «sin veta» y las maderas
+/// sin esos datos van lisas.
+pub fn veta_de(doc: &Documento, p: &Pieza) -> Option<Veta> {
+    if p.veta == nucleo::pieza::Veta::SinVeta {
+        return None;
+    }
+    let nucleo::Material::Madera(m) = doc.material(&p.material)? else {
+        return None;
+    };
+    let veta = nucleo::material::color_desde_hex(m.color_veta.as_deref()?)?;
+    let escala = m.escala_veta_mm.filter(|e| *e > 0.0)?;
+    let base = nucleo::material::color_desde_hex(&m.color_base)?;
+    let tono = std::array::from_fn(|i| f32::from(veta[i]) / f32::from(base[i].max(1)));
+    let t = &p.transformacion;
+    let a_mundo =
+        glam::Affine3A::from_rotation_translation(t.rotacion.as_quat(), t.posicion.as_vec3());
+    Some(Veta {
+        a_local: a_mundo.inverse(),
+        escala_mm: escala as f32,
+        a_lo_ancho: p.veta == nucleo::pieza::Veta::Ancho,
+        figura: Figura::desde_texto(m.figura.as_deref().unwrap_or_default()),
+        // Del número de la pieza: cada una con su dibujo, siempre el mismo.
+        semilla: (p.id.0.wrapping_mul(2_654_435_761) >> 24) as u8,
+        tono,
+    })
+}
+
+/// Flechas sobre las dos caras grandes de cada pieza con veta, en la dirección de la veta.
+fn agregar_flechas_veta(
+    e: &mut Escena,
+    doc: &Documento,
+    reemplazadas: &BTreeSet<IdPieza>,
+    color: Color,
+) {
+    for p in doc.proyecto.piezas_visibles() {
+        if reemplazadas.contains(&p.id) || veta_de(doc, p).is_none() {
+            continue;
+        }
+        let m = &p.medidas;
+        let (eje, otro, largo) = if p.veta == nucleo::pieza::Veta::Ancho {
+            (DVec3::Y, DVec3::X, m.ancho)
+        } else {
+            (DVec3::X, DVec3::Y, m.largo)
+        };
+        let ancho_otro = if p.veta == nucleo::pieza::Veta::Ancho {
+            m.largo
+        } else {
+            m.ancho
+        };
+        let mitad = largo * 0.3;
+        let punta = (largo * 0.08).min(ancho_otro * 0.3);
+        // Un poquito afuera de cada cara, para que no se pierda dentro de la madera.
+        for z in [-0.5, m.espesor + 0.5] {
+            let centro = DVec3::new(m.largo / 2.0, m.ancho / 2.0, z);
+            let a = centro - eje * mitad;
+            let b = centro + eje * mitad;
+            let mundo = |v: DVec3| p.transformacion.aplicar(v).as_vec3();
+            e.agregar_linea(mundo(a), mundo(b), color);
+            for lado in [-1.0, 1.0] {
+                let c = b - eje * punta + otro * punta * 0.6 * lado;
+                e.agregar_linea(mundo(b), mundo(c), color);
+            }
+        }
+    }
+}
+
 pub fn color(c: Color32) -> Color {
     c.to_normalized_gamma_f32()
 }
@@ -394,6 +471,46 @@ fn mezclar(a: Color, b: Color, t: f32) -> Color {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solo_la_madera_con_datos_lleva_veta() {
+        let mut doc =
+            Documento::new(nucleo::Catalogo::incluido().unwrap_or_else(|e| panic!("{e}")));
+        let pieza = |doc: &mut Documento, material: &str| {
+            let id = doc.proyecto.reservar_id();
+            Pieza::desde_caja(
+                id,
+                DVec3::new(100.0, 0.0, 0.0),
+                [DVec3::X, DVec3::Y, DVec3::Z],
+                [600.0, 300.0, 20.0],
+                nucleo::IdMaterial::from(material),
+            )
+            .unwrap_or_else(|| panic!("medidas válidas"))
+        };
+        let mut pino = pieza(&mut doc, "pino_elliottii_taeda");
+        let v = veta_de(&doc, &pino).unwrap_or_else(|| panic!("el pino tiene veta"));
+        // data/maderas.json: 8 mm entre anillos, veta recta, a lo largo.
+        assert_eq!(v.escala_mm, 8.0);
+        assert_eq!(v.figura, Figura::Recta);
+        assert!(!v.a_lo_ancho);
+        // El origen de la pieza es el (0, 0, 0) de sus coordenadas.
+        assert!(
+            v.a_local
+                .transform_point3(Vec3::new(100.0, 0.0, 0.0))
+                .length()
+                < 1e-4
+        );
+        assert!(
+            v.tono.iter().all(|c| *c > 0.0 && *c < 1.0),
+            "la veta es más oscura"
+        );
+        pino.veta = nucleo::pieza::Veta::Ancho;
+        assert!(veta_de(&doc, &pino).is_some_and(|v| v.a_lo_ancho));
+        pino.veta = nucleo::pieza::Veta::SinVeta;
+        assert!(veta_de(&doc, &pino).is_none());
+        let melamina = pieza(&mut doc, "melamina");
+        assert!(veta_de(&doc, &melamina).is_none(), "los tableros van lisos");
+    }
 
     #[test]
     fn mezclar_va_de_un_color_al_otro() {

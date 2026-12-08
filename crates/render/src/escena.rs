@@ -11,7 +11,7 @@
 //! color.
 
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
+use glam::{Affine3A, Vec3};
 
 pub type Color = [f32; 4];
 
@@ -26,6 +26,74 @@ pub struct VerticeCara {
     pub color: Color,
     /// Entrada de la tabla de colores, o [`SIN_PIEZA`].
     pub pieza: u32,
+    /// Posición en las coordenadas de su pieza (mm), para que la veta del modo realista
+    /// quede pegada a la pieza aunque se mueva.
+    pub local: [f32; 3],
+    /// Veta empaquetada ([`Veta::empaquetar`]); 0 es «sin veta».
+    pub veta: u32,
+    /// Color de la veta relativo al de la madera, por canal (`unorm4x8`).
+    pub tono: u32,
+}
+
+/// El dibujo de la veta: recta, entrelazada, ondulada o jaspeada (campo `figura` del JSON).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Figura {
+    Recta,
+    Entrelazada,
+    Ondulada,
+    Jaspeada,
+}
+
+impl Figura {
+    pub fn desde_texto(texto: &str) -> Figura {
+        match texto {
+            "entrelazada" => Figura::Entrelazada,
+            "ondulada" => Figura::Ondulada,
+            "jaspeada" => Figura::Jaspeada,
+            _ => Figura::Recta,
+        }
+    }
+
+    fn codigo(self) -> u32 {
+        match self {
+            Figura::Recta => 0,
+            Figura::Entrelazada => 1,
+            Figura::Ondulada => 2,
+            Figura::Jaspeada => 3,
+        }
+    }
+}
+
+/// La veta de una pieza, para el modo realista.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Veta {
+    /// Del mundo a las coordenadas de la pieza (X largo, Y ancho, Z espesor).
+    pub a_local: Affine3A,
+    /// Separación entre anillos, en mm.
+    pub escala_mm: f32,
+    /// La veta corre a lo largo de X local (`false`) o de Y local (`true`).
+    pub a_lo_ancho: bool,
+    pub figura: Figura,
+    /// Para que dos piezas de la misma madera no tengan el mismo dibujo.
+    pub semilla: u8,
+    /// Color de la veta dividido el de la madera (sRGB), por canal.
+    pub tono: [f32; 3],
+}
+
+impl Veta {
+    /// Escala en décimas de mm (1 byte), eje, figura y semilla. Nunca da 0.
+    pub fn empaquetar(&self) -> u32 {
+        let escala = (self.escala_mm * 10.0).round().clamp(1.0, 255.0) as u32;
+        escala
+            | (u32::from(self.a_lo_ancho) << 8)
+            | (self.figura.codigo() << 16)
+            | (u32::from(self.semilla) << 24)
+    }
+
+    pub fn tono_empaquetado(&self) -> u32 {
+        let b = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u32;
+        b(self.tono[0]) | (b(self.tono[1]) << 8) | (b(self.tono[2]) << 16) | (255 << 24)
+    }
 }
 
 #[repr(C)]
@@ -57,6 +125,35 @@ pub struct Escena {
     pub pieza: u32,
     /// Caja que envuelve la escena (mínimo, máximo), para "zoom a todo".
     pub caja: Option<(Vec3, Vec3)>,
+    /// La veta de lo que se agrega ahora (caras de piezas), o `None`.
+    pub veta: Option<Veta>,
+}
+
+/// Un vértice de cara, con la veta que corresponda.
+fn vertice(
+    posicion: Vec3,
+    normal: [f32; 3],
+    color: Color,
+    pieza: u32,
+    veta: Option<&Veta>,
+) -> VerticeCara {
+    let (local, empaquetada, tono) = match veta {
+        Some(v) => (
+            v.a_local.transform_point3(posicion).to_array(),
+            v.empaquetar(),
+            v.tono_empaquetado(),
+        ),
+        None => ([0.0; 3], 0, 0),
+    };
+    VerticeCara {
+        posicion: posicion.to_array(),
+        normal,
+        color,
+        pieza,
+        local,
+        veta: empaquetada,
+        tono,
+    }
 }
 
 impl Escena {
@@ -86,12 +183,13 @@ impl Escena {
         ];
         for (normal, [a, b, c, d]) in caras {
             for i in [a, b, c, a, c, d] {
-                self.caras.push(VerticeCara {
-                    posicion: esquina(i).to_array(),
-                    normal: normal.to_array(),
-                    color: color_cara,
-                    pieza: self.pieza,
-                });
+                self.caras.push(vertice(
+                    esquina(i),
+                    normal.to_array(),
+                    color_cara,
+                    self.pieza,
+                    self.veta.as_ref(),
+                ));
             }
         }
         let aristas = [
@@ -128,12 +226,13 @@ impl Escena {
     pub fn agregar_cuadrilatero(&mut self, esquinas: [Vec3; 4], normal: Vec3, color: Color) {
         let [a, b, c, d] = esquinas;
         for v in [a, b, c, a, c, d] {
-            self.caras.push(VerticeCara {
-                posicion: v.to_array(),
-                normal: normal.to_array(),
+            self.caras.push(vertice(
+                v,
+                normal.to_array(),
                 color,
-                pieza: self.pieza,
-            });
+                self.pieza,
+                self.veta.as_ref(),
+            ));
         }
         for v in esquinas {
             self.ampliar_caja(v, v);
@@ -143,7 +242,13 @@ impl Escena {
     /// Agrega un triángulo de pieza con normal plana. Los vértices van en sentido
     /// antihorario visto desde afuera. Los triángulos degenerados se descartan.
     pub fn agregar_triangulo(&mut self, vertices: [Vec3; 3], color: Color) {
-        if empujar_triangulo(&mut self.caras, vertices, color, self.pieza) {
+        if empujar_triangulo(
+            &mut self.caras,
+            vertices,
+            color,
+            self.pieza,
+            self.veta.as_ref(),
+        ) {
             let [a, b, c] = vertices;
             self.ampliar_caja(a.min(b).min(c), a.max(b).max(c));
         }
@@ -151,7 +256,7 @@ impl Escena {
 
     /// Como [`Self::agregar_triangulo`], pero para un herraje.
     pub fn agregar_triangulo_herraje(&mut self, vertices: [Vec3; 3], color: Color) {
-        empujar_triangulo(&mut self.herrajes, vertices, color, SIN_PIEZA);
+        empujar_triangulo(&mut self.herrajes, vertices, color, SIN_PIEZA, None);
     }
 
     pub fn agregar_linea(&mut self, a: Vec3, b: Vec3, color: Color) {
@@ -200,6 +305,7 @@ fn empujar_triangulo(
     v: [Vec3; 3],
     color: Color,
     pieza: u32,
+    veta: Option<&Veta>,
 ) -> bool {
     let normal = (v[1] - v[0]).cross(v[2] - v[0]);
     if normal.length_squared() <= f32::EPSILON * f32::EPSILON {
@@ -207,12 +313,7 @@ fn empujar_triangulo(
     }
     let normal = normal.normalize().to_array();
     for p in v {
-        destino.push(VerticeCara {
-            posicion: p.to_array(),
-            normal,
-            color,
-            pieza,
-        });
+        destino.push(vertice(p, normal, color, pieza, veta));
     }
     true
 }
@@ -342,6 +443,38 @@ mod tests {
         assert!(e.caras.iter().all(|v| v.pieza == 7));
         assert!(e.aristas.iter().all(|v| v.pieza == 7));
         assert!(e.herrajes.iter().all(|v| v.pieza == SIN_PIEZA));
+    }
+
+    #[test]
+    fn la_veta_va_en_coordenadas_de_la_pieza() {
+        let veta = Veta {
+            a_local: Affine3A::from_translation(Vec3::new(-100.0, 0.0, 0.0)),
+            escala_mm: 4.0,
+            a_lo_ancho: true,
+            figura: Figura::Ondulada,
+            semilla: 9,
+            tono: [0.5, 1.0, 0.0],
+        };
+        let mut e = Escena {
+            veta: Some(veta),
+            ..Escena::default()
+        };
+        e.agregar_triangulo(
+            [
+                Vec3::new(100.0, 0.0, 0.0),
+                Vec3::X * 200.0,
+                Vec3::new(100.0, 5.0, 0.0),
+            ],
+            BLANCO,
+        );
+        assert_eq!(e.caras[0].local, [0.0, 0.0, 0.0]);
+        assert_eq!(e.caras[1].local, [100.0, 0.0, 0.0]);
+        // 40 décimas, a lo ancho, ondulada (2), semilla 9.
+        assert_eq!(e.caras[0].veta, 40 | (1 << 8) | (2 << 16) | (9 << 24));
+        assert_eq!(e.caras[0].tono, 128 | (255 << 8) | (255 << 24));
+        // Los herrajes nunca llevan veta.
+        e.agregar_triangulo_herraje([Vec3::ZERO, Vec3::Y, Vec3::Z], NEGRO);
+        assert_eq!(e.herrajes[0].veta, 0);
     }
 
     #[test]

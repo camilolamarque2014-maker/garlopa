@@ -59,6 +59,16 @@ Los ejes son como en SketchUp: **X rojo**, **Y verde** y **Z azul**, hacia arrib
 
 **Rayos X** vuelve transparentes las piezas, para ver los agujeros, las espigas y los herrajes que quedan adentro.
 
+**Modo realista** (botón **Realista** de la barra, tecla **Z** en el perfil Moderno o comando `VS` en el Clásico): dibuja la veta de cada madera, orientada según la veta de la pieza, con luz de sol y la sombra del mueble en el piso. Los tableros (melamina, MDF, etc.) se ven lisos, con su color. El modo **técnico** (colores planos) es el más liviano: si la PC anda lenta, volvé a él o bajá la calidad.
+
+En **Ver** también están:
+
+- **Calidad del modo realista:** baja (sin sombras), media o alta (sombras más definidas y de bordes suaves).
+- **Solo aristas:** esconde las caras y deja las líneas.
+- **Flechas de veta:** una flecha sobre cada pieza de madera, hacia donde corre la veta.
+
+La app recuerda el modo y la calidad para la próxima vez.
+
 **Rendimiento (F12)** muestra los cuadros por segundo, los tiempos de cada parte del dibujo y la placa de video que se está usando.
 
 ## 4. La caja de medidas
@@ -339,6 +349,7 @@ Escribí el comando sin hacer clic en ningún lado y apretá Enter o la barra es
 | `AR`, `ARRAY`, `MATRIZ` | Copiar en serie: hacé una copia y después escribí `x4` (cuatro seguidas) o `/4` (cuatro repartidas). |
 | `BOX` | Pieza nueva |
 | `U`, `UNDO` / `REDO` | Deshacer / Rehacer |
+| `VS`, `VSCURRENT` | Modo realista (prender y apagar) |
 | `LA`, `LAYER`, `CAPA` | Todavía no hay capas: abre el Árbol de piezas, donde se ocultan y aíslan piezas. |
 | `MI`, `MIRROR`, `SIMETRIA` | Todavía no está (llega con la herramienta Espejo). |
 
@@ -379,6 +390,7 @@ Los clics en el visor funcionan igual que siempre: también podés marcar el pun
 | **Ctrl + Shift + G** | Desagrupar |
 | **Doble clic** | Entrar al grupo o componente |
 | **Shift + Z** | Zoom a todo |
+| **Z** | Modo realista (prender y apagar) |
 | **F12** | Rendimiento |
 | **Botón del medio** | Girar la vista |
 | **Shift + botón del medio** | Desplazar la vista |

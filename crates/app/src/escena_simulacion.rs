@@ -118,10 +118,11 @@ pub fn armar(
         let Some(u) = doc.proyecto.uniones.get(id) else {
             continue;
         };
-        let visibles = u
-            .piezas
-            .iter()
-            .all(|p| doc.proyecto.pieza(*p).is_some_and(|p| !p.oculta));
+        let visibles = u.piezas.iter().all(|p| {
+            doc.proyecto
+                .pieza(*p)
+                .is_some_and(|p| doc.proyecto.se_ve(p))
+        });
         if !visibles {
             continue;
         }
@@ -269,7 +270,7 @@ fn agregar_vuelco(e: &mut Escena, doc: &Documento, r: &vuelco::Resultado, paleta
     // Cajones y puertas abiertos, como fantasmas.
     for m in &r.moviles {
         for id in &m.piezas {
-            let Some(p) = doc.proyecto.pieza(*id).filter(|p| !p.oculta) else {
+            let Some(p) = doc.proyecto.pieza(*id).filter(|p| doc.proyecto.se_ve(p)) else {
                 continue;
             };
             let movida = m.movimiento.aplicar(p);

@@ -4,23 +4,21 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 
 ## Interfaz
 - **Mensaje de error al arrancar con GL** (Fase 0 → más adelante). El cuadro de error ya existe (también en Windows), pero si el que falló ya era GL, el mensaje no debería sugerir `WGPU_BACKEND=gl`. El cuadro no se probó en Windows (no hubo cómo hacer fallar la placa).
-- **Reabrir pestañas y guardar la disposición** (Fase 0 → Fase 6). Hoy las pestañas no se pueden cerrar, porque no hay un menú para volver a abrirlas. Agregar Ver → Paneles y guardar la disposición del dock entre sesiones.
 - **Íconos en la barra de herramientas** (Fase 0 → Fase 1). Por ahora las vistas usan rótulos cortos (Iso, Su, Fr…) con tooltip.
 
-- **Línea de comandos: LAYER y MIRROR** (Fase 6, entrega 1 → entregas 3 y 5). `LA` abre el Árbol de piezas y avisa que no hay capas; pasarlo al panel Etiquetas cuando exista. `MI` avisa que todavía no está; conectarlo a la herramienta Espejo.
+- **Línea de comandos: MIRROR** (Fase 6, entrega 1 → entrega 5). `MI` avisa que todavía no está; conectarlo a la herramienta Espejo. (`LA` ya abre el panel Etiquetas.)
 - **Línea de comandos: coordenadas absolutas y polares** (Fase 6, entrega 1 → más adelante). Solo está `@x,y,z` relativa. AutoCAD también acepta `x,y,z` absoluta (con la entrada dinámica apagada) y `@100<45` polar.
 - **Orbitar (O) y Paneo (H) como herramientas** (Fase 6, entrega 1 → más adelante). ESPECIFICACION 2.4 los lista en el perfil Moderno, pero hoy la órbita y el paneo son con el botón del medio y no hay herramienta para hacerlo con el botón izquierdo. Cuando existan, sumarlas a `atajos::Accion`.
 - **Íconos para Seleccionar y Pieza nueva** (Fase 1 → Fase 6). Por ahora son botones con texto.
+- **Color de identificación libre** (Fase 6, entrega 3 → más adelante). Hoy se elige entre 8 colores fijos (un clic, un paso de deshacer). Un selector libre necesita juntar el arrastre en un solo comando.
+- **Etiquetas en el despiece y los planos** (Fase 6, entrega 3 → más adelante). Las piezas de una etiqueta apagada no se ven ni se exportan a STL/OBJ (como las ocultas), pero el despiece las sigue contando. Ver si conviene filtrar el despiece o los planos por etiqueta.
+- **Preferencias: precisión de las medidas** (Fase 6, entrega 3 → más adelante). La caja de medidas y las cotas muestran hasta décimas de mm, fijo. Ver si hace falta elegirlo.
 
-- **Panel de etiquetas (capas)** (Fase 1 → Fase 6). La pieza tiene `etiqueta`, pero no hay panel para crearlas ni para prenderlas y apagarlas; Propiedades todavía no la muestra.
-- **Color de identificación por pieza en Propiedades** (Fase 1 → Fase 6). El modelo ya lo tiene (`Pieza::color`), falta el control.
 - **Editor completo de materiales propios** (Fase 1 → Fase 6). Hoy se cambian nombre, color, densidad y notas. Faltan los datos mecánicos, la veta para el shader, e importar y exportar un material suelto.
-- **Archivos recientes y autor/escuela del manifiesto** (Fase 1 → Fase 6). El manifiesto ya tiene `autor` y `escuela`, pero no hay dónde cargarlos; tampoco hay "Abrir reciente".
 - **Asociar `.garlopa` en el Flatpak** (Fase 1 → Fase 8). El `.deb` y el `.exe` ya lo hacen (adelantados en la 0.1). En el Flatpak, instalar el `.desktop`, el tipo MIME y los íconos renombrados con el id de la app.
 - **Instaladores: lo que falta** (0.1 → Fase 8). Firmar el `.exe` (sin firma, Windows avisa «editor desconocido» y SmartScreen lo frena la primera vez). Probar el `.deb` en una Ubuntu 24.04 limpia y el `.exe` en una PC vieja con Windows 11 (incluido el respaldo GL). El id provisorio `io.github.garlopa` se cambia con el nombre definitivo.
 - **Logo definitivo** (Fase 1 → Fase 8). Camilo lo diseña. Formato pedido: **SVG cuadrado** (lienzo de 512 × 512 o 1024 × 1024), con los textos pasados a curvas, sin imágenes incrustadas y con fondo transparente donde no haya dibujo. Si el diseño tiene detalles finos, conviene una versión simplificada para 16 a 32 px. De ahí se generan los PNG (Linux y Flathub) y el ICO (Windows) con los mismos nombres de `empaquetado/icono`.
 - **Miniatura del proyecto en el explorador de archivos** (Fase 1 → Fase 8). El `.garlopa` ya trae `miniatura.png`; un "thumbnailer" de GNOME (y un manejador de vistas previas en Windows) podría mostrarla en lugar del ícono.
-- **Intervalo del guardado automático en las preferencias** (Fase 1 → Fase 6). Hoy son 5 minutos fijos (o `GARLOPA_AUTOGUARDADO` para probar).
 
 ## Modelado
 - **Inferencia perpendicular a una arista** (Fase 1 → Fase 6). Ya están las de eje y paralela. La perpendicular en 3D es un plano, no una recta: hace falta decidir sobre qué plano se infiere.

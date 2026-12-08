@@ -12,8 +12,8 @@ use crate::despiece::OpcionesDespiece;
 use crate::dibujo::Planos;
 use crate::grupo::{Grupo, IdGrupo};
 use crate::material::{IdMaterial, Material};
-use crate::pieza::{IdPieza, Pieza};
-use crate::proyecto::Proyecto;
+use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
+use crate::proyecto::{Etiqueta, Proyecto};
 use crate::tirador::{IdTirador, Tirador};
 use crate::union::{IdUnion, Union};
 
@@ -71,6 +71,12 @@ pub enum Comando {
     BorrarTiradores(Vec<IdTirador>),
     /// Cambia tiradores que ya existen (el lugar o el modelo).
     ReemplazarTiradores(Vec<Tirador>),
+    /// Agrega etiquetas (con ids de [`Proyecto::reservar_id_etiqueta`]).
+    CrearEtiquetas(Vec<Etiqueta>),
+    /// Saca etiquetas que ninguna pieza usa.
+    BorrarEtiquetas(Vec<IdEtiqueta>),
+    /// Cambia etiquetas que ya existen (el nombre o si se ven).
+    ReemplazarEtiquetas(Vec<Etiqueta>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -144,6 +150,14 @@ pub enum ErrorModelo {
     TiradorInvalido(IdTirador),
     #[error("la pieza {0:?} tiene tiradores: primero hay que borrarlos")]
     PiezaConTiradores(IdPieza),
+    #[error("la etiqueta {0:?} no existe")]
+    EtiquetaInexistente(IdEtiqueta),
+    #[error("ya hay una etiqueta con el id {0:?}")]
+    EtiquetaRepetida(IdEtiqueta),
+    #[error("la etiqueta {0:?} no tiene nombre")]
+    EtiquetaSinNombre(IdEtiqueta),
+    #[error("la etiqueta {0:?} la usan piezas: primero hay que sacársela")]
+    EtiquetaEnUso(IdEtiqueta),
 }
 
 impl Comando {
@@ -463,6 +477,47 @@ impl Comando {
                     validar_tirador(proyecto, t)?;
                 }
             }
+            Comando::CrearEtiquetas(etiquetas) => {
+                if etiquetas.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                let mut vistos = BTreeSet::new();
+                for e in etiquetas {
+                    if proyecto.etiquetas.contains_key(&e.id) || !vistos.insert(e.id) {
+                        return Err(ErrorModelo::EtiquetaRepetida(e.id));
+                    }
+                    if e.nombre.trim().is_empty() {
+                        return Err(ErrorModelo::EtiquetaSinNombre(e.id));
+                    }
+                }
+            }
+            Comando::BorrarEtiquetas(ids) => {
+                if ids.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                if let Some(id) = ids.iter().find(|id| !proyecto.etiquetas.contains_key(id)) {
+                    return Err(ErrorModelo::EtiquetaInexistente(*id));
+                }
+                if let Some(id) = ids
+                    .iter()
+                    .find(|id| proyecto.piezas_con_etiqueta(**id).next().is_some())
+                {
+                    return Err(ErrorModelo::EtiquetaEnUso(*id));
+                }
+            }
+            Comando::ReemplazarEtiquetas(etiquetas) => {
+                if etiquetas.is_empty() {
+                    return Err(ErrorModelo::Vacio);
+                }
+                for e in etiquetas {
+                    if !proyecto.etiquetas.contains_key(&e.id) {
+                        return Err(ErrorModelo::EtiquetaInexistente(e.id));
+                    }
+                    if e.nombre.trim().is_empty() {
+                        return Err(ErrorModelo::EtiquetaSinNombre(e.id));
+                    }
+                }
+            }
             Comando::Lote(comandos) => {
                 if comandos.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -641,6 +696,27 @@ impl Comando {
                     .filter_map(|t| proyecto.tiradores.insert(t.id, t))
                     .collect();
                 Comando::ReemplazarTiradores(anteriores)
+            }
+            Comando::CrearEtiquetas(etiquetas) => {
+                let ids = etiquetas.iter().map(|e| e.id).collect();
+                for e in etiquetas {
+                    proyecto.etiquetas.insert(e.id, e);
+                }
+                Comando::BorrarEtiquetas(ids)
+            }
+            Comando::BorrarEtiquetas(ids) => {
+                let borradas = ids
+                    .iter()
+                    .filter_map(|id| proyecto.etiquetas.remove(id))
+                    .collect();
+                Comando::CrearEtiquetas(borradas)
+            }
+            Comando::ReemplazarEtiquetas(etiquetas) => {
+                let anteriores = etiquetas
+                    .into_iter()
+                    .filter_map(|e| proyecto.etiquetas.insert(e.id, e))
+                    .collect();
+                Comando::ReemplazarEtiquetas(anteriores)
             }
             Comando::Lote(comandos) => {
                 let mut inversos: Vec<Comando> = comandos
@@ -1277,5 +1353,67 @@ mod tests {
             Comando::CambiarPlanos(Box::new(malo)).aplicar(&mut p),
             Err(ErrorModelo::PlanosInvalidos)
         );
+    }
+
+    #[test]
+    fn etiquetas_que_ocultan_piezas_y_se_deshacen() {
+        let mut p = Proyecto::nuevo();
+        let mut a = tabla(&mut p, 0.0);
+        let b = tabla(&mut p, 500.0);
+        let e = Etiqueta {
+            id: p.reservar_id_etiqueta(),
+            nombre: "Puertas".into(),
+            visible: true,
+        };
+        a.etiqueta = Some(e.id);
+        let ia = a.id;
+        let crear = Comando::Lote(vec![
+            Comando::CrearEtiquetas(vec![e.clone()]),
+            Comando::CrearPiezas(vec![a, b]),
+        ]);
+        if let Err(err) = crear.aplicar(&mut p) {
+            panic!("{err}");
+        }
+        assert_eq!(p.piezas_visibles().count(), 2);
+
+        // Apagar la etiqueta oculta solo su pieza, y se deshace.
+        let antes = p.clone();
+        let apagada = Etiqueta {
+            visible: false,
+            ..e.clone()
+        };
+        let inverso = Comando::ReemplazarEtiquetas(vec![apagada])
+            .aplicar(&mut p)
+            .unwrap_or_else(|err| panic!("{err}"));
+        let visibles: Vec<IdPieza> = p.piezas_visibles().map(|x| x.id).collect();
+        assert!(!visibles.contains(&ia));
+        assert_eq!(visibles.len(), 1);
+        inverso
+            .aplicar(&mut p)
+            .unwrap_or_else(|err| panic!("{err}"));
+        assert_eq!(p, antes);
+
+        // No se borra mientras una pieza la use, ni se crea sin nombre.
+        assert_eq!(
+            Comando::BorrarEtiquetas(vec![e.id]).aplicar(&mut p),
+            Err(ErrorModelo::EtiquetaEnUso(e.id))
+        );
+        let sin_nombre = Etiqueta {
+            id: p.reservar_id_etiqueta(),
+            nombre: "  ".into(),
+            visible: true,
+        };
+        assert_eq!(
+            Comando::CrearEtiquetas(vec![sin_nombre.clone()]).aplicar(&mut p),
+            Err(ErrorModelo::EtiquetaSinNombre(sin_nombre.id))
+        );
+    }
+
+    #[test]
+    fn una_etiqueta_vieja_sin_visible_se_ve() {
+        // Los archivos anteriores no guardaban `visible`: tiene que leerse como visible.
+        let e: Etiqueta = serde_json::from_str(r#"{"id":1,"nombre":"Cajones"}"#)
+            .unwrap_or_else(|err| panic!("{err}"));
+        assert!(e.visible);
     }
 }

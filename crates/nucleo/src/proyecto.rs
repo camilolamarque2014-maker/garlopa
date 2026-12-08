@@ -15,12 +15,18 @@ use crate::pieza::{IdEtiqueta, IdPieza, Pieza};
 use crate::tirador::{IdTirador, Tirador};
 use crate::union::{IdUnion, Union};
 
+/// Una etiqueta (capa, como en SketchUp o AutoCAD): agrupa piezas para ocultarlas o
+/// mostrarlas juntas. Cada pieza tiene a lo sumo una.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Etiqueta {
     pub id: IdEtiqueta,
     pub nombre: String,
-    #[serde(default)]
+    #[serde(default = "verdadero")]
     pub visible: bool,
+}
+
+fn verdadero() -> bool {
+    true
 }
 
 /// El modelo completo. Solo se cambia a través de [`crate::comando::Comando`], para que
@@ -83,6 +89,9 @@ pub struct Proyecto {
     /// Próximo id libre para tiradores.
     #[serde(default = "primer_id")]
     siguiente_id_tirador: u64,
+    /// Próximo id libre para etiquetas.
+    #[serde(default = "primer_id")]
+    siguiente_id_etiqueta: u64,
 }
 
 fn primer_id() -> u64 {
@@ -98,6 +107,7 @@ impl Proyecto {
             siguiente_id_anotacion: primer_id(),
             siguiente_id_simulacion: primer_id(),
             siguiente_id_tirador: primer_id(),
+            siguiente_id_etiqueta: primer_id(),
             ..Self::default()
         }
     }
@@ -202,6 +212,31 @@ impl Proyecto {
         IdTirador(id)
     }
 
+    /// Reserva un id nuevo para una etiqueta.
+    pub fn reservar_id_etiqueta(&mut self) -> IdEtiqueta {
+        let maximo = self.etiquetas.keys().map(|id| id.0).max().unwrap_or(0);
+        self.siguiente_id_etiqueta = self.siguiente_id_etiqueta.max(maximo + 1).max(1);
+        let id = self.siguiente_id_etiqueta;
+        self.siguiente_id_etiqueta += 1;
+        IdEtiqueta(id)
+    }
+
+    /// Las piezas que tienen una etiqueta.
+    pub fn piezas_con_etiqueta(&self, etiqueta: IdEtiqueta) -> impl Iterator<Item = &Pieza> {
+        self.piezas
+            .values()
+            .filter(move |p| p.etiqueta == Some(etiqueta))
+    }
+
+    /// Si una pieza se ve: no está oculta y su etiqueta (si tiene una que exista) está
+    /// visible.
+    pub fn se_ve(&self, p: &Pieza) -> bool {
+        !p.oculta
+            && p.etiqueta
+                .and_then(|e| self.etiquetas.get(&e))
+                .is_none_or(|e| e.visible)
+    }
+
     /// Los tiradores de una pieza.
     pub fn tiradores_de(&self, pieza: IdPieza) -> impl Iterator<Item = &Tirador> {
         self.tiradores.values().filter(move |t| t.pieza == pieza)
@@ -242,7 +277,7 @@ impl Proyecto {
     }
 
     pub fn piezas_visibles(&self) -> impl Iterator<Item = &Pieza> {
-        self.piezas.values().filter(|p| !p.oculta)
+        self.piezas.values().filter(|p| self.se_ve(p))
     }
 
     /// Caja que envuelve las piezas visibles, o `None` si no hay ninguna.

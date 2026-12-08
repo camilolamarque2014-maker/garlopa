@@ -6,6 +6,7 @@
 mod anotaciones;
 mod aperturas;
 mod edicion;
+mod etiquetas;
 mod uniones;
 
 pub use anotaciones::Anotacion;
@@ -172,6 +173,19 @@ impl Documento {
 
     pub fn hay_cambios(&self) -> bool {
         self.historial.hay_cambios_sin_guardar()
+    }
+
+    /// Cambia el autor y la escuela del archivo. No es parte del modelo (no se deshace),
+    /// pero deja el proyecto con cambios sin guardar.
+    pub fn cambiar_datos(&mut self, autor: &str, escuela: &str) {
+        let (autor, escuela) = (autor.trim(), escuela.trim());
+        if self.manifiesto.autor == autor && self.manifiesto.escuela == escuela {
+            return;
+        }
+        self.manifiesto.autor = autor.to_owned();
+        self.manifiesto.escuela = escuela.to_owned();
+        self.historial.olvidar_guardado();
+        self.version += 1;
     }
 
     /// Después de guardar en `ruta`.
@@ -341,7 +355,7 @@ impl Documento {
         self.proyecto
             .piezas
             .values()
-            .filter(move |p| !p.oculta && abierto.is_none_or(|g| g.contiene(p.id)))
+            .filter(move |p| self.proyecto.se_ve(p) && abierto.is_none_or(|g| g.contiene(p.id)))
     }
 
     /// Si la pieza queda atenuada (hay un grupo abierto y ella está afuera).
@@ -393,9 +407,9 @@ impl Documento {
     /// Después de un cambio: saca de la selección lo que ya no existe o quedó oculto, y sale
     /// del grupo abierto si el grupo ya no existe.
     fn limpiar_seleccion_inexistente(&mut self) {
-        let piezas = &self.proyecto.piezas;
+        let proyecto = &self.proyecto;
         self.seleccion
-            .retain(|id| piezas.get(id).is_some_and(|p| !p.oculta));
+            .retain(|id| proyecto.pieza(*id).is_some_and(|p| proyecto.se_ve(p)));
         if self
             .grupo_abierto
             .is_some_and(|id| !self.proyecto.grupos.contains_key(&id))

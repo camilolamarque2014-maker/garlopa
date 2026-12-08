@@ -8,6 +8,7 @@ Está hecha para alumnos y profesores de escuelas técnicas de Argentina. Si ven
 
 ## Qué hace hoy
 
+- **Interfaz a tu gusto:** tres temas (Oscuro, Claro tipo SketchUp y Oscuro tipo Blender), paneles que se acomodan y se recuerdan, etiquetas (capas) para ocultar grupos de piezas y colores de identificación.
 - **Atajos editables:** perfiles Moderno (SketchUp) y Clásico (AutoCAD, con línea de comandos); se cambian, se exportan y se importan.
 - **Modelado:** piezas como cajas con material, veta y tapacantos; mover, copiar y rotar con medidas exactas; grupos y componentes; ocultar y aislar; deshacer y rehacer.
 - **Modo realista:** la veta de cada madera, orientada según la pieza, con sol y sombra; se alterna con el modo técnico (liviano) con un botón o la tecla Z.

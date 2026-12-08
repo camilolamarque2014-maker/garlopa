@@ -178,7 +178,7 @@ pub fn animar(
     }
     if escenarios.cargas_uso {
         for c in proyecto.cargas.values() {
-            let Some(p) = proyecto.pieza(c.pieza).filter(|p| !p.oculta) else {
+            let Some(p) = proyecto.pieza(c.pieza).filter(|p| proyecto.se_ve(p)) else {
                 continue;
             };
             let local = match c.tipo {

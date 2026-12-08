@@ -188,7 +188,7 @@ impl Documento {
                 m.piezas
                     .iter()
                     .filter_map(|id| self.proyecto.pieza(*id))
-                    .filter(|p| !p.oculta)
+                    .filter(|p| self.proyecto.se_ve(p))
                     .map(|p| mov.aplicar(p)),
             );
         }

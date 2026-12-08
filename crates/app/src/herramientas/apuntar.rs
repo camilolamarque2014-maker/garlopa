@@ -55,7 +55,7 @@ pub fn buscar(
         doc.proyecto
             .piezas
             .values()
-            .filter(|p| !p.oculta && !excluir.contains(&p.id)),
+            .filter(|p| doc.proyecto.se_ve(p) && !excluir.contains(&p.id)),
     )
 }
 

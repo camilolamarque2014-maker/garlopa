@@ -1,8 +1,9 @@
-//! Paneles acoplables de la derecha: Propiedades, Árbol de piezas, Materiales y Herrajes y
-//! ensambles.
+//! Paneles acoplables de la derecha: Propiedades, Árbol de piezas, Materiales, Herrajes y
+//! ensambles, Simulación, Etiquetas y Despiece.
 
 pub mod arbol;
 pub mod despiece;
+pub mod etiquetas;
 pub mod materiales;
 pub mod propiedades;
 pub mod simulacion;
@@ -25,6 +26,7 @@ pub struct EstadoPaneles {
     pub uniones: uniones::Estado,
     pub despiece: despiece::Estado,
     pub simulacion: simulacion::Estado,
+    pub etiquetas: etiquetas::Estado,
 }
 
 /// Contenido de un panel con su margen.

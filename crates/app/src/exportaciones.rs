@@ -202,7 +202,7 @@ pub(crate) fn escribir_modelo(
     let operaciones = m.operaciones;
     let mut sueltos = herrajes_visibles(proyecto, &m.herrajes);
     for t in proyecto.tiradores.values() {
-        let Some(p) = proyecto.pieza(t.pieza).filter(|p| !p.oculta) else {
+        let Some(p) = proyecto.pieza(t.pieza).filter(|p| proyecto.se_ve(p)) else {
             continue;
         };
         sueltos.push(Suelto {
@@ -261,7 +261,7 @@ fn herrajes_visibles(proyecto: &Proyecto, herrajes: &[Herraje]) -> Vec<Suelto> {
             let visibles = u
                 .piezas
                 .iter()
-                .all(|id| proyecto.pieza(*id).is_some_and(|p| !p.oculta));
+                .all(|id| proyecto.pieza(*id).is_some_and(|p| proyecto.se_ve(p)));
             if !visibles {
                 return None;
             }

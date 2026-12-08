@@ -258,7 +258,7 @@ fn todos(
         ));
     }
     for t in proyecto.tiradores.values() {
-        let Some(p) = proyecto.pieza(t.pieza).filter(|p| !p.oculta) else {
+        let Some(p) = proyecto.pieza(t.pieza).filter(|p| proyecto.se_ve(p)) else {
             continue;
         };
         let (centro, semiejes) = t.caja(p);

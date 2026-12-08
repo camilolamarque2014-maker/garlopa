@@ -188,11 +188,11 @@ fn fila_pieza(
         };
         let r = ui.selectable_label(
             doc.esta_seleccionada(p.id),
-            tenue_si(nombre.to_owned(), p.oculta, paleta),
+            tenue_si(nombre.to_owned(), !doc.proyecto.se_ve(p), paleta),
         );
         if r.double_clicked() {
             acciones.push(Accion::EmpezarRenombre(objeto, p.nombre.clone()));
-        } else if r.clicked() && !p.oculta {
+        } else if r.clicked() && doc.proyecto.se_ve(p) {
             acciones.push(Accion::SeleccionarPieza(p.id, ctrl));
         }
     });

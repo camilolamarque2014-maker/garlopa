@@ -1,8 +1,7 @@
 //! Paleta central de colores y temas de la interfaz.
 //!
 //! Todo el color de la app sale de una [`Paleta`]. No hay colores sueltos en el resto del
-//! código: si hace falta uno nuevo, se agrega acá. El tema Oscuro tipo Blender llega en la
-//! Fase 6.
+//! código: si hace falta uno nuevo, se agrega acá.
 
 use egui::{Color32, CornerRadius, Margin, Shadow, Stroke, Visuals};
 
@@ -16,15 +15,18 @@ pub enum Tema {
     Oscuro,
     /// Claro inspirado en SketchUp, para quien viene de ahí.
     ClaroSketchup,
+    /// Oscuro inspirado en Blender: grises medios, campos hundidos y acento azul.
+    OscuroBlender,
 }
 
 impl Tema {
-    pub const TODOS: [Tema; 2] = [Tema::Oscuro, Tema::ClaroSketchup];
+    pub const TODOS: [Tema; 3] = [Tema::Oscuro, Tema::ClaroSketchup, Tema::OscuroBlender];
 
     pub fn nombre(self) -> &'static str {
         match self {
             Tema::Oscuro => t::TEMA_OSCURO,
             Tema::ClaroSketchup => t::TEMA_CLARO_SKETCHUP,
+            Tema::OscuroBlender => t::TEMA_OSCURO_BLENDER,
         }
     }
 
@@ -33,6 +35,7 @@ impl Tema {
         match self {
             Tema::Oscuro => "oscuro",
             Tema::ClaroSketchup => "claro_sketchup",
+            Tema::OscuroBlender => "oscuro_blender",
         }
     }
 
@@ -44,6 +47,7 @@ impl Tema {
         match self {
             Tema::Oscuro => Paleta::oscuro(),
             Tema::ClaroSketchup => Paleta::claro_sketchup(),
+            Tema::OscuroBlender => Paleta::oscuro_blender(),
         }
     }
 }
@@ -196,6 +200,53 @@ impl Paleta {
         }
     }
 
+    /// Oscuro inspirado en Blender: grises medios (más claros que el Oscuro elegante),
+    /// campos de texto hundidos casi negros, selección y foco en azul, y el naranja de
+    /// Blender para lo seleccionado en el visor.
+    pub fn oscuro_blender() -> Self {
+        Self {
+            oscuro: true,
+
+            fondo_panel: Color32::from_rgb(48, 48, 48),
+            fondo_ventana: Color32::from_rgb(40, 40, 40),
+            fondo_campo: Color32::from_rgb(29, 29, 29),
+            fondo_tenue: Color32::from_rgb(43, 43, 43),
+            fondo_hundido: Color32::from_rgb(35, 35, 35),
+            borde: Color32::from_rgb(26, 26, 26),
+            texto: Color32::from_rgb(230, 230, 230),
+            texto_tenue: Color32::from_rgb(165, 165, 165),
+            boton: Color32::from_rgb(84, 84, 84),
+            boton_hover: Color32::from_rgb(100, 100, 100),
+            boton_activo: Color32::from_rgb(71, 114, 179),
+            acento: Color32::from_rgb(86, 140, 220),
+            seleccion: Color32::from_rgb(56, 90, 140),
+            enlace: Color32::from_rgb(120, 170, 240),
+            aviso: Color32::from_rgb(240, 180, 70),
+            error: Color32::from_rgb(240, 110, 100),
+            bien: Color32::from_rgb(130, 205, 120),
+            sombra: Color32::from_black_alpha(110),
+
+            fondo_visor: Color32::from_rgb(61, 61, 61),
+            grilla_menor: Color32::from_rgb(72, 72, 72),
+            grilla_mayor: Color32::from_rgb(92, 92, 92),
+            eje_x: Color32::from_rgb(230, 80, 90),
+            eje_y: Color32::from_rgb(130, 200, 60),
+            eje_z: Color32::from_rgb(80, 140, 240),
+            aristas: Color32::from_rgb(10, 10, 10),
+            seleccion_visor: Color32::from_rgb(255, 160, 40),
+            snap_punto_final: Color32::from_rgb(70, 200, 90),
+            snap_punto_medio: Color32::from_rgb(60, 200, 220),
+            snap_arista: Color32::from_rgb(235, 70, 60),
+            snap_cara: Color32::from_rgb(90, 130, 255),
+            snap_paralelo: Color32::from_rgb(220, 80, 220),
+            guia: Color32::from_rgb(180, 180, 186),
+            cota: Color32::from_rgb(235, 235, 235),
+            carga: Color32::from_rgb(236, 112, 214),
+            rotulo_fondo: Color32::from_rgb(250, 248, 225),
+            rotulo_texto: Color32::from_rgb(30, 30, 30),
+        }
+    }
+
     /// Arma los [`Visuals`] de egui a partir de la paleta.
     pub fn visuals(&self) -> Visuals {
         let mut v = if self.oscuro {
@@ -333,6 +384,20 @@ impl Paleta {
     }
 }
 
+/// Colores de identificación que se le pueden poner a una pieza (Propiedades → Color). Son
+/// datos del modelo, no de la interfaz: se ven igual con cualquier tema. Ocho tonos bien
+/// distintos entre sí, que se separan de los colores habituales de la madera.
+pub const COLORES_IDENTIFICACION: [[u8; 3]; 8] = [
+    [214, 69, 65],
+    [235, 140, 52],
+    [240, 205, 70],
+    [92, 176, 82],
+    [56, 168, 180],
+    [66, 112, 214],
+    [146, 92, 196],
+    [220, 110, 170],
+];
+
 /// Margen interior de los paneles laterales (Propiedades, Árbol, Materiales).
 pub const MARGEN_PANEL: Margin = Margin::same(10);
 
@@ -382,6 +447,7 @@ mod tests {
         assert_eq!(Tema::default(), Tema::Oscuro);
         assert!(Tema::default().paleta().visuals().dark_mode);
         assert!(!Tema::ClaroSketchup.paleta().visuals().dark_mode);
+        assert!(Tema::OscuroBlender.paleta().visuals().dark_mode);
     }
 
     #[test]

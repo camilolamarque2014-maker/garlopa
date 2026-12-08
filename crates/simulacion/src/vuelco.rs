@@ -229,7 +229,7 @@ pub fn vuelco(
     // Cargas de uso, en la pieza (o donde quedó la pieza si se movió).
     if escenarios.cargas_uso {
         for c in proyecto.cargas.values() {
-            let Some(p) = proyecto.pieza(c.pieza).filter(|p| !p.oculta) else {
+            let Some(p) = proyecto.pieza(c.pieza).filter(|p| proyecto.se_ve(p)) else {
                 continue;
             };
             let local = match c.tipo {
@@ -295,7 +295,7 @@ pub fn vuelco(
     let anclado = proyecto
         .anclajes
         .values()
-        .any(|a| proyecto.pieza(a.pieza).is_some_and(|p| !p.oculta));
+        .any(|a| proyecto.pieza(a.pieza).is_some_and(|p| proyecto.se_ve(p)));
     let estado = if anclado {
         Estado::Anclado
     } else if eval.margen < 0.0 {

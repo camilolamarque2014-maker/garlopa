@@ -495,7 +495,7 @@ impl Visor {
             .values()
             .filter_map(|c| {
                 let p = doc.proyecto.pieza(c.pieza)?;
-                (!p.oculta).then_some((c, p))
+                doc.proyecto.se_ve(p).then_some((c, p))
             })
             .collect();
         crate::dibujo_cargas::dibujar(&painter, paleta, &proyector, &cargas);

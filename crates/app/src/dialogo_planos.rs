@@ -36,6 +36,8 @@ const FAMILIA_PLANOS: &str = "planos";
 pub struct Recordado {
     pub escuela: String,
     pub profesor: String,
+    /// El autor de los proyectos (Archivo → Datos del proyecto).
+    pub autor: String,
 }
 
 /// Con qué se armó una lámina: la revisión del modelo y las opciones.

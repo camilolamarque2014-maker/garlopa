@@ -1,19 +1,20 @@
 //! Panel Propiedades: medidas editables, material (con los espesores comerciales), veta,
-//! tapacantos, nombre y notas de la pieza seleccionada. Cada cambio es un comando.
+//! tapacantos, nombre, etiqueta, color de identificación y notas de la pieza seleccionada. Cada cambio es un comando.
 //!
-//! Con varias piezas seleccionadas se puede cambiar el material de todas juntas.
+//! Con varias piezas seleccionadas se puede cambiar el material, la etiqueta y el color de
+//! todas juntas.
 
 use egui::{Key, RichText, TextEdit};
 use nucleo::comercial::{self, AvisoComercial};
 use nucleo::medida::{self, Entrada};
 use nucleo::pieza::{Tapacanto, TipoPieza, Veta};
-use nucleo::{IdMaterial, IdPieza, Material, Medidas, Pieza};
+use nucleo::{IdEtiqueta, IdMaterial, IdPieza, Material, Medidas, Pieza};
 
 use crate::cadenas as t;
 use crate::documento::Documento;
 use crate::herramientas::mm;
 use crate::paneles::{con_margen, lista_materiales, texto_vacio};
-use crate::tema::Paleta;
+use crate::tema::{COLORES_IDENTIFICACION, Paleta};
 
 /// Los textos de los campos mientras se escriben. Se vuelven a cargar del modelo cuando
 /// cambia la pieza o el historial.
@@ -129,6 +130,8 @@ fn una_pieza(
                 doc.editar_piezas(vec![Pieza { tipo, ..p.clone() }], t::ACCION_CAMBIAR_TIPO);
             }
             ui.end_row();
+
+            filas_etiqueta_y_color(ui, doc, paleta, std::slice::from_ref(&p));
         });
 
     ui.add_space(8.0);
@@ -306,9 +309,111 @@ fn varias_piezas(ui: &mut egui::Ui, doc: &mut Documento, paleta: &Paleta, piezas
                 cambiar_material(doc, &piezas, id);
             }
             ui.end_row();
+
+            filas_etiqueta_y_color(ui, doc, paleta, &piezas);
         });
     ui.add_space(8.0);
     volumen_y_peso(ui, doc, paleta, &piezas);
+}
+
+/// Las filas Etiqueta y Color (de identificación) de la grilla, para una o varias piezas.
+fn filas_etiqueta_y_color(
+    ui: &mut egui::Ui,
+    doc: &mut Documento,
+    paleta: &Paleta,
+    piezas: &[Pieza],
+) {
+    let ids: Vec<IdPieza> = piezas.iter().map(|p| p.id).collect();
+
+    ui.label(t::PROP_ETIQUETA)
+        .on_hover_text(t::PROP_ETIQUETA_AYUDA);
+    let primera = piezas.first().and_then(|p| p.etiqueta);
+    let iguales = piezas.iter().all(|p| p.etiqueta == primera);
+    let texto = if !iguales {
+        t::PROP_MATERIAL_VARIOS.to_owned()
+    } else {
+        piezas
+            .first()
+            .and_then(|p| doc.etiqueta_de(p))
+            .map_or_else(|| t::PROP_SIN_ETIQUETA.to_owned(), |e| e.nombre.clone())
+    };
+    let mut elegida: Option<Option<IdEtiqueta>> = None;
+    let mut nueva = false;
+    egui::ComboBox::from_id_salt("etiqueta_pieza")
+        .selected_text(texto)
+        .width(200.0)
+        .show_ui(ui, |ui| {
+            if ui
+                .selectable_label(iguales && primera.is_none(), t::PROP_SIN_ETIQUETA)
+                .clicked()
+            {
+                elegida = Some(None);
+            }
+            for e in doc.proyecto.etiquetas.values() {
+                if ui
+                    .selectable_label(iguales && primera == Some(e.id), &e.nombre)
+                    .clicked()
+                {
+                    elegida = Some(Some(e.id));
+                }
+            }
+            ui.separator();
+            if ui.button(t::PROP_ETIQUETA_NUEVA).clicked() {
+                nueva = true;
+            }
+        });
+    if nueva {
+        elegida = doc.crear_etiqueta().map(Some);
+    }
+    if let Some(e) = elegida {
+        doc.poner_etiqueta(&ids, e);
+    }
+    ui.end_row();
+
+    ui.label(t::PROP_COLOR).on_hover_text(t::PROP_COLOR_AYUDA);
+    let primero = piezas.first().and_then(|p| p.color);
+    let actual = piezas.iter().all(|p| p.color == primero).then_some(primero);
+    let mut elegido: Option<Option<[u8; 3]>> = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        if ui
+            .add(egui::Button::selectable(actual == Some(None), t::PROP_COLOR_MATERIAL).small())
+            .on_hover_text(t::PROP_COLOR_MATERIAL_AYUDA)
+            .clicked()
+        {
+            elegido = Some(None);
+        }
+        for c in COLORES_IDENTIFICACION {
+            if muestra_color(ui, paleta, c, actual == Some(Some(c))).clicked() {
+                elegido = Some(Some(c));
+            }
+        }
+    });
+    if let Some(c) = elegido {
+        doc.poner_color(&ids, c);
+    }
+    ui.end_row();
+}
+
+/// Un cuadradito de color para elegir; el elegido lleva un borde con el acento.
+fn muestra_color(ui: &mut egui::Ui, paleta: &Paleta, c: [u8; 3], elegido: bool) -> egui::Response {
+    let lado = ui.spacing().interact_size.y;
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(lado, lado), egui::Sense::click());
+    let borde = if elegido {
+        egui::Stroke::new(2.0, paleta.acento)
+    } else if r.hovered() {
+        egui::Stroke::new(1.0, paleta.texto)
+    } else {
+        egui::Stroke::new(1.0, paleta.borde)
+    };
+    ui.painter().rect(
+        rect.shrink(2.0),
+        egui::CornerRadius::same(3),
+        egui::Color32::from_rgb(c[0], c[1], c[2]),
+        borde,
+        egui::StrokeKind::Outside,
+    );
+    r.on_hover_text(t::PROP_COLOR_ELEGIR)
 }
 
 /// Menú desplegable de materiales. `actual` en `None` muestra "(varios)".

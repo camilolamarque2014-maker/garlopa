@@ -65,6 +65,18 @@ pub struct Archivo {
     salir_confirmado: bool,
     titulo: String,
     recuperacion: Recuperacion,
+    /// Los últimos archivos abiertos o guardados, el más nuevo primero (preferencia).
+    recientes: Vec<PathBuf>,
+}
+
+/// Cuántos archivos recientes se recuerdan.
+pub const MAX_RECIENTES: usize = 8;
+
+/// Pone `ruta` primera en la lista, sin repetirla, y corta la lista en [`MAX_RECIENTES`].
+fn sumar_a_recientes(lista: &mut Vec<PathBuf>, ruta: &Path) {
+    lista.retain(|r| r != ruta);
+    lista.insert(0, ruta.to_path_buf());
+    lista.truncate(MAX_RECIENTES);
 }
 
 impl Archivo {
@@ -80,7 +92,32 @@ impl Archivo {
             salir_confirmado: false,
             titulo: String::new(),
             recuperacion: Recuperacion::iniciar(carpeta),
+            recientes: Vec::new(),
         }
+    }
+
+    pub fn recientes(&self) -> &[PathBuf] {
+        &self.recientes
+    }
+
+    /// La lista guardada en las preferencias.
+    pub fn poner_recientes(&mut self, mut lista: Vec<PathBuf>) {
+        lista.dedup();
+        lista.truncate(MAX_RECIENTES);
+        self.recientes = lista;
+    }
+
+    pub fn limpiar_recientes(&mut self) {
+        self.recientes.clear();
+    }
+
+    pub fn intervalo_autoguardado(&self) -> Duration {
+        self.recuperacion.intervalo
+    }
+
+    /// Cambia cada cuánto se hace la copia de recuperación (Preferencias).
+    pub fn poner_intervalo_autoguardado(&mut self, intervalo: Duration) {
+        self.recuperacion.intervalo = intervalo;
     }
 
     pub fn pedir(&mut self, pedido: Pedido) {
@@ -217,6 +254,7 @@ impl Archivo {
     fn abrir_ruta(&mut self, ruta: PathBuf, doc: &mut Documento) -> bool {
         match archivo::abrir(&ruta) {
             Ok(abierto) => {
+                sumar_a_recientes(&mut self.recientes, &ruta);
                 let migrado = abierto.migrado_desde.is_some();
                 doc.reemplazar(abierto.proyecto, Some(ruta), abierto.manifiesto, false);
                 if migrado {
@@ -228,6 +266,10 @@ impl Archivo {
             }
             Err(e) => {
                 self.error = Some(format!("{} «{}»: {e}.", t::ERROR_ABRIR, ruta.display()));
+                // Si ya no existe (se borró o se movió), sale de los recientes.
+                if !ruta.exists() {
+                    self.recientes.retain(|r| r != &ruta);
+                }
                 false
             }
         }
@@ -284,6 +326,7 @@ impl Archivo {
         match archivo::guardar(&g.ruta, &doc.proyecto, &doc.manifiesto, png.as_deref()) {
             Ok(()) => {
                 doc.avisar(format!("{} {}", t::MENSAJE_GUARDADO, g.ruta.display()));
+                sumar_a_recientes(&mut self.recientes, &g.ruta);
                 doc.marcar_guardado(g.ruta);
                 if let Some(luego) = g.luego {
                     self.ejecutar(luego, ctx, frame, doc, reemplazado);
@@ -719,6 +762,24 @@ fn buscar_recuperables(carpeta: &Path) -> Vec<Recuperable> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn los_recientes_no_se_repiten_y_tienen_tope() {
+        let mut lista = Vec::new();
+        for i in 0..12 {
+            sumar_a_recientes(&mut lista, Path::new(&format!("/tmp/p{i}.garlopa")));
+        }
+        assert_eq!(lista.len(), MAX_RECIENTES);
+        assert_eq!(lista[0], PathBuf::from("/tmp/p11.garlopa"));
+        // Volver a abrir uno lo sube al principio sin duplicarlo.
+        sumar_a_recientes(&mut lista, Path::new("/tmp/p8.garlopa"));
+        assert_eq!(lista[0], PathBuf::from("/tmp/p8.garlopa"));
+        assert_eq!(lista.len(), MAX_RECIENTES);
+        assert_eq!(
+            lista.iter().filter(|r| r.ends_with("p8.garlopa")).count(),
+            1
+        );
+    }
 
     #[test]
     fn agrega_la_extension_si_falta() {

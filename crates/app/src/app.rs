@@ -1,10 +1,10 @@
 //! Ventana principal: menús, barra de herramientas, barra de estado y paneles acoplables.
 
-use std::path::PathBuf;
-use std::time::Instant;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use egui::{Button, RichText};
-use egui_dock::{DockArea, DockState, NodeIndex, TabViewer};
+use egui_dock::{DockArea, DockState, TabViewer};
 use glam::DVec3;
 use nucleo::herrajes::{DatosHerrajes, PiezasDeLaUnion, TipoMaterial};
 use nucleo::union::TipoUnion;
@@ -18,7 +18,9 @@ use crate::bienvenida::{Bienvenida, Evento as EventoBienvenida, Zonas};
 use crate::cadenas as t;
 use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
+use crate::dialogo_datos::DialogoDatos;
 use crate::dialogo_planos::{DialogoPlanos, Recordado};
+use crate::disposicion::{self, Pestana};
 use crate::documento::{Documento, TipoMensaje};
 use crate::editor_atajos::EditorAtajos;
 use crate::exportaciones::{Exportaciones, Modelo};
@@ -27,6 +29,7 @@ use crate::linea_comandos::{
     self as linea, EventoLinea, Interpretacion, LineaComandos, OpcionZoom, Orden,
 };
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
+use crate::preferencias;
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
 use crate::visor::{AccionCamara, Visor};
@@ -45,20 +48,16 @@ const CLAVE_ATAJOS: &str = "atajos";
 /// Si el visor estaba en modo realista, y su calidad (baja / media / alta).
 const CLAVE_REALISTA: &str = "realista";
 const CLAVE_CALIDAD: &str = "calidad_realista";
+/// El autor de los proyectos, para el próximo (Archivo → Datos del proyecto).
+const CLAVE_AUTOR: &str = "autor";
+/// Los archivos recientes (JSON: lista de rutas).
+const CLAVE_RECIENTES: &str = "recientes";
+/// Cada cuántos minutos se hace la copia de recuperación.
+const CLAVE_AUTOGUARDADO: &str = "autoguardado_min";
+/// Cómo quedaron acomodadas las pestañas (JSON de egui_dock, ver `disposicion.rs`).
+const CLAVE_DISPOSICION: &str = "disposicion";
 /// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
 const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
-
-/// Las pestañas que se pueden acomodar con egui_dock.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Pestana {
-    Visor,
-    Propiedades,
-    Arbol,
-    Materiales,
-    Uniones,
-    Despiece,
-    Simulacion,
-}
 
 pub struct AppGarlopa {
     tema: Tema,
@@ -100,6 +99,8 @@ pub struct AppGarlopa {
     /// La línea de comandos estilo AutoCAD (si el perfil la muestra).
     linea: LineaComandos,
     editor_atajos: Option<EditorAtajos>,
+    dialogo_datos: Option<DialogoDatos>,
+    mostrar_preferencias: bool,
 }
 
 /// Diálogo "Pieza con medidas…".
@@ -187,6 +188,7 @@ impl AppGarlopa {
         let recordado = Recordado {
             escuela: leer(CLAVE_ESCUELA),
             profesor: leer(CLAVE_PROFESOR),
+            autor: leer(CLAVE_AUTOR),
         };
         let mut atajos = match cc.storage.and_then(|s| s.get_string(CLAVE_ATAJOS)) {
             Some(json) => Atajos::leer(&json).unwrap_or_else(|e| {
@@ -246,7 +248,7 @@ impl AppGarlopa {
             tema,
             visor: Visor::new(&paleta),
             paleta,
-            dock: disposicion_inicial(),
+            dock: disposicion_inicial(cc.storage, de_prueba),
             mostrar_acerca_de: false,
             doc,
             herramienta: Herramienta::default(),
@@ -274,7 +276,24 @@ impl AppGarlopa {
             atajos,
             linea: LineaComandos::default(),
             editor_atajos: None,
+            dialogo_datos: None,
+            mostrar_preferencias: false,
         };
+        // Archivos recientes y guardado automático de la última vez (en las corridas de
+        // prueba no se leen, para no mezclar).
+        if !de_prueba {
+            let recientes: Vec<PathBuf> = leer_pref(cc, CLAVE_RECIENTES)
+                .and_then(|json| serde_json::from_str(&json).ok())
+                .unwrap_or_default();
+            app.archivo.poner_recientes(recientes);
+        }
+        if std::env::var_os("GARLOPA_AUTOGUARDADO").is_none()
+            && let Some(min) = leer_pref(cc, CLAVE_AUTOGUARDADO).and_then(|m| m.parse::<u32>().ok())
+        {
+            let min = min.clamp(preferencias::MINUTOS_MIN, preferencias::MINUTOS_MAX);
+            app.archivo
+                .poner_intervalo_autoguardado(Duration::from_secs(u64::from(min) * 60));
+        }
         if std::env::var_os("GARLOPA_RAYOS_X").is_some() {
             app.visor.alternar_rayos_x();
         }
@@ -336,9 +355,40 @@ impl AppGarlopa {
                 app.doc
                     .ejecutar(Comando::CrearCargas(vec![carga]), t::ACCION_CARGAR);
             }
-            if let Some(lugar) = app.dock.find_tab(&Pestana::Simulacion) {
-                app.dock.set_active_tab(lugar).ok();
+            disposicion::mostrar(&mut app.dock, Pestana::Simulacion);
+        }
+        // Solo para desarrollo: `GARLOPA_ETIQUETAS` pone la etiqueta «Frentes» a puertas y
+        // frentes, pinta y elige el estante, y trae el panel Etiquetas al frente
+        // (`GARLOPA_ETIQUETAS=apagada`, con «Frentes» apagada).
+        if let Ok(valor) = std::env::var("GARLOPA_ETIQUETAS")
+            && let Some(frentes) = app.doc.crear_etiqueta()
+        {
+            app.doc.renombrar_etiqueta(frentes, "Frentes");
+            let ids: Vec<IdPieza> = app
+                .doc
+                .proyecto
+                .piezas
+                .values()
+                .filter(|p| p.nombre.starts_with("Puerta") || p.nombre.starts_with("Frente"))
+                .map(|p| p.id)
+                .collect();
+            app.doc.poner_etiqueta(&ids, Some(frentes));
+            app.doc.crear_etiqueta();
+            let estante: Vec<IdPieza> = app
+                .doc
+                .proyecto
+                .piezas
+                .values()
+                .filter(|p| p.nombre == "Estante")
+                .map(|p| p.id)
+                .collect();
+            app.doc
+                .poner_color(&estante, Some(tema::COLORES_IDENTIFICACION[5]));
+            if valor == "apagada" {
+                app.doc.poner_etiqueta_visible(frentes, false);
             }
+            app.doc.seleccionar(estante, false);
+            disposicion::mostrar(&mut app.dock, Pestana::Etiquetas);
         }
         // Solo para desarrollo: `GARLOPA_VUELCO` trae el panel Simulación al frente y marca
         // escenarios de vuelco por letra: `a` abiertos, `c` carga en el cajón, `f` fuerza
@@ -349,9 +399,7 @@ impl AppGarlopa {
             e.carga_cajon = valor.contains('c');
             e.fuerza_arriba = valor.contains('f');
             e.cargas_uso = valor.contains('u');
-            if let Some(lugar) = app.dock.find_tab(&Pestana::Simulacion) {
-                app.dock.set_active_tab(lugar).ok();
-            }
+            disposicion::mostrar(&mut app.dock, Pestana::Simulacion);
         }
         // Solo para desarrollo: `GARLOPA_VER_VUELCO=1` arranca la animación del vuelco en
         // cuanto está calculada (con `GARLOPA_DEMO=comoda` y `GARLOPA_VUELCO`).
@@ -370,9 +418,7 @@ impl AppGarlopa {
         // Solo para desarrollo: arrancar con la pestaña Despiece al frente
         // (`GARLOPA_DESPIECE=1`, o `compras` para la lista de compras).
         if let Ok(valor) = std::env::var("GARLOPA_DESPIECE") {
-            if let Some(lugar) = app.dock.find_tab(&Pestana::Despiece) {
-                app.dock.set_active_tab(lugar).ok();
-            }
+            disposicion::mostrar(&mut app.dock, Pestana::Despiece);
             app.paneles.despiece.ver_compras(valor == "compras");
         }
         if !app.doc.proyecto.piezas.is_empty() {
@@ -606,9 +652,7 @@ impl AppGarlopa {
             Orden::Acotar => self.elegir_herramienta(Herramienta::acotar()),
             Orden::Caja => self.elegir_herramienta(Herramienta::pieza_nueva()),
             Orden::Capas => {
-                if let Some(lugar) = self.dock.find_tab(&Pestana::Arbol) {
-                    self.dock.set_active_tab(lugar).ok();
-                }
+                disposicion::mostrar(&mut self.dock, Pestana::Etiquetas);
                 self.doc.avisar(t::LINEA_CAPAS.to_owned());
             }
             Orden::Espejo => self.doc.avisar_error(t::LINEA_SIN_ESPEJO.to_owned()),
@@ -724,6 +768,38 @@ impl AppGarlopa {
                     {
                         self.archivo.pedir(pedido);
                     }
+                }
+                ui.menu_button(t::ARCHIVO_RECIENTES, |ui| {
+                    if self.archivo.recientes().is_empty() {
+                        ui.label(t::ARCHIVO_SIN_RECIENTES);
+                    }
+                    let mut abrir = None;
+                    for (i, ruta) in self.archivo.recientes().iter().enumerate() {
+                        let nombre = ruta.file_stem().map_or_else(
+                            || ruta.display().to_string(),
+                            |n| n.to_string_lossy().into_owned(),
+                        );
+                        if ui
+                            .button(format!("{}  {nombre}", i + 1))
+                            .on_hover_text(ruta.display().to_string())
+                            .clicked()
+                        {
+                            abrir = Some(ruta.clone());
+                        }
+                    }
+                    if !self.archivo.recientes().is_empty() {
+                        ui.separator();
+                        if ui.button(t::PREF_LIMPIAR_RECIENTES).clicked() {
+                            self.archivo.limpiar_recientes();
+                        }
+                    }
+                    if let Some(ruta) = abrir {
+                        self.archivo.pedir(Pedido::AbrirRuta(ruta));
+                    }
+                });
+                ui.separator();
+                if ui.button(t::ARCHIVO_DATOS).clicked() {
+                    self.dialogo_datos = Some(DialogoDatos::nuevo(&self.doc, &self.recordado));
                 }
                 ui.separator();
                 ui.menu_button(t::MENU_EXPORTAR, |ui| {
@@ -930,6 +1006,59 @@ impl AppGarlopa {
         if ui.button(t::EDITAR_ATAJOS).clicked() {
             self.editor_atajos = Some(EditorAtajos::default());
         }
+        ui.separator();
+        if ui.button(t::EDITAR_PREFERENCIAS).clicked() {
+            self.mostrar_preferencias = true;
+        }
+    }
+
+    /// Editar → Preferencias…: muestra la ventana y aplica lo que cambió.
+    fn ventana_preferencias(&mut self, ctx: &egui::Context) {
+        let fijo = std::env::var_os("GARLOPA_AUTOGUARDADO").is_some();
+        let antes = preferencias::Valores {
+            tema: self.tema,
+            calidad: self.visor.modo().calidad,
+            minutos_autoguardado: (self.archivo.intervalo_autoguardado().as_secs() / 60).clamp(
+                u64::from(preferencias::MINUTOS_MIN),
+                u64::from(preferencias::MINUTOS_MAX),
+            ) as u32,
+            autoguardado_fijo: fijo,
+            autor: self.recordado.autor.clone(),
+            escuela: self.recordado.escuela.clone(),
+            profesor: self.recordado.profesor.clone(),
+        };
+        let mut v = antes.clone();
+        let hay_recientes = !self.archivo.recientes().is_empty();
+        let (abierta, pedidos) = preferencias::mostrar(ctx, &mut v, &self.paleta, hay_recientes);
+        self.mostrar_preferencias = abierta;
+        if v.tema != antes.tema {
+            self.cambiar_tema(ctx, v.tema);
+        }
+        if v.calidad != antes.calidad {
+            let mut modo = self.visor.modo();
+            modo.calidad = v.calidad;
+            self.visor.poner_modo(modo);
+        }
+        if v.minutos_autoguardado != antes.minutos_autoguardado && !fijo {
+            self.archivo
+                .poner_intervalo_autoguardado(Duration::from_secs(
+                    u64::from(v.minutos_autoguardado) * 60,
+                ));
+        }
+        self.recordado.autor = v.autor.trim().to_owned();
+        self.recordado.escuela = v.escuela.trim().to_owned();
+        self.recordado.profesor = v.profesor.trim().to_owned();
+        for p in pedidos {
+            match p {
+                preferencias::Pedido::PerfilTaller => {
+                    self.asistente_taller = Some(AsistenteTaller::new(&self.doc.taller, false));
+                }
+                preferencias::Pedido::Atajos => {
+                    self.editor_atajos = Some(EditorAtajos::default());
+                }
+                preferencias::Pedido::LimpiarRecientes => self.archivo.limpiar_recientes(),
+            }
+        }
     }
 
     fn menu_herramientas(&mut self, ui: &mut egui::Ui) {
@@ -1003,6 +1132,15 @@ impl AppGarlopa {
         {
             self.elegir_herramienta(Herramienta::cargas());
         }
+        if ui
+            .add(
+                Button::selectable(self.herramienta.es_probar(), t::HERRAMIENTA_PROBAR)
+                    .shortcut_text(self.tecla(Accion::Probar)),
+            )
+            .clicked()
+        {
+            self.elegir_herramienta(Herramienta::probar());
+        }
         ui.separator();
         if ui.button(t::HERRAMIENTA_PIEZA_CON_MEDIDAS).clicked() {
             self.abrir_dialogo_pieza();
@@ -1020,6 +1158,26 @@ impl AppGarlopa {
                     let ctx = ui.ctx().clone();
                     self.cambiar_tema(&ctx, tema);
                 }
+            }
+        });
+        ui.menu_button(t::VER_PANELES, |ui| {
+            for pestana in Pestana::TODAS.into_iter().filter(|p| p.se_cierra()) {
+                let mut abierta = disposicion::abierta(&self.dock, pestana);
+                if ui.checkbox(&mut abierta, pestana.nombre()).clicked() {
+                    if abierta {
+                        disposicion::mostrar(&mut self.dock, pestana);
+                    } else {
+                        disposicion::cerrar(&mut self.dock, pestana);
+                    }
+                }
+            }
+            ui.separator();
+            if ui
+                .button(t::VER_RESTABLECER_PANELES)
+                .on_hover_text(t::AYUDA_RESTABLECER_PANELES)
+                .clicked()
+            {
+                self.dock = disposicion::inicial();
             }
         });
         ui.separator();
@@ -1587,9 +1745,7 @@ impl AppGarlopa {
             if let Some(piezas) = piezas {
                 self.doc.seleccionar(piezas, false);
             }
-            if let Some(lugar) = self.dock.find_tab(&Pestana::Uniones) {
-                self.dock.set_active_tab(lugar).ok();
-            }
+            disposicion::mostrar(&mut self.dock, Pestana::Uniones);
         }
     }
 
@@ -1793,7 +1949,8 @@ impl eframe::App for AppGarlopa {
                 };
                 DockArea::new(&mut self.dock)
                     .style(estilo)
-                    .show_close_buttons(false)
+                    // Las cerradas vuelven desde Ver → Paneles.
+                    .show_close_buttons(true)
                     .show_leaf_close_all_buttons(false)
                     .show_leaf_collapse_buttons(false)
                     .show_inside(ui, &mut visor);
@@ -1860,6 +2017,14 @@ impl eframe::App for AppGarlopa {
         {
             self.editor_atajos = None;
         }
+        if let Some(d) = &mut self.dialogo_datos
+            && !d.mostrar(&ctx, &mut self.doc, &mut self.recordado, &self.paleta)
+        {
+            self.dialogo_datos = None;
+        }
+        if self.mostrar_preferencias {
+            self.ventana_preferencias(&ctx);
+        }
         if let Some(b) = &mut self.bienvenida {
             match b.mostrar(
                 &ctx,
@@ -1898,7 +2063,26 @@ impl eframe::App for AppGarlopa {
             return;
         }
         storage.set_string(CLAVE_TEMA, self.tema.clave().to_owned());
+        match disposicion::guardar(&self.dock) {
+            Ok(json) => storage.set_string(CLAVE_DISPOSICION, json),
+            Err(e) => log::warn!("no se pudo guardar la disposición de los paneles: {e}"),
+        }
         storage.set_string(CLAVE_ESCUELA, self.recordado.escuela.clone());
+        storage.set_string(CLAVE_AUTOR, self.recordado.autor.clone());
+        let recientes: Vec<&Path> = self
+            .archivo
+            .recientes()
+            .iter()
+            .map(PathBuf::as_path)
+            .collect();
+        match serde_json::to_string(&recientes) {
+            Ok(json) => storage.set_string(CLAVE_RECIENTES, json),
+            Err(e) => log::warn!("no se pudieron guardar los archivos recientes: {e}"),
+        }
+        if std::env::var_os("GARLOPA_AUTOGUARDADO").is_none() {
+            let min = self.archivo.intervalo_autoguardado().as_secs() / 60;
+            storage.set_string(CLAVE_AUTOGUARDADO, min.to_string());
+        }
         storage.set_string(CLAVE_PROFESOR, self.recordado.profesor.clone());
         let modo = self.visor.modo();
         if std::env::var_os("GARLOPA_REALISTA").is_none() {
@@ -2386,22 +2570,21 @@ fn cargar_demo_cajas(doc: &mut Documento) {
     doc.ejecutar(Comando::CrearUniones(uniones), t::ACCION_PIEZA_NUEVA);
 }
 
-/// Visor 3D al centro y, a la derecha, Propiedades, Árbol y Materiales como pestañas.
-fn disposicion_inicial() -> DockState<Pestana> {
-    // El despiece va junto al visor: su tabla necesita el ancho.
-    let mut dock = DockState::new(vec![Pestana::Visor, Pestana::Despiece]);
-    dock.main_surface_mut().split_right(
-        NodeIndex::root(),
-        0.76,
-        vec![
-            Pestana::Propiedades,
-            Pestana::Uniones,
-            Pestana::Simulacion,
-            Pestana::Arbol,
-            Pestana::Materiales,
-        ],
-    );
-    dock
+fn leer_pref(cc: &eframe::CreationContext<'_>, clave: &str) -> Option<String> {
+    cc.storage.and_then(|s| s.get_string(clave))
+}
+
+/// La disposición de la última vez, o la inicial (siempre la inicial en las corridas de
+/// prueba, para que las capturas salgan iguales).
+fn disposicion_inicial(
+    storage: Option<&dyn eframe::Storage>,
+    de_prueba: bool,
+) -> DockState<Pestana> {
+    storage
+        .filter(|_| !de_prueba)
+        .and_then(|s| s.get_string(CLAVE_DISPOSICION))
+        .and_then(|json| disposicion::leer(&json))
+        .unwrap_or_else(disposicion::inicial)
 }
 
 fn nombre_vista(vista: Vista) -> &'static str {
@@ -2501,16 +2684,7 @@ impl TabViewer for VisorDePestanas<'_> {
     }
 
     fn title(&mut self, tab: &mut Self::Tab) -> egui::WidgetText {
-        match tab {
-            Pestana::Visor => t::PESTANA_VISOR,
-            Pestana::Propiedades => t::PESTANA_PROPIEDADES,
-            Pestana::Arbol => t::PESTANA_ARBOL,
-            Pestana::Materiales => t::PESTANA_MATERIALES,
-            Pestana::Uniones => t::PESTANA_UNIONES,
-            Pestana::Despiece => t::PESTANA_DESPIECE,
-            Pestana::Simulacion => t::PESTANA_SIMULACION,
-        }
-        .into()
+        tab.nombre().into()
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab) {
@@ -2546,6 +2720,9 @@ impl TabViewer for VisorDePestanas<'_> {
                     self.simulador,
                 );
             }
+            Pestana::Etiquetas => {
+                paneles::etiquetas::ui(ui, self.doc, self.paleta, &mut self.paneles.etiquetas);
+            }
             Pestana::Despiece => {
                 paneles::despiece::ui(
                     ui,
@@ -2558,9 +2735,9 @@ impl TabViewer for VisorDePestanas<'_> {
         }
     }
 
-    fn is_closeable(&self, _tab: &Self::Tab) -> bool {
-        // Mientras no haya un menú para volver a abrirlas, ninguna pestaña se cierra.
-        false
+    fn is_closeable(&self, tab: &Self::Tab) -> bool {
+        // Las cerradas vuelven desde Ver → Paneles.
+        tab.se_cierra()
     }
 
     fn allowed_in_windows(&self, tab: &mut Self::Tab) -> bool {
@@ -3120,22 +3297,5 @@ mod tests {
             inicio.elapsed(),
             armado.laminas[0].trazos.len()
         );
-    }
-
-    #[test]
-    fn la_disposicion_inicial_tiene_todas_las_pestanas() {
-        let dock = disposicion_inicial();
-        let pestanas: Vec<Pestana> = dock.iter_all_tabs().map(|(_, tab)| *tab).collect();
-        for p in [
-            Pestana::Visor,
-            Pestana::Propiedades,
-            Pestana::Arbol,
-            Pestana::Materiales,
-            Pestana::Uniones,
-            Pestana::Despiece,
-            Pestana::Simulacion,
-        ] {
-            assert!(pestanas.contains(&p), "falta la pestaña {p:?}");
-        }
     }
 }

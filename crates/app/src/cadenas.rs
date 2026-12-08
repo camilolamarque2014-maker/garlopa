@@ -127,6 +127,7 @@ pub const REND_BACKEND: &str = "Backend";
 // --- Temas ---
 pub const TEMA_OSCURO: &str = "Oscuro";
 pub const TEMA_CLARO_SKETCHUP: &str = "Claro (tipo SketchUp)";
+pub const TEMA_OSCURO_BLENDER: &str = "Oscuro (tipo Blender)";
 
 pub const AYUDA_ACERCA_DE: &str = "Acerca de Garlopa";
 
@@ -151,6 +152,36 @@ pub const ATAJOS_ERROR_PREFERENCIA: &str =
     "No se pudieron leer los atajos guardados; se usan los de fábrica.";
 pub const MENU_PERFIL_ATAJOS: &str = "Perfil de atajos";
 pub const EDITAR_ATAJOS: &str = "Atajos de teclado…";
+pub const EDITAR_PREFERENCIAS: &str = "Preferencias…";
+
+// --- Archivo: recientes y datos ---
+pub const ARCHIVO_RECIENTES: &str = "Abrir reciente";
+pub const ARCHIVO_SIN_RECIENTES: &str = "(todavía no hay)";
+pub const ARCHIVO_DATOS: &str = "Datos del proyecto…";
+pub const DATOS_TITULO: &str = "Datos del proyecto";
+pub const DATOS_AYUDA: &str =
+    "Quién hizo el proyecto y en qué escuela. Se guardan dentro del archivo .garlopa.";
+pub const DATOS_AUTOR: &str = "Autor";
+pub const DATOS_ESCUELA: &str = "Escuela";
+pub const DATOS_CREADO: &str = "Creado:";
+pub const DATOS_MODIFICADO: &str = "Guardado:";
+
+// --- Preferencias ---
+pub const PREF_TITULO: &str = "Preferencias";
+pub const PREF_APARIENCIA: &str = "Apariencia";
+pub const PREF_CALIDAD_AYUDA: &str =
+    "Sombras y suavizado del modo realista. En una PC vieja, baja.";
+pub const PREF_GUARDADO: &str = "Guardado";
+pub const PREF_AUTOGUARDADO: &str = "Copia de recuperación cada";
+pub const PREF_MINUTOS: &str = " min";
+pub const PREF_AUTOGUARDADO_AYUDA: &str =
+    "Cada cuánto se guarda una copia por si la app se cierra de golpe. No reemplaza a Guardar.";
+pub const PREF_LIMPIAR_RECIENTES: &str = "Vaciar la lista de recientes";
+pub const PREF_RECORDADOS: &str = "Para los proyectos nuevos";
+pub const PREF_RECORDADOS_AYUDA: &str =
+    "Se proponen en Datos del proyecto y en el rótulo de los planos.";
+pub const PREF_PROFESOR: &str = "Profesor";
+pub const PREF_OTRAS: &str = "Más";
 pub const ATAJOS_TITULO: &str = "Atajos de teclado";
 pub const ATAJOS_PERFIL: &str = "Perfil:";
 pub const ATAJOS_DUPLICAR: &str = "Duplicar";
@@ -215,8 +246,7 @@ pub const LINEA_DESCONOCIDO: &str = "Comando desconocido:";
 pub const LINEA_CANCELADO: &str = "*Cancelado*";
 pub const LINEA_SIN_ESPEJO: &str =
     "MIRROR (espejo) todavía no está: llega con las herramientas de edición de esta fase.";
-pub const LINEA_CAPAS: &str =
-    "Todavía no hay capas: ocultá y aislá piezas desde el Árbol de piezas.";
+pub const LINEA_CAPAS: &str = "LAYER: las capas se llaman etiquetas. Creálas, apagálas y ponéselas a las piezas en el panel Etiquetas.";
 pub const LINEA_MATRIZ: &str = "ARRAY: hacé una copia (clic o @x,y,z) y después escribí la cantidad, por ejemplo x4 (4 copias seguidas) o /4 (4 repartidas).";
 pub const LINEA_RELATIVA_ERROR: &str = "Escribí el desplazamiento como @x,y,z o @x,y (por ejemplo @100,0,0), con punto decimal. Escribiste:";
 pub const LINEA_NADA_ELEGIDO: &str = "Primero elegí lo que querés mover (clic sobre la pieza).";
@@ -228,6 +258,54 @@ pub const PESTANA_PROPIEDADES: &str = "Propiedades";
 pub const PESTANA_ARBOL: &str = "Árbol de piezas";
 pub const PESTANA_MATERIALES: &str = "Materiales";
 pub const PESTANA_UNIONES: &str = "Herrajes y ensambles";
+pub const PESTANA_ETIQUETAS: &str = "Etiquetas";
+pub const DOCK_CERRAR: &str = "Cerrar";
+pub const DOCK_SOLTAR: &str = "Soltar en una ventana";
+pub const DOCK_OCULTAR_BARRA: &str = "Ocultar la barra de pestañas";
+pub const DOCK_MOSTRAR_BARRA: &str = "Mostrar la barra de pestañas";
+pub const DOCK_NO_SE_CIERRA: &str = "Acá hay una pestaña que no se cierra.";
+pub const DOCK_CERRAR_VENTANA: &str = "Cerrar la ventana";
+pub const DOCK_CERRAR_VENTANA_AYUDA: &str = "Clic derecho para cerrar esta ventana.";
+pub const DOCK_MINIMIZAR: &str = "Minimizar";
+pub const DOCK_EXPANDIR: &str = "Expandir";
+pub const DOCK_AGREGAR: &str = "Agregar";
+pub const VER_PANELES: &str = "Paneles";
+pub const VER_RESTABLECER_PANELES: &str = "Restablecer disposición";
+pub const AYUDA_RESTABLECER_PANELES: &str =
+    "Vuelve a acomodar los paneles como al instalar la app, con todos abiertos.";
+
+// --- Etiquetas (capas) ---
+pub const ETIQUETA_NUEVA: &str = "Etiqueta";
+pub const ETIQUETAS_AYUDA: &str = "Las etiquetas agrupan piezas para ocultarlas o mostrarlas juntas, como las capas de AutoCAD. El ojo las apaga; doble clic en el nombre lo cambia.";
+pub const ETIQUETAS_NUEVA: &str = "Nueva etiqueta";
+pub const ETIQUETAS_TODAS: &str = "Mostrar todas";
+pub const ETIQUETAS_VACIO: &str =
+    "Todavía no hay etiquetas. Creá una y ponésela a las piezas seleccionadas.";
+pub const ETIQUETAS_PONER: &str = "Poner";
+pub const ETIQUETAS_PONER_AYUDA: &str = "Les pone esta etiqueta a las piezas seleccionadas.";
+pub const ETIQUETAS_ELEGIR: &str = "Elegir";
+pub const ETIQUETAS_ELEGIR_AYUDA: &str = "Selecciona las piezas visibles que tienen esta etiqueta.";
+pub const ETIQUETAS_BORRAR: &str = "🗑";
+pub const ETIQUETAS_BORRAR_AYUDA: &str = "Borra la etiqueta. Sus piezas quedan, sin etiqueta.";
+pub const ETIQUETAS_RENOMBRAR_AYUDA: &str = "Doble clic para cambiar el nombre.";
+pub const ACCION_ETIQUETA_NUEVA: &str = "Nueva etiqueta";
+pub const ACCION_RENOMBRAR_ETIQUETA: &str = "Renombrar etiqueta";
+pub const ACCION_MOSTRAR_ETIQUETA: &str = "Mostrar etiqueta";
+pub const ACCION_OCULTAR_ETIQUETA: &str = "Ocultar etiqueta";
+pub const ACCION_BORRAR_ETIQUETA: &str = "Borrar etiqueta";
+pub const ACCION_PONER_ETIQUETA: &str = "Poner etiqueta";
+pub const ACCION_COLOR: &str = "Cambiar color";
+pub const PROP_ETIQUETA: &str = "Etiqueta";
+pub const PROP_ETIQUETA_AYUDA: &str =
+    "La etiqueta (capa) de la pieza. Se apagan y prenden en el panel Etiquetas.";
+pub const PROP_SIN_ETIQUETA: &str = "Sin etiqueta";
+pub const PROP_ETIQUETA_NUEVA: &str = "Nueva etiqueta…";
+pub const PROP_COLOR: &str = "Color";
+pub const PROP_COLOR_AYUDA: &str =
+    "Color de identificación: pinta la pieza en el visor para reconocerla. No cambia el material.";
+pub const PROP_COLOR_MATERIAL: &str = "Material";
+pub const PROP_COLOR_MATERIAL_AYUDA: &str = "Sin color propio: se ve con el color del material.";
+pub const PROP_COLOR_ELEGIR: &str = "Pintar la pieza con este color";
 
 // --- Panel Herrajes y ensambles ---
 pub const UNIONES_VACIO: &str =

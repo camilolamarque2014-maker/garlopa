@@ -35,13 +35,15 @@ Un consejo para empezar: dibujá dos piezas que se toquen, seleccionalas con Ctr
 - **Menús** (arriba): Archivo, Editar, Herramientas, Ver y Ayuda.
 - **Barra de herramientas** (debajo de los menús): las herramientas, las vistas, Perspectiva, Zoom a todo, Rayos X, Ver simulación y el material para las piezas nuevas. Si la ventana es angosta, la barra sigue en una segunda fila.
 - **Visor 3D** (en el centro): el mueble.
-- **Paneles** (a los costados): Propiedades, Árbol de piezas, Materiales, Herrajes y ensambles, Despiece y Simulación. Las pestañas se pueden arrastrar para acomodarlas a tu gusto.
+- **Paneles** (a los costados): Propiedades, Árbol de piezas, Etiquetas, Materiales, Herrajes y ensambles, Despiece y Simulación. Las pestañas se pueden arrastrar para acomodarlas a tu gusto, y se cierran con la cruz (o con clic derecho). Las cerradas vuelven desde **Ver → Paneles**, y **Ver → Paneles → Restablecer disposición** deja todo como al principio. La app recuerda cómo las dejaste.
 - **Barra de estado** (abajo): a la izquierda, qué hacer con la herramienta que estás usando; a la derecha, la **caja de medidas**.
 - **Línea de comandos** (arriba de la barra de estado, solo con el perfil de atajos Clásico): como en AutoCAD. Ver [Todos los atajos](#12-todos-los-atajos).
 
-**Temas:** en **Ver → Tema** elegís entre Oscuro y Claro (tipo SketchUp).
+**Temas:** en **Ver → Tema** (o en **Editar → Preferencias…**) elegís entre Oscuro, Claro (tipo SketchUp) y Oscuro (tipo Blender).
 
-**Guardado automático:** la app guarda una copia de tu trabajo cada tanto. Si se cierra de golpe, la próxima vez te ofrece recuperar el proyecto.
+**Guardado automático:** la app guarda una copia de tu trabajo cada 5 minutos (se cambia en **Editar → Preferencias…**). Si se cierra de golpe, la próxima vez te ofrece recuperar el proyecto.
+
+**Preferencias:** en **Editar → Preferencias…** están el tema, la calidad del modo realista, cada cuánto se hace la copia de recuperación, el autor, la escuela y el profesor que se proponen en los proyectos nuevos, y accesos al perfil de taller y a los atajos.
 
 ## 3. Mover la vista
 
@@ -173,11 +175,17 @@ Todo se puede deshacer con **Ctrl + Z** y rehacer con **Ctrl + Y**. El menú dic
 
 ### Propiedades
 
-Muestra lo que seleccionaste: nombre, tipo, medidas, material, dirección de la veta, tapacantos, notas, volumen y peso aproximado. Las medidas se cambian escribiendo. Si la madera es maciza, te avisa qué espesores comerciales hay y qué tabla hace falta para llegar al espesor cepillado. Con varias piezas seleccionadas, los cambios se aplican a todas. En un componente, los cambios se aplican a todas sus copias.
+Muestra lo que seleccionaste: nombre, tipo, etiqueta, color de identificación, medidas, material, dirección de la veta, tapacantos, notas, volumen y peso aproximado. El **color** pinta la pieza en el visor para reconocerla (no cambia el material); «Material» vuelve al color de la madera. Las medidas se cambian escribiendo. Si la madera es maciza, te avisa qué espesores comerciales hay y qué tabla hace falta para llegar al espesor cepillado. Con varias piezas seleccionadas, los cambios se aplican a todas. En un componente, los cambios se aplican a todas sus copias.
 
 ### Árbol de piezas
 
 La lista de piezas, grupos y componentes del proyecto. Clic para seleccionar (Ctrl suma), doble clic para renombrar. Desde ahí también se ocultan y se muestran las piezas.
+
+### Etiquetas
+
+Las etiquetas son como las capas de AutoCAD o las etiquetas de SketchUp: agrupan piezas para ocultarlas o mostrarlas juntas (por ejemplo, «Frentes» para ver el mueble sin puertas). **Nueva etiqueta** crea una; doble clic en el nombre lo cambia. El ojo la apaga o la prende. **Poner** les pone esa etiqueta a las piezas seleccionadas y **Elegir** selecciona sus piezas. El tacho la borra (las piezas quedan, sin etiqueta). Cada pieza tiene una etiqueta como mucho, que también se elige en Propiedades. Con el perfil Clásico, el comando `LA` abre este panel.
+
+Las piezas de una etiqueta apagada no se ven, no se pueden seleccionar y no se exportan, como las ocultas.
 
 ### Materiales
 
@@ -306,6 +314,8 @@ Se exporta en **PDF**, o las vistas de la primera lámina en **DXF**, a tamaño 
 | Archivo → Abrir… (Ctrl + O) | Abre un proyecto `.garlopa`. Los de versiones anteriores se actualizan al guardarlos. |
 | Archivo → Guardar (Ctrl + S) | Guarda el proyecto. |
 | Archivo → Guardar como… (Ctrl + Shift + S) | Guarda con otro nombre. |
+| Archivo → Abrir reciente | Los últimos 8 proyectos que abriste o guardaste. |
+| Archivo → Datos del proyecto… | El autor y la escuela, que viajan dentro del archivo. |
 | Archivo → Exportar → Planos (PDF o DXF)… | Ver [Planos](#planos). |
 | Archivo → Exportar → Piezas en DXF… | Un DXF por pieza, en una carpeta, para cortar en CNC o pasar a otro CAD. |
 | Archivo → Exportar → Modelo en STL… | El modelo en milímetros con Z hacia arriba (impresión 3D). |
@@ -350,7 +360,7 @@ Escribí el comando sin hacer clic en ningún lado y apretá Enter o la barra es
 | `BOX` | Pieza nueva |
 | `U`, `UNDO` / `REDO` | Deshacer / Rehacer |
 | `VS`, `VSCURRENT` | Modo realista (prender y apagar) |
-| `LA`, `LAYER`, `CAPA` | Todavía no hay capas: abre el Árbol de piezas, donde se ocultan y aíslan piezas. |
+| `LA`, `LAYER`, `CAPA` | Abre el panel Etiquetas (las capas). |
 | `MI`, `MIRROR`, `SIMETRIA` | Todavía no está (llega con la herramienta Espejo). |
 
 Con un comando andando:

@@ -83,7 +83,11 @@ pub fn geometria_del_proyecto(
             g.operaciones.entry(id).or_default().push(op);
         }
         let visibles = union.piezas.iter().all(|id| {
-            doc.proyecto.piezas.get(id).is_some_and(|p| !p.oculta) && !reemplazadas.contains(id)
+            doc.proyecto
+                .piezas
+                .get(id)
+                .is_some_and(|p| doc.proyecto.se_ve(p))
+                && !reemplazadas.contains(id)
         });
         // Los de `sin_herrajes` los dibuja «Ver simulación», con el color de su semáforo.
         if visibles && !sin_herrajes.contains(&union.id) {
@@ -126,7 +130,11 @@ pub fn geometria_del_proyecto(
         if reemplazadas.contains(&t.pieza) || tiradores_rojos.contains(&t.id) {
             continue;
         }
-        if let Some(p) = doc.proyecto.pieza(t.pieza).filter(|p| !p.oculta) {
+        if let Some(p) = doc
+            .proyecto
+            .pieza(t.pieza)
+            .filter(|p| doc.proyecto.se_ve(p))
+        {
             agregar_tirador(&mut g.escena, t, p, None);
         }
     }
@@ -251,7 +259,11 @@ pub fn moviles(
         if ajustes.reemplazadas.contains(&t.pieza) {
             continue;
         }
-        if let Some(p) = doc.proyecto.pieza(t.pieza).filter(|p| !p.oculta) {
+        if let Some(p) = doc
+            .proyecto
+            .pieza(t.pieza)
+            .filter(|p| doc.proyecto.se_ve(p))
+        {
             agregar_tirador(&mut e, t, p, Some(rojo));
         }
     }
@@ -279,10 +291,11 @@ fn agregar_herrajes_abiertos(e: &mut Escena, doc: &Documento) {
         if doc.previa_union().is_some_and(|p| p.id == union.id) {
             continue;
         }
-        let ocultas = union
-            .piezas
-            .iter()
-            .any(|id| doc.proyecto.pieza(*id).is_none_or(|p| p.oculta));
+        let ocultas = union.piezas.iter().any(|id| {
+            doc.proyecto
+                .pieza(*id)
+                .is_none_or(|p| !doc.proyecto.se_ve(p))
+        });
         if ocultas {
             continue;
         }
@@ -389,7 +402,8 @@ pub fn agregar_pieza(e: &mut Escena, p: &Pieza, color_cara: Color, color_arista:
 /// `escala_veta_mm` y `figura` del JSON). Los tableros, las piezas «sin veta» y las maderas
 /// sin esos datos van lisas.
 pub fn veta_de(doc: &Documento, p: &Pieza) -> Option<Veta> {
-    if p.veta == nucleo::pieza::Veta::SinVeta {
+    // Con color de identificación se ve el color, no la madera.
+    if p.veta == nucleo::pieza::Veta::SinVeta || p.color.is_some() {
         return None;
     }
     let nucleo::Material::Madera(m) = doc.material(&p.material)? else {

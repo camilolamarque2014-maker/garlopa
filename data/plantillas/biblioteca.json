@@ -1,0 +1,75 @@
+{
+  "version_esquema": 1,
+  "id": "biblioteca",
+  "nombre": "Biblioteca",
+  "tipo": "macizo",
+  "descripcion": "Biblioteca de tablas: dos laterales, base, techo, estantes en ranura y fondo.",
+  "parametros": [
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 800,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. El largo libre de los estantes lo limita la flecha: verificarlo con la simulación de flexión."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": 1800,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. No se encontró una fuente seria con una altura máxima; una biblioteca alta hay que anclarla a la pared."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad de los estantes",
+      "valor": 267,
+      "min": 254,
+      "max": 305,
+      "unidad": "mm",
+      "fuente": "This Old House, «How to build a bookcase» (consejo de Norm Abram), https://www.thisoldhouse.com/furniture/how-to-build-a-bookcase; rango: Woodbin, «Shelf design guidelines» (woodbin.com/?p=1129)",
+      "tipo_fuente": "secundaria",
+      "nota": "Norm Abram recomienda estantes de 10½ a 11¼ pulgadas (267 a 286 mm), que alcanzan para la mayoría de los libros. Woodbin: de 10 a 12 pulgadas (254 a 305 mm) para una biblioteca común. Medir los libros raros (de arte, más grandes)."
+    },
+    {
+      "id": "separacion_estantes",
+      "nombre": "Separación entre estantes",
+      "valor": null,
+      "min": 203,
+      "max": 305,
+      "unidad": "mm",
+      "fuente": "Woodbin, «Shelf design guidelines» (woodbin.com/?p=1129)",
+      "tipo_fuente": "secundaria",
+      "nota": "Woodbin: entre 8 y 12 pulgadas (203 a 305 mm) es lo común en bibliotecas (de 7 a 15 en general). Separación mayor abajo y menor arriba, para que no quede pesada arriba. Medir los libros."
+    },
+    {
+      "id": "estantes",
+      "nombre": "Estantes",
+      "valor": 4,
+      "min": 0,
+      "max": null,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. El largo máximo sin que el estante se combe lo controla la simulación de flexión."
+    },
+    {
+      "id": "espesor_tabla",
+      "nombre": "Espesor de las tablas",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número: depende del largo del estante y de la madera. Lo controla la simulación de flexión."
+    }
+  ]
+}

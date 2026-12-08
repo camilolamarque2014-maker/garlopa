@@ -1,0 +1,75 @@
+{
+  "version_esquema": 1,
+  "id": "silla_simple",
+  "nombre": "Silla simple",
+  "tipo": "macizo",
+  "descripcion": "Silla de cuatro patas con asiento de tabla y respaldo de travesaños.",
+  "parametros": [
+    {
+      "id": "alto_asiento",
+      "nombre": "Alto del asiento",
+      "valor": 460,
+      "min": 260,
+      "max": 510,
+      "unidad": "mm",
+      "fuente": "EN 1729-1:2015, tabla de talles reproducida por fabricantes del Reino Unido: Cobolt Furniture, «What is BS EN 1729?» (coboltfurniture.co.uk); Envoplan, «Key information» (envoplanfurnish.com/key-information); OSI, «Classroom chair size guide» (schools.osiofficefurniture.co.uk/classroom-chair-size-guide); Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Talle 6 de EN 1729-1 (estaturas de 160 a 190 cm). Rango: talle 1 (260) a talle 7 (510); el talle 7 solo figura en la tabla de Cobolt. Lang da 18 pulgadas (457 mm) para una silla de comedor, entre 17 y 19."
+    },
+    {
+      "id": "profundidad_asiento",
+      "nombre": "Profundidad del asiento",
+      "valor": 400,
+      "min": 260,
+      "max": 420,
+      "unidad": "mm",
+      "fuente": "EN 1729-1:2015, tabla de talles reproducida por fabricantes del Reino Unido: Cobolt Furniture, «What is BS EN 1729?» (coboltfurniture.co.uk); Envoplan, «Key information» (envoplanfurnish.com/key-information); OSI, «Classroom chair size guide» (schools.osiofficefurniture.co.uk/classroom-chair-size-guide)",
+      "tipo_fuente": "secundaria",
+      "nota": "Profundidad del asiento del talle 6 según la tabla de Cobolt; rango del talle 1 (260) al 7 (420). Las otras dos reproducciones no la dan. Lang: un poco menor que la distancia de la rodilla a la espalda."
+    },
+    {
+      "id": "ancho_asiento",
+      "nombre": "Ancho del asiento",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "EN 1729-1 fija un ancho mínimo de asiento por talle (b3), pero no se pudo leer la tabla A.1. Buscarla en la norma."
+    },
+    {
+      "id": "alto_respaldo",
+      "nombre": "Alto del respaldo",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "EN 1729-1 fija la altura del respaldo por talle (h7), pero no se pudo leer la tabla A.1. Buscarla en la norma."
+    },
+    {
+      "id": "inclinacion_asiento",
+      "nombre": "Inclinación del asiento hacia atrás",
+      "valor": null,
+      "min": 1,
+      "max": 5,
+      "unidad": "grados",
+      "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Lang: el asiento no tiene que ser horizontal; más bajo atrás, entre 1° y 5° (entre 1/2 y 1 pulgada de diferencia)."
+    },
+    {
+      "id": "seccion_pata",
+      "nombre": "Sección de las patas (lado)",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    }
+  ]
+}

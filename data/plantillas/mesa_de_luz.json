@@ -1,0 +1,75 @@
+{
+  "version_esquema": 1,
+  "id": "mesa_de_luz",
+  "nombre": "Mesa de luz",
+  "tipo": "macizo",
+  "descripcion": "Mesa de luz de patas y faldones con un cajón y estante abajo.",
+  "parametros": [
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": 610,
+      "min": 610,
+      "max": 762,
+      "unidad": "mm",
+      "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Lang: las mesas auxiliares, que también sirven de mesa de luz, van de 24 a 30 pulgadas (610 a 762 mm). Conviene que la tapa quede cerca de la altura de la cama (ver cama_una_plaza.json → altura_cama)."
+    },
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 450,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "profundidad",
+      "nombre": "Profundidad",
+      "valor": 400,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "cajones",
+      "nombre": "Cajones",
+      "valor": 1,
+      "min": 0,
+      "max": null,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "seccion_pata",
+      "nombre": "Sección de las patas (lado)",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "espesor_tapa",
+      "nombre": "Espesor de la tapa",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    }
+  ]
+}

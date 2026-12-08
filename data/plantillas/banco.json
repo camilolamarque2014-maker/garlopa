@@ -1,0 +1,64 @@
+{
+  "version_esquema": 1,
+  "id": "banco",
+  "nombre": "Banco",
+  "tipo": "macizo",
+  "descripcion": "Banco largo sin respaldo: tabla de asiento sobre patas con travesaños.",
+  "parametros": [
+    {
+      "id": "largo",
+      "nombre": "Largo",
+      "valor": 1200,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto del asiento",
+      "valor": 457,
+      "min": 432,
+      "max": 483,
+      "unidad": "mm",
+      "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Lang: el asiento de una silla va a unas 18 pulgadas (457 mm) del piso, entre 17 y 19 (432 a 483 mm), 12 pulgadas debajo de una mesa de 29–30."
+    },
+    {
+      "id": "ancho",
+      "nombre": "Ancho del asiento",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con el ancho de un banco. Lang: la profundidad del asiento tiene que ser un poco menor que la distancia de la rodilla a la espalda."
+    },
+    {
+      "id": "espesor_asiento",
+      "nombre": "Espesor del asiento",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número: depende de la luz entre patas. Lo controla la simulación de flexión."
+    },
+    {
+      "id": "seccion_pata",
+      "nombre": "Sección de las patas (lado)",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número para bancos."
+    }
+  ]
+}

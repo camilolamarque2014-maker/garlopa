@@ -1,0 +1,64 @@
+{
+  "version_esquema": 1,
+  "id": "caja_con_tapa",
+  "nombre": "Caja con tapa",
+  "tipo": "macizo",
+  "descripcion": "Caja de cuatro lados con fondo en ranura y tapa con bisagras.",
+  "parametros": [
+    {
+      "id": "largo",
+      "nombre": "Largo",
+      "valor": 300,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 200,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": 150,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "espesor_tabla",
+      "nombre": "Espesor de las tablas",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número para cajas. Elegir según el tamaño y la unión."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número. Si es de placa, ver data/tableros.json."
+    }
+  ]
+}

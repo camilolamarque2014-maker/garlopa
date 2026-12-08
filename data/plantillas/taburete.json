@@ -1,0 +1,64 @@
+{
+  "version_esquema": 1,
+  "id": "taburete",
+  "nombre": "Taburete",
+  "tipo": "macizo",
+  "descripcion": "Taburete alto de cuatro patas con travesaños, uno de ellos para apoyar los pies.",
+  "parametros": [
+    {
+      "id": "alto",
+      "nombre": "Alto del asiento",
+      "valor": 610,
+      "min": 432,
+      "max": 762,
+      "unidad": "mm",
+      "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Lang: con mesada de cocina de 36 pulgadas, asiento a 24 (610 mm); con barra de 42, asiento a 30 (762 mm). Abajo del rango, la altura de una silla (17 pulgadas)."
+    },
+    {
+      "id": "diferencia_mesada_asiento",
+      "nombre": "Diferencia entre la mesada y el asiento",
+      "valor": 305,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Lang: 12 pulgadas (305 mm) entre la mesa (o mesada) y el asiento; «quedate cerca» de esa diferencia."
+    },
+    {
+      "id": "distancia_apoyapies",
+      "nombre": "Distancia del asiento al apoyapiés",
+      "valor": 457,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Lang: el apoyo para los pies va unas 18 pulgadas (457 mm) más abajo que el asiento, la misma distancia que hay de una silla al piso."
+    },
+    {
+      "id": "lado_asiento",
+      "nombre": "Lado del asiento",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "seccion_pata",
+      "nombre": "Sección de las patas (lado)",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    }
+  ]
+}

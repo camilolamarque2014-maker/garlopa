@@ -1,0 +1,108 @@
+{
+  "version_esquema": 1,
+  "id": "mesa",
+  "nombre": "Mesa",
+  "tipo": "macizo",
+  "descripcion": "Mesa de patas y faldones (caja y espiga) con tapa de tablas encoladas.",
+  "parametros": [
+    {
+      "id": "largo",
+      "nombre": "Largo",
+      "valor": 1524,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "A. Guidice, «What to think about when designing any table», Fine Woodworking (12-5-2021), https://www.finewoodworking.com/project-guides/tables-and-desks/what-to-think-about-when-designing-any-table",
+      "tipo_fuente": "secundaria",
+      "nota": "Guidice: una mesa de cocina no necesita más de unas 36 × 60 pulgadas (914 × 1524 mm). Para calcular el largo, unas 30 pulgadas (762 mm) por persona de costado."
+    },
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": 914,
+      "min": 864,
+      "max": 914,
+      "unidad": "mm",
+      "fuente": "A. Guidice, «What to think about when designing any table», Fine Woodworking (12-5-2021), https://www.finewoodworking.com/project-guides/tables-and-desks/what-to-think-about-when-designing-any-table",
+      "tipo_fuente": "secundaria",
+      "nota": "Guidice: de 34 a 36 pulgadas (864 a 914 mm) para comer uno frente al otro (12 pulgadas delante de cada uno y otras 12 para las fuentes)."
+    },
+    {
+      "id": "alto",
+      "nombre": "Alto",
+      "valor": 760,
+      "min": 737,
+      "max": 762,
+      "unidad": "mm",
+      "fuente": "A. Guidice, «What to think about when designing any table», Fine Woodworking (12-5-2021), https://www.finewoodworking.com/project-guides/tables-and-desks/what-to-think-about-when-designing-any-table; Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Mesas de cocina y comedor: 29 o 30 pulgadas (737 o 762 mm), según Guidice y Lang. Se redondea a 760. Lang: el asiento de la silla va 12 pulgadas (305 mm) más abajo."
+    },
+    {
+      "id": "seccion_pata",
+      "nombre": "Sección de las patas (lado)",
+      "valor": 51,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "G. Blackburn, «All about table design», Fine Woodworking n.º 177 (mayo/junio 2005), https://finewoodworking.com/2005/05/01/table-design",
+      "tipo_fuente": "secundaria",
+      "nota": "Ejemplo de proporciones de Blackburn: tapa de 1 pulgada, patas de 2 pulgadas de lado (51 mm) y faldón de 3 pulgadas. El mismo artículo avisa contra las medidas «estándar»: no es una norma sino un punto de partida proporcionado."
+    },
+    {
+      "id": "alto_faldon",
+      "nombre": "Alto del faldón",
+      "valor": 76,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "G. Blackburn, «All about table design», Fine Woodworking n.º 177 (mayo/junio 2005), https://finewoodworking.com/2005/05/01/table-design",
+      "tipo_fuente": "secundaria",
+      "nota": "Ejemplo de Blackburn (3 pulgadas). Tiene que quedar lugar para las rodillas debajo del faldón: Guidice y Lang piden medir la altura de la rodilla de quien se sienta y dejar un poco más; no dan un número."
+    },
+    {
+      "id": "espesor_tapa",
+      "nombre": "Espesor de la tapa",
+      "valor": 25,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "G. Blackburn, «All about table design», Fine Woodworking n.º 177 (mayo/junio 2005), https://finewoodworking.com/2005/05/01/table-design",
+      "tipo_fuente": "secundaria",
+      "nota": "Ejemplo de Blackburn (1 pulgada)."
+    },
+    {
+      "id": "espesor_faldon",
+      "nombre": "Espesor del faldón",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número. Regla de la unión (Fine Woodworking, «Joining legs to aprons», 2003, visto solo en un resumen del buscador): la espiga, un poco más de un tercio del espesor del faldón."
+    },
+    {
+      "id": "retiro_faldon",
+      "nombre": "Retiro del faldón respecto de la cara de la pata",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor. Es una decisión de diseño; tiene que dejar lugar para la caja de la espiga dentro de la pata."
+    },
+    {
+      "id": "vuelo_tapa",
+      "nombre": "Vuelo de la tapa sobre las patas",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor para mesas de patas y faldones (Guidice solo da 18 pulgadas para mesas de caballete)."
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "version_esquema": 1,
+  "id": "escalera_3_peldanos",
+  "nombre": "Escalera de tres peldaños",
+  "tipo": "macizo",
+  "descripcion": "Escalerita de tres peldaños con zancas laterales y peldaños encastrados.",
+  "parametros": [
+    {
+      "id": "alzada",
+      "nombre": "Alzada (altura de cada escalón)",
+      "valor": 180,
+      "min": 150,
+      "max": 180,
+      "unidad": "mm",
+      "fuente": "Código de la Edificación de la Ciudad de Buenos Aires (Ordenanza 34.421, texto en argentina.justia.com), 1.4.7.4.4 «Escaleras principales» y 1.4.7.4.5 «Escaleras secundarias»",
+      "tipo_fuente": "primaria",
+      "nota": "Escaleras principales de edificios: «a (alzada) no es menor que 0,15 m ni mayor que 0,18 m», con 2a + p = 0,60 a 0,63 m. Las secundarias admiten hasta 0,20 m. Es el reglamento de escaleras de edificios, no de muebles: se toma como referencia porque no se pudo leer la norma de taburetes escalera (EN 14183, reemplazada por EN 131-9)."
+    },
+    {
+      "id": "pedada",
+      "nombre": "Pedada (fondo de cada escalón)",
+      "valor": 270,
+      "min": 230,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Código de la Edificación de la Ciudad de Buenos Aires (Ordenanza 34.421, texto en argentina.justia.com), 1.4.7.4.4 «Escaleras principales» y 1.4.7.4.5 «Escaleras secundarias»",
+      "tipo_fuente": "primaria",
+      "nota": "Sale de 2a + p = 0,60 a 0,63 m: con alzada de 180, la pedada va de 240 a 270 mm. Las escaleras secundarias piden al menos 0,23 m. Valor: el máximo de la fórmula, por estabilidad."
+    },
+    {
+      "id": "peldanos",
+      "nombre": "Peldaños",
+      "valor": 3,
+      "min": 3,
+      "max": 3,
+      "unidad": "cantidad",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Lo pide la plantilla (tres peldaños)."
+    },
+    {
+      "id": "ancho",
+      "nombre": "Ancho",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente para muebles. Las escaleras secundarias del Código de Edificación de la Ciudad de Buenos Aires piden 0,70 m de ancho libre (0,60 en tramos rectos), pero son escaleras de edificio."
+    },
+    {
+      "id": "espesor_tabla",
+      "nombre": "Espesor de zancas y peldaños",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número. La carga del peldaño la controla la simulación de flexión."
+    }
+  ]
+}

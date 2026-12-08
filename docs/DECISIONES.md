@@ -608,3 +608,6 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Sección como estado de la vista:** como los rayos X, no está en el modelo ni en el archivo ni en el historial. Arranca en el eje Y (corte de frente), en el medio del mueble, sacando el lado de la cámara iso.
 - **Para probar:** `GARLOPA_SECCION=x|y|z` prende la sección en ese eje.
 
+
+## 2026-12-08 · Datos de las plantillas (Fase 7)
+**Qué:** `data/plantillas/<id>.json`, uno por plantilla (15), con cada medida y su valor por defecto, rango, fuente y nota. Fuentes: EN 1116 (cocina) y EN 1729-1 (mobiliario escolar) leídas en resúmenes (CATAS y reproducciones de fabricantes), porque las normas son pagas; Blum y Häfele para luces y ancho de puertas; el Código de la Edificación de CABA para alzada y pedada; colchones argentinos de 1 plaza; Lang (Popular Woodworking) y Fine Woodworking para mesas, sillas y taburetes. Lo que no tiene fuente queda en `null` con una nota; las medidas que son elección de diseño llevan valor y `fuente: null`.

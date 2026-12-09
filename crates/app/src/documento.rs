@@ -8,6 +8,7 @@ mod anotaciones;
 mod aperturas;
 mod edicion;
 mod etiquetas;
+mod plantillas;
 mod uniones;
 
 pub use acomodar::Alineacion;

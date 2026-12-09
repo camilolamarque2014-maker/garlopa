@@ -17,6 +17,8 @@ pub const ARCHIVO_NUEVO: &str = "Nuevo";
 pub const ARCHIVO_ABRIR: &str = "Abrir…";
 pub const ARCHIVO_GUARDAR: &str = "Guardar";
 pub const ARCHIVO_GUARDAR_COMO: &str = "Guardar como…";
+pub const ARCHIVO_NUEVO_PLANTILLA: &str = "Nuevo desde plantilla…";
+pub const ARCHIVO_INSERTAR_PLANTILLA: &str = "Insertar plantilla…";
 pub const ARCHIVO_SALIR: &str = "Salir";
 pub const ARCHIVO_FILTRO: &str = "Proyecto de Garlopa";
 pub const ARCHIVO_TITULO_ABRIR: &str = "Abrir proyecto";
@@ -1033,6 +1035,7 @@ pub const ACCION_ALINEAR: &str = "Alinear";
 pub const ACCION_DISTRIBUIR: &str = "Distribuir";
 pub const ACCION_ESPEJAR: &str = "Espejar";
 pub const ACCION_ESPEJAR_COPIA: &str = "Copia en espejo";
+pub const ACCION_INSERTAR_PLANTILLA: &str = "Insertar plantilla";
 pub const ACCION_MOSTRAR_TODO: &str = "Mostrar todo";
 pub const ACCION_CREAR_GRUPO: &str = "Crear grupo";
 pub const ACCION_CREAR_COMPONENTE: &str = "Crear componente";
@@ -1143,6 +1146,7 @@ pub const MEDIDA_LARGO: &str = "Largo";
 pub const MEDIDA_ANCHO: &str = "Ancho";
 pub const MEDIDA_ESPESOR: &str = "Espesor";
 pub const UNIDAD_MM: &str = " mm";
+pub const UNIDAD_GRADOS: &str = " °";
 pub const PROPIEDAD_MATERIAL: &str = "Material";
 pub const AYUDA_DIALOGO_PIEZA: &str =
     "La pieza se crea acostada en el piso, al lado de las que ya hay.";
@@ -2191,4 +2195,81 @@ pub fn mensaje_choque(
         movil.to_owned()
     };
     format!("{quien} choca con {contra} {donde}")
+}
+
+pub fn mensaje_plantilla_insertada(nombre: &str) -> String {
+    format!("«{nombre}» armado: sus piezas son normales y se editan como cualquier otra.")
+}
+
+// Asistente de plantillas (Fase 7).
+pub const PLANTILLA_TITULO_NUEVO: &str = "Nuevo desde plantilla";
+pub const PLANTILLA_TITULO_INSERTAR: &str = "Insertar plantilla";
+pub const PLANTILLA_NINGUNA: &str = "Todavía no hay plantillas incluidas.";
+pub const PLANTILLA_SIN_VALOR: &str = "* Medida sin valor por defecto: no encontramos una fuente confiable, así que la tenés que escribir vos.";
+pub const PLANTILLA_SIN_FUENTE: &str = "Sin fuente: escribí la medida que uses en tu taller.";
+pub const PLANTILLA_RESTABLECER: &str = "Volver a los valores por defecto";
+pub const PLANTILLA_OPCIONAL: &str = "(opcional)";
+pub const PLANTILLA_NO_ENTRA_ANCHO: &str = "Con ese ancho no queda lugar entre los laterales.";
+pub const PLANTILLA_NO_ENTRA_ALTO: &str = "Con ese alto no queda lugar entre el zócalo y el techo.";
+pub const PLANTILLA_NO_ENTRA_PROFUNDIDAD: &str =
+    "Con esa profundidad no queda lugar para el fondo.";
+pub const PLANTILLA_NO_ENTRA_PUERTAS: &str = "Con esa luz las puertas quedan sin ancho.";
+pub const PLANTILLA_NO_ENTRA_DEMASIADO_ANCHO: &str =
+    "Con ese ancho harían falta más de dos puertas: armá dos módulos, uno al lado del otro.";
+pub const PLANTILLA_NO_ENTRA_CAJONES: &str = "Con esas medidas los cajones quedan más bajos que la corredera, o sin lugar: probá con menos cajones o más alto.";
+pub const PLANTILLA_NO_ENTRA_BARRAL: &str =
+    "El barral tiene que quedar entre el piso y el techo del placard.";
+pub const PLANTILLA_NO_ENTRA_CABECERA: &str =
+    "La cabecera tiene que ser más alta que el borde de los laterales.";
+
+pub fn plantilla_datos_rotos(detalle: &str) -> String {
+    format!("No se pudieron leer las plantillas: {detalle}")
+}
+
+pub fn plantilla_no_es_numero(nombre: &str) -> String {
+    format!("«{nombre}» tiene que ser un número.")
+}
+
+pub fn plantilla_falta(nombre: &str) -> String {
+    format!("Falta escribir «{nombre}».")
+}
+
+pub fn plantilla_fuera_de_rango(nombre: &str, min: Option<&str>, max: Option<&str>) -> String {
+    match (min, max) {
+        (Some(a), Some(b)) => format!("«{nombre}» tiene que estar entre {a} y {b}."),
+        (Some(a), None) => format!("«{nombre}» tiene que ser {a} o más."),
+        (None, Some(b)) => format!("«{nombre}» tiene que ser {b} o menos."),
+        (None, None) => format!("«{nombre}» está fuera de rango."),
+    }
+}
+
+pub fn plantilla_no_entero(nombre: &str) -> String {
+    format!("«{nombre}» tiene que ser un número entero, sin coma.")
+}
+
+pub fn plantilla_sin_herraje(union: &str) -> String {
+    format!("Faltan los datos del herraje para la unión «{union}».")
+}
+
+pub fn plantilla_sin_armar(id: &str) -> String {
+    format!("La plantilla «{id}» todavía no se sabe armar.")
+}
+
+pub fn plantilla_rango(min: &str, max: &str) -> String {
+    format!("Entre {min} y {max}.")
+}
+
+pub fn plantilla_minimo(min: &str) -> String {
+    format!("Desde {min}.")
+}
+
+pub fn plantilla_maximo(max: &str) -> String {
+    format!("Hasta {max}.")
+}
+
+pub fn plantilla_fuente(fuente: &str, tipo: Option<&str>) -> String {
+    match tipo {
+        Some(t) => format!("Fuente ({t}): {fuente}"),
+        None => format!("Fuente: {fuente}"),
+    }
 }

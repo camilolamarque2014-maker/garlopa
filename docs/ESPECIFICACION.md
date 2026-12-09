@@ -182,7 +182,7 @@ Más adelante (opcional): modo paramétrico real, donde cambiar el ancho total r
 - Espiga de más de 1/3 del espesor o caja demasiado cerca del extremo (riesgo de rajar).
 - Tornillo en el canto de MDF/aglomerado sin pre-agujero o demasiado cerca del borde.
 - Cazoleta que choca con otra perforación.
-- Clavos o tornillos en el canto de melamina (desaconsejado).
+- Clavos o tornillos en el canto de melamina (desaconsejado). Salvo que la pieza que se atornilla sea más fina que el cuerpo del confirmat (por ejemplo, un fondo de 3 mm): no hay mejor arreglo.
 - Veta cruzada encolada en piezas macizas anchas (movimiento de la madera).
 
 Cada aviso explica el porqué en una línea y, si se puede, ofrece "Arreglar".

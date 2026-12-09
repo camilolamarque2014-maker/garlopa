@@ -183,6 +183,23 @@ También en **Editar**, con algo seleccionado. Un grupo cerrado cuenta como una 
 - **Alinear:** lleva todo contra un lado (o al centro) de la caja que envuelve lo elegido: izquierda, centro o derecha (X), adelante, centro o atrás (Y), abajo, centro o arriba (Z).
 - **Distribuir:** iguala las separaciones a lo ancho, a lo profundo o a lo alto. Las dos cosas de las puntas no se mueven. Por ejemplo, para repartir parejos los estantes de un módulo, elegí la base, los estantes y el techo, y Distribuir → A lo alto. La barra de estado dice cuántos mm quedaron entre uno y otro.
 
+### Muebles ya hechos (plantillas)
+
+En **Archivo → Nuevo desde plantilla…** (proyecto nuevo; si hay cambios sin guardar, pregunta antes) o **Archivo → Insertar plantilla…** (al costado de lo que ya hay):
+
+1. Elegí la plantilla: módulo bajo mesada, alacena, cajonera, placard, rack de TV, escritorio o cama de una plaza.
+2. Revisá las medidas. Al pasar el mouse por cada una se ve su rango y **de dónde sale** (la fuente). Las que tienen un * no traen valor: no encontramos una fuente confiable y las tenés que escribir con la medida de tu taller. Las «(opcional)» se pueden dejar vacías: por ejemplo, en los muebles de placa el fondo va atornillado atrás, y si escribís la profundidad de la ranura y el retiro, va en ranura.
+3. Elegí el material. La vista previa de la derecha muestra el mueble (los frentes, en color) y abajo aparece en rojo lo que no cierra (una medida fuera de rango, un zócalo más alto que el mueble…).
+4. **Crear.** El mueble queda elegido, en un grupo con el nombre de la plantilla, con sus uniones, sus herrajes y sus tiradores ya puestos.
+
+Las piezas son normales: se editan, se mueven y se borran como cualquier otra. Un solo **Ctrl + Z** saca el mueble entero.
+
+Algunas cosas que hace solo:
+- Si las puertas no entran (más anchas que el máximo o que su alto), divide el mueble en huecos con divisiones y pone una o dos puertas en cada uno.
+- La alacena queda colgada a la altura de la mesada más la separación, con un anclaje a la pared.
+- La cajonera elige la corredera más larga que entra, si no escribís el largo.
+- Muchas medidas dependen del lugar o del objeto (el alto del placard, el televisor, el colchón): esas no traen valor y las tenés que medir.
+
 Todo se puede deshacer con **Ctrl + Z** y rehacer con **Ctrl + Y**. El menú dice qué se va a deshacer.
 
 ## 7. Paneles

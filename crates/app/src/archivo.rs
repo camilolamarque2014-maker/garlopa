@@ -19,6 +19,7 @@ use nucleo::Proyecto;
 
 use crate::cadenas as t;
 use crate::documento::Documento;
+use crate::ventana_plantilla::{self, Eleccion};
 
 /// Cada cuánto se guarda la copia automática si hay cambios.
 const INTERVALO_AUTOGUARDADO: Duration = Duration::from_secs(5 * 60);
@@ -31,6 +32,8 @@ const ESPERA_MINIATURA: Duration = Duration::from_secs(2);
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pedido {
     Nuevo,
+    /// Proyecto nuevo con un mueble armado desde una plantilla.
+    NuevoDesde(Box<Eleccion>),
     Abrir,
     AbrirRuta(PathBuf),
     Guardar,
@@ -226,6 +229,18 @@ impl Archivo {
                     Manifiesto::nuevo(env!("CARGO_PKG_VERSION")),
                     false,
                 );
+                *reemplazado = true;
+            }
+            Pedido::NuevoDesde(e) => {
+                doc.reemplazar(
+                    Proyecto::nuevo(),
+                    None,
+                    Manifiesto::nuevo(env!("CARGO_PKG_VERSION")),
+                    false,
+                );
+                if let Err(error) = doc.insertar_plantilla(&e.plantilla, &e.valores, &e.material) {
+                    doc.avisar_error(ventana_plantilla::mensaje_error(&e.plantilla, &error));
+                }
                 *reemplazado = true;
             }
             Pedido::Abrir => {

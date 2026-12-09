@@ -103,6 +103,14 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 - **Probar en el menú Herramientas** (Fase 5). Está en la barra y con la tecla A, pero falta en el menú Herramientas, al lado de las demás.
 - **Probar con una medida** (Fase 5). La caja de medidas no sirve en Probar (por ejemplo, escribir «45» para abrir una puerta a 45°).
 
+## Plantillas
+- **Vista previa en 3D** (Fase 7 → más adelante). La del asistente es un dibujo de aristas en isométrica, fijo. Se podría girar con el mouse, o mostrar el mueble con el renderer.
+- **Estante del bajo mesada** (Fase 7). Con la carga del ensayo EN 16121 el estante de 764 mm en melamina de 18 da rojo. Se podría proponer en la plantilla un estante más grueso o un apoyo al medio cuando la luz pasa de cierto largo, si se encuentra una fuente para ese largo.
+- **Ranura del fondo** (Fase 7 → datos). Sin fuente para la profundidad de la ranura ni para el retiro desde atrás (también en `ensambles.json` → `ranura_fondo`). Si aparece una, pasarla como valor por defecto (el fondo seguiría atornillado si se dejan vacías).
+- **Barral del placard** (Fase 7 → datos). No hay un herraje de barral (tubo y soportes) en `herrajes.json`: el placard no lo dibuja, solo usa su altura para ubicar el maletero.
+- **Rack TV abierto o con puertas rebatibles** (más adelante). La descripción habla de «puertas o hueco abierto»; hoy siempre lleva puertas de abrir (con divisiones si hacen falta).
+- **Clavos para fondos** (más adelante). La especificación menciona clavos de tapicería para fondos; no hay un tipo de unión de clavos. Hoy el fondo va con tornillos.
+
 ## Distribución
 - **Actualizaciones automáticas** (pedido de Camilo, 2026-12-07; Fase 8 o antes). Que las correcciones lleguen solas, en Windows y en Linux, sin que el profesor tenga que bajar el instalador de nuevo. Al arrancar, la app se fija si hay una versión nueva en las Releases de GitHub, avisa y la instala con un clic (nunca a la fuerza ni mientras hay cambios sin guardar). Opciones a evaluar: el actualizador de cargo-packager (`cargo-packager-updater`, con las descargas firmadas) para el `.exe`; para Linux, el Flatpak de Flathub se actualiza solo con el sistema, y para el `.deb`, un repositorio apt propio o avisar y abrir la descarga. Tener en cuenta las escuelas sin internet o con proxy: que falle en silencio y se pueda apagar.
 - **Flatpak: los dos archivos** (Fase 8). Crear el manifiesto `<id>.yml` (runtime de freedesktop, extensión del SDK de Rust, fuentes de Cargo con flatpak-cargo-generator para compilar sin red) y el metainfo `<id>.metainfo.xml` (nombre, resumen, descripción en español e inglés, capturas, licencia, `content_rating`, versiones y el tipo `application/x-garlopa`). Validar con `flatpak-builder-lint` antes de mandarlo a Flathub.

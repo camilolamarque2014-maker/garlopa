@@ -998,11 +998,29 @@ impl DatosHerrajes {
         })
     }
 
+    /// El agujero que deja el cuerpo del confirmat en la pieza que atraviesa (mm). Una pieza
+    /// más fina que eso no lo puede llevar.
+    pub fn cuerpo_confirmat_mm(&self) -> Option<f64> {
+        self.tornillos
+            .iter()
+            .find(|t| t.tipo == "confirmat")?
+            .mecha_escalonada
+            .as_ref()?
+            .cuerpo_mm
+            .valor
+    }
+
     fn propuesta_confirmat(&self, piezas: &PiezasDeLaUnion, margen: f64) -> Option<Parametros> {
         let t = self.tornillos.iter().find(|t| t.tipo == "confirmat")?;
         let mecha = t.mecha_escalonada.as_ref()?;
         let largo = t.largo_mm.valor?;
         if largo <= piezas.espesor_base {
+            return None;
+        }
+        // Criterio del proyecto (no es un dato de fábrica): el confirmat es para unir
+        // placas. Una pieza más fina que el agujero de su cuerpo (por ejemplo, un fondo
+        // de 3 mm) no tiene dónde alojar la cabeza: va con tornillos comunes.
+        if piezas.espesor_base < self.cuerpo_confirmat_mm()? {
             return None;
         }
         Some(Parametros::Tornillos {

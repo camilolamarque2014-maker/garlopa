@@ -39,6 +39,17 @@
       "nota": "EN 1116 da un mínimo de 310 mm (para que entre la vajilla) y un máximo de 400 mm (para que no estorbe sobre una mesada de 600). Se toma el mínimo como valor."
     },
     {
+      "id": "alto_mesada_total",
+      "nombre": "Altura de la mesada terminada (informativa)",
+      "valor": 900,
+      "min": 850,
+      "max": 950,
+      "unidad": "mm",
+      "fuente": "UNI EN 1116:2018, resumida por CATAS: A. Giavon, «UNI EN 1116:2018 Coordinating sizes for kitchen furniture and kitchen appliances» (junio 2018), https://catas.com/uploads/media/unien1116-eng.pdf",
+      "tipo_fuente": "secundaria",
+      "nota": "Para colgar la alacena: su base queda a esta altura más la separación. Solo informativa: el asistente no dibuja la mesada. EN 1116 fija tres alturas de trabajo, 850, 900 y 950 mm (el resumen las escribe «8500+50», que parece 850 con tolerancia 0/+50), para adaptarse a quien la usa; no se aplica a mesadas regulables ni a cocinas adaptadas. Egger también da 900 mm como la más común. Mesada: profundidad mínima 600 mm (EN 1116)."
+    },
+    {
       "id": "separacion_mesada",
       "nombre": "Separación entre la mesada y la alacena",
       "valor": 450,
@@ -78,9 +89,10 @@
       "min": null,
       "max": null,
       "unidad": "mm",
+      "opcional": true,
       "fuente": null,
       "tipo_fuente": null,
-      "nota": "No se encontró una fuente seria con este valor (se buscó en Hettich, «Ratgeber für Möbeltechnik» 2021, y en las guías de armado de Arauco; no dan medidas). Lo único con número: CUZI MDF (proveedor de hardboard, cuzimdf.com) usa en un dibujo de ejemplo ranuras de 8 mm con 2 mm de juego total para un fondo de cajón de 3 mm, y aclara que son datos nominales del dibujo. No se toma como valor. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → profundidad_mm."
+      "nota": "Opcional: con las dos vacías el fondo va atornillado atrás; con las dos escritas, en ranura. No se encontró una fuente seria con este valor (se buscó en Hettich, «Ratgeber für Möbeltechnik» 2021, y en las guías de armado de Arauco; no dan medidas). Lo único con número: CUZI MDF (proveedor de hardboard, cuzimdf.com) usa en un dibujo de ejemplo ranuras de 8 mm con 2 mm de juego total para un fondo de cajón de 3 mm, y aclara que son datos nominales del dibujo. No se toma como valor. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → profundidad_mm."
     },
     {
       "id": "retiro_fondo",
@@ -89,9 +101,10 @@
       "min": null,
       "max": null,
       "unidad": "mm",
+      "opcional": true,
       "fuente": null,
       "tipo_fuente": null,
-      "nota": "No se encontró una fuente seria con este valor. Solo opiniones sueltas: un foro de Festool (12 a 18 mm, según cómo se cuelgue el mueble) y guías de bricolaje (3/8 de pulgada, unos 10 mm). Si el mueble va colgado o con listón detrás, el retiro tiene que dejar lugar para eso. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → retiro_desde_atras_mm."
+      "nota": "Opcional: con las dos vacías el fondo va atornillado atrás; con las dos escritas, en ranura. No se encontró una fuente seria con este valor. Solo opiniones sueltas: un foro de Festool (12 a 18 mm, según cómo se cuelgue el mueble) y guías de bricolaje (3/8 de pulgada, unos 10 mm). Si el mueble va colgado o con listón detrás, el retiro tiene que dejar lugar para eso. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → retiro_desde_atras_mm."
     },
     {
       "id": "luz_puertas",

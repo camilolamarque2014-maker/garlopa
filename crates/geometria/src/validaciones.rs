@@ -353,8 +353,11 @@ pub fn validar_union<'m>(
                     avisar(Problema::TornilloCercaDelCanto { distancia, minimo }, None);
                 }
             }
+            // Una pieza más fina que el cuerpo del confirmat (un fondo de 3 mm) no lo puede
+            // llevar: no hay mejor arreglo y no se avisa (decisión de Camilo, Fase 7).
+            let fina = datos.cuerpo_confirmat_mm().is_some_and(|c| e < c);
             match tipo_de_tablero(mat(entrante)) {
-                Some("melamina") if !confirmat => avisar(
+                Some("melamina") if !confirmat && !fina => avisar(
                     Problema::TornilloEnMelamina,
                     propuesta(TipoUnion::Tornillos, &piezas),
                 ),
@@ -962,6 +965,12 @@ mod tests {
             Some(Parametros::Tornillos { diametro, largo, cantidad: 2, .. }) if diametro == 7.0 && largo == 50.0
         ));
         assert_eq!(a.len(), 2, "{a:?}");
+        // Un fondo de 3 atornillado al canto de atrás del lateral: es más fino que el
+        // cuerpo del confirmat (7), así que no hay mejor arreglo y no se avisa. 3,5 × 30
+        // entra 27 en el canto (≥ 24,5), a 3 de las puntas (un espesor del fondo).
+        let fondo = caja(2, [0.0, 400.0, 0.0], [600.0, 3.0, 700.0]);
+        let p = proyecto(lateral(), fondo, &[tornillos(3.5, 30.0, 3.0)]);
+        assert!(avisos(&p).is_empty(), "{:?}", avisos(&p));
         // Un 3,5 × 16 no pasa del techo.
         let p = proyecto(lateral(), techo.clone(), &[tornillos(3.5, 16.0, 32.0)]);
         assert!(matches!(problemas(&p)[0], Problema::TornilloNoLlega { .. }));

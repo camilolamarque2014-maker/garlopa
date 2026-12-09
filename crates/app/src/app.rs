@@ -34,6 +34,7 @@ use crate::seccion::PlanoSeccion;
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
 use crate::ventana_habitacion::VentanaHabitacion;
+use crate::ventana_plantilla::{self, Destino, Resultado as ResultadoPlantilla, VentanaPlantilla};
 use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
@@ -106,6 +107,7 @@ pub struct AppGarlopa {
     dialogo_datos: Option<DialogoDatos>,
     mostrar_preferencias: bool,
     ventana_habitacion: Option<VentanaHabitacion>,
+    ventana_plantilla: Option<VentanaPlantilla>,
 }
 
 /// Diálogo "Pieza con medidas…".
@@ -284,6 +286,7 @@ impl AppGarlopa {
             dialogo_datos: None,
             mostrar_preferencias: false,
             ventana_habitacion: None,
+            ventana_plantilla: None,
             seccion: PlanoSeccion::default(),
         };
         // Archivos recientes y guardado automático de la última vez (en las corridas de
@@ -408,6 +411,33 @@ impl AppGarlopa {
             if valor == "ventana" {
                 app.ventana_habitacion = Some(VentanaHabitacion::default());
             }
+        }
+        // Solo para desarrollo: `GARLOPA_PLANTILLA=nuevo|insertar` abre el asistente de
+        // plantillas; `crear` arma la primera con sus valores por defecto y `todas` arma
+        // todas una al lado de la otra.
+        if std::env::var("GARLOPA_PLANTILLA").is_ok_and(|v| v == "todas") {
+            cargar_todas_las_plantillas(&mut app.doc);
+        } else if std::env::var("GARLOPA_PLANTILLA").is_ok_and(|v| v == "crear") {
+            if let Some(p) = nucleo::plantillas::incluidas()
+                .ok()
+                .and_then(|v| v.into_iter().next())
+            {
+                let material = IdMaterial::from("melamina");
+                if let Err(e) = app
+                    .doc
+                    .insertar_plantilla(&p, &p.valores_por_defecto(), &material)
+                {
+                    app.doc
+                        .avisar_error(ventana_plantilla::mensaje_error(&p, &e));
+                }
+            }
+        } else if let Ok(valor) = std::env::var("GARLOPA_PLANTILLA") {
+            let destino = if valor == "insertar" {
+                Destino::Insertar
+            } else {
+                Destino::Nuevo
+            };
+            app.ventana_plantilla = Some(VentanaPlantilla::nueva(destino, &app.doc));
         }
         // Solo para desarrollo: `GARLOPA_SECCION=x|y|z` prende el plano de sección en ese
         // eje, en el medio del mueble.
@@ -821,6 +851,16 @@ impl AppGarlopa {
                         self.archivo.pedir(pedido);
                     }
                 }
+                ui.separator();
+                if ui.button(t::ARCHIVO_NUEVO_PLANTILLA).clicked() {
+                    self.ventana_plantilla =
+                        Some(VentanaPlantilla::nueva(Destino::Nuevo, &self.doc));
+                }
+                if ui.button(t::ARCHIVO_INSERTAR_PLANTILLA).clicked() {
+                    self.ventana_plantilla =
+                        Some(VentanaPlantilla::nueva(Destino::Insertar, &self.doc));
+                }
+                ui.separator();
                 ui.menu_button(t::ARCHIVO_RECIENTES, |ui| {
                     if self.archivo.recientes().is_empty() {
                         ui.label(t::ARCHIVO_SIN_RECIENTES);
@@ -2063,6 +2103,23 @@ impl AppGarlopa {
         }
     }
 
+    fn crear_desde_plantilla(&mut self, destino: Destino, e: ventana_plantilla::Eleccion) {
+        match destino {
+            Destino::Nuevo => self.archivo.pedir(Pedido::NuevoDesde(Box::new(e))),
+            Destino::Insertar => {
+                match self
+                    .doc
+                    .insertar_plantilla(&e.plantilla, &e.valores, &e.material)
+                {
+                    Ok(()) => self.camara(AccionCamara::ZoomATodo),
+                    Err(error) => self
+                        .doc
+                        .avisar_error(ventana_plantilla::mensaje_error(&e.plantilla, &error)),
+                }
+            }
+        }
+    }
+
     fn ventana_acerca_de(&mut self, ctx: &egui::Context) {
         let mut abierta = self.mostrar_acerca_de;
         let mut cerrar = false;
@@ -2217,6 +2274,16 @@ impl eframe::App for AppGarlopa {
         {
             self.ventana_habitacion = None;
         }
+        if let Some(v) = &mut self.ventana_plantilla {
+            match v.mostrar(&ctx, &self.doc, &self.paleta) {
+                ResultadoPlantilla::Abierta => {}
+                ResultadoPlantilla::Cerrada => self.ventana_plantilla = None,
+                ResultadoPlantilla::Crear(destino, e) => {
+                    self.ventana_plantilla = None;
+                    self.crear_desde_plantilla(destino, e);
+                }
+            }
+        }
         if let Some(b) = &mut self.bienvenida {
             match b.mostrar(
                 &ctx,
@@ -2309,6 +2376,42 @@ impl eframe::App for AppGarlopa {
 /// `GARLOPA_DEMO=modulo` o `modulo100`, `GARLOPA_DEMO=caja` o `GARLOPA_DEMO=comoda`):
 /// carga una mesa simple, una grilla de N piezas, módulos con uniones, cajas y un marco de
 /// macizo, o una cómoda alta con cajones (para el vuelco). `GARLOPA_RAYOS_X` arranca con los rayos X prendidos.
+/// Solo para desarrollo: todas las plantillas, una al lado de la otra. Las medidas sin
+/// dato llevan valores de prueba (no son datos: solo para verlas armadas).
+fn cargar_todas_las_plantillas(doc: &mut Documento) {
+    const DE_PRUEBA: &[(&str, f64)] = &[
+        ("alto", 700.0),
+        ("ancho", 1200.0),
+        ("profundidad", 400.0),
+        ("alto_colchon", 200.0),
+        ("luz_colchon", 10.0),
+    ];
+    let Ok(plantillas) = nucleo::plantillas::incluidas() else {
+        return;
+    };
+    let material = IdMaterial::from("melamina");
+    for p in plantillas {
+        let mut valores = p.valores_por_defecto();
+        for q in &p.parametros {
+            if q.valor.is_none()
+                && !q.opcional
+                && let Some((_, v)) = DE_PRUEBA.iter().find(|(id, _)| *id == q.id)
+            {
+                let v = match (p.id.as_str(), q.id.as_str()) {
+                    ("placard", "alto") => 2400.0,
+                    ("rack_tv", "alto") => 500.0,
+                    ("escritorio", "profundidad") => 600.0,
+                    _ => *v,
+                };
+                valores.insert(q.id.clone(), v);
+            }
+        }
+        if let Err(e) = doc.insertar_plantilla(&p, &valores, &material) {
+            doc.avisar_error(ventana_plantilla::mensaje_error(&p, &e));
+        }
+    }
+}
+
 fn cargar_demo(doc: &mut Documento) {
     let valor = std::env::var("GARLOPA_DEMO").unwrap_or_default();
     if valor == "caja" {

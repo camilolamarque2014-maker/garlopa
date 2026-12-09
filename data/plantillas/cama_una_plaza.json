@@ -61,6 +61,28 @@
       "nota": "No se encontró una fuente con el juego entre el colchón y el marco. Medir el colchón y dejar el juego que haga falta para hacer la cama."
     },
     {
+      "id": "borde_sobre_base",
+      "nombre": "Borde de los laterales sobre la base",
+      "valor": 100,
+      "min": 0,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. Cuánto suben los laterales y la piecera sobre la base: sujetan el colchón para que no se corra."
+    },
+    {
+      "id": "alto_cabecera",
+      "nombre": "Alto de la cabecera",
+      "valor": 900,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. Desde el piso."
+    },
+    {
       "id": "espesor_placa",
       "nombre": "Espesor de la placa",
       "valor": 18,

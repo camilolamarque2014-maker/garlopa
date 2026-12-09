@@ -89,9 +89,10 @@
       "min": null,
       "max": null,
       "unidad": "mm",
+      "opcional": true,
       "fuente": null,
       "tipo_fuente": null,
-      "nota": "No se encontró una fuente seria con este valor (se buscó en Hettich, «Ratgeber für Möbeltechnik» 2021, y en las guías de armado de Arauco; no dan medidas). Lo único con número: CUZI MDF (proveedor de hardboard, cuzimdf.com) usa en un dibujo de ejemplo ranuras de 8 mm con 2 mm de juego total para un fondo de cajón de 3 mm, y aclara que son datos nominales del dibujo. No se toma como valor. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → profundidad_mm."
+      "nota": "Opcional: con las dos vacías el fondo va atornillado atrás; con las dos escritas, en ranura. No se encontró una fuente seria con este valor (se buscó en Hettich, «Ratgeber für Möbeltechnik» 2021, y en las guías de armado de Arauco; no dan medidas). Lo único con número: CUZI MDF (proveedor de hardboard, cuzimdf.com) usa en un dibujo de ejemplo ranuras de 8 mm con 2 mm de juego total para un fondo de cajón de 3 mm, y aclara que son datos nominales del dibujo. No se toma como valor. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → profundidad_mm."
     },
     {
       "id": "retiro_fondo",
@@ -100,9 +101,10 @@
       "min": null,
       "max": null,
       "unidad": "mm",
+      "opcional": true,
       "fuente": null,
       "tipo_fuente": null,
-      "nota": "No se encontró una fuente seria con este valor. Solo opiniones sueltas: un foro de Festool (12 a 18 mm, según cómo se cuelgue el mueble) y guías de bricolaje (3/8 de pulgada, unos 10 mm). Si el mueble va colgado o con listón detrás, el retiro tiene que dejar lugar para eso. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → retiro_desde_atras_mm."
+      "nota": "Opcional: con las dos vacías el fondo va atornillado atrás; con las dos escritas, en ranura. No se encontró una fuente seria con este valor. Solo opiniones sueltas: un foro de Festool (12 a 18 mm, según cómo se cuelgue el mueble) y guías de bricolaje (3/8 de pulgada, unos 10 mm). Si el mueble va colgado o con listón detrás, el retiro tiene que dejar lugar para eso. Mismo dato pendiente en data/ensambles.json → ranura_fondo → reglas → retiro_desde_atras_mm."
     },
     {
       "id": "luz_puertas",

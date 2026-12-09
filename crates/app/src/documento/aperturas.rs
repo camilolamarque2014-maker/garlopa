@@ -208,32 +208,23 @@ impl Documento {
     /// Hacia dónde mira el frente de la pieza y, si es una puerta, hacia dónde queda su
     /// canto libre (para proponer dónde va un tirador). Sin cajón ni puerta, hacia −Y.
     pub fn lugar_del_tirador(&self, pieza: &Pieza) -> (DVec3, Option<DVec3>) {
-        let Some(m) = self.movil_de(pieza.id) else {
-            return (DVec3::NEG_Y, None);
-        };
-        match m.tipo {
-            Tipo::Cajon { .. } => (m.afuera, None),
-            Tipo::Puerta { pivote, eje, .. } => {
-                let centro = pieza
-                    .transformacion
-                    .aplicar(pieza.medidas.como_vector() * 0.5);
-                let v = centro - pivote;
-                (m.afuera, (v - eje * v.dot(eje)).try_normalize())
-            }
-        }
+        lugar_del_tirador(&self.moviles, pieza)
+    }
+
+    /// El primer modelo de tirador con todas sus medidas en los datos.
+    pub fn modelo_de_tirador(&self) -> Option<nucleo::herrajes::ModeloTirador> {
+        self.herrajes
+            .tiradores
+            .iter()
+            .find(|m| m.medidas().is_some())
+            .cloned()
     }
 
     /// Un tirador del primer modelo con medidas de los datos en cada pieza, donde lo
     /// propone [`Self::lugar_del_tirador`] (para las demos). `false` si no hay modelos.
     pub fn poner_tiradores(&mut self, piezas: &[IdPieza]) -> bool {
         self.actualizar_moviles();
-        let Some(modelo) = self
-            .herrajes
-            .tiradores
-            .iter()
-            .find(|m| m.medidas().is_some())
-            .cloned()
-        else {
+        let Some(modelo) = self.modelo_de_tirador() else {
             return false;
         };
         let mut nuevos = Vec::new();
@@ -247,5 +238,27 @@ impl Documento {
         }
         !nuevos.is_empty()
             && self.ejecutar(Comando::CrearTiradores(nuevos), t::DESC_AGREGAR_TIRADOR)
+    }
+}
+
+/// Hacia dónde mira el frente de la pieza y, si es una puerta, hacia dónde queda su canto
+/// libre, según los cajones y puertas dados. Sin cajón ni puerta, hacia −Y.
+pub fn lugar_del_tirador(moviles: &Moviles, pieza: &Pieza) -> (DVec3, Option<DVec3>) {
+    let Some(m) = moviles
+        .moviles
+        .iter()
+        .find(|m| m.piezas.contains(&pieza.id))
+    else {
+        return (DVec3::NEG_Y, None);
+    };
+    match m.tipo {
+        Tipo::Cajon { .. } => (m.afuera, None),
+        Tipo::Puerta { pivote, eje, .. } => {
+            let centro = pieza
+                .transformacion
+                .aplicar(pieza.medidas.como_vector() * 0.5);
+            let v = centro - pivote;
+            (m.afuera, (v - eje * v.dot(eje)).try_normalize())
+        }
     }
 }

@@ -32,6 +32,7 @@ mod seccion;
 mod simulador;
 mod tema;
 mod ventana_habitacion;
+mod ventana_plantilla;
 mod visor;
 
 use cadenas as t;

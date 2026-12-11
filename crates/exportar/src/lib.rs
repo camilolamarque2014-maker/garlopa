@@ -6,6 +6,7 @@ pub mod archivo;
 pub mod cortes;
 pub mod csv;
 pub mod dxf;
+pub mod historial;
 pub mod informe;
 pub mod instrucciones;
 pub mod lamina;

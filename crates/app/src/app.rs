@@ -21,6 +21,7 @@ use crate::caja_medidas::{CajaMedidas, EventoCaja};
 use crate::captura::Captura;
 use crate::dialogo_datos::DialogoDatos;
 use crate::dialogo_planos::{DialogoPlanos, Recordado};
+use crate::dialogo_versiones::{self, DialogoVersiones};
 use crate::disposicion::{self, Pestana};
 use crate::documento::{Alineacion, Documento, TipoMensaje};
 use crate::editor_atajos::EditorAtajos;
@@ -106,6 +107,7 @@ pub struct AppGarlopa {
     linea: LineaComandos,
     editor_atajos: Option<EditorAtajos>,
     dialogo_datos: Option<DialogoDatos>,
+    dialogo_versiones: Option<DialogoVersiones>,
     mostrar_preferencias: bool,
     ventana_habitacion: Option<VentanaHabitacion>,
     ventana_plantilla: Option<VentanaPlantilla>,
@@ -285,6 +287,7 @@ impl AppGarlopa {
             linea: LineaComandos::default(),
             editor_atajos: None,
             dialogo_datos: None,
+            dialogo_versiones: None,
             mostrar_preferencias: false,
             ventana_habitacion: None,
             ventana_plantilla: None,
@@ -495,6 +498,16 @@ impl AppGarlopa {
         self.paleta = tema.paleta();
         tema::aplicar(ctx, &self.paleta);
         self.visor.poner_paleta(&self.paleta);
+    }
+
+    /// El modelo cambió entero (proyecto nuevo, abierto, recuperado o una versión
+    /// restaurada): lo que se estaba haciendo ya no vale.
+    fn al_cambiar_proyecto(&mut self) {
+        self.herramienta.cancelar();
+        self.dialogo_planos = None;
+        self.caja.limpiar();
+        self.paneles = EstadoPaneles::default();
+        self.camara(AccionCamara::ZoomATodo);
     }
 
     fn camara(&mut self, accion: AccionCamara) {
@@ -924,6 +937,9 @@ impl AppGarlopa {
                 ui.separator();
                 if ui.button(t::ARCHIVO_DATOS).clicked() {
                     self.dialogo_datos = Some(DialogoDatos::nuevo(&self.doc, &self.recordado));
+                }
+                if ui.button(t::ARCHIVO_VERSIONES).clicked() {
+                    self.dialogo_versiones = Some(DialogoVersiones::default());
                 }
                 ui.separator();
                 ui.menu_button(t::MENU_EXPORTAR, |ui| {
@@ -2269,11 +2285,8 @@ impl eframe::App for AppGarlopa {
             .cuadro(&ctx, frame, &mut self.doc, self.visor.rect())
         {
             // Proyecto nuevo, abierto o recuperado.
-            self.herramienta.cancelar();
-            self.dialogo_planos = None;
-            self.caja.limpiar();
-            self.paneles = EstadoPaneles::default();
-            self.camara(AccionCamara::ZoomATodo);
+            self.al_cambiar_proyecto();
+            self.dialogo_versiones = None;
         }
 
         self.controles_simulacion(&ctx);
@@ -2317,6 +2330,14 @@ impl eframe::App for AppGarlopa {
             && !d.mostrar(&ctx, &mut self.doc, &mut self.recordado, &self.paleta)
         {
             self.dialogo_datos = None;
+        }
+        if let Some(d) = &mut self.dialogo_versiones {
+            match d.mostrar(&ctx, &mut self.doc, &self.paleta) {
+                dialogo_versiones::Resultado::Sigue => {}
+                dialogo_versiones::Resultado::Cerrada => self.dialogo_versiones = None,
+                dialogo_versiones::Resultado::Guardar => self.archivo.pedir(Pedido::Guardar),
+                dialogo_versiones::Resultado::Restaurada => self.al_cambiar_proyecto(),
+            }
         }
         if self.mostrar_preferencias {
             self.ventana_preferencias(&ctx);

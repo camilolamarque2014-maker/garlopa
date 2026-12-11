@@ -11,6 +11,7 @@ mod edicion;
 mod etiquetas;
 mod plantillas;
 mod uniones;
+mod versiones;
 
 pub use acomodar::Alineacion;
 pub use anotaciones::Anotacion;
@@ -20,6 +21,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use exportar::archivo::Manifiesto;
+use exportar::historial::Versiones;
 use geometria::validaciones::{Aviso, validar, validar_union};
 
 use nucleo::datos_simulacion::DatosSimulacion;
@@ -87,6 +89,8 @@ pub struct Documento {
     ruta: Option<PathBuf>,
     /// Autor, fechas y versión del archivo; se actualiza al guardar.
     pub manifiesto: Manifiesto,
+    /// Versiones guardadas del proyecto (viajan en el archivo, en `historial/`).
+    pub versiones: Versiones,
     /// Unión que se está armando en el panel y todavía no se aplicó.
     previa_union: Option<Union>,
     /// Cambia solo con los cambios del modelo (no con la selección): para saber cuándo
@@ -131,6 +135,7 @@ impl Documento {
             mensaje: None,
             ruta: None,
             manifiesto: Manifiesto::nuevo(env!("CARGO_PKG_VERSION")),
+            versiones: Versiones::default(),
             previa_union: None,
             modelo: 0,
             avisos: Vec::new(),
@@ -216,6 +221,8 @@ impl Documento {
         self.proyecto = proyecto;
         self.ruta = ruta;
         self.manifiesto = manifiesto;
+        // Las versiones son del archivo: quien abre uno las pone después.
+        self.versiones = Versiones::default();
         self.historial.reiniciar();
         if con_cambios {
             self.historial.olvidar_guardado();

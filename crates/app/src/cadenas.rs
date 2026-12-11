@@ -2429,3 +2429,38 @@ pub fn exportadas_instrucciones(pasos: usize, ruta: &str) -> String {
         format!("Instrucciones de armado ({pasos} pasos) guardadas en {ruta}.")
     }
 }
+
+// --- Historial de versiones ---
+
+pub const ARCHIVO_VERSIONES: &str = "Historial de versiones…";
+pub const VERSIONES_TITULO: &str = "Historial de versiones";
+pub const VERSIONES_AYUDA: &str = "Guardá una versión con un comentario para volver a ella cuando quieras. Además, cada vez que guardás el proyecto queda una versión automática (se conservan las últimas 10). Las versiones viajan dentro del archivo.";
+pub const VERSIONES_PISTA: &str = "Comentario (por ejemplo: «antes de cambiar las puertas»)";
+pub const VERSIONES_GUARDAR: &str = "Guardar versión";
+pub const VERSIONES_VACIO: &str = "Todavía no hay versiones: se crean al guardar el proyecto.";
+pub const VERSIONES_RESTAURAR: &str = "Restaurar";
+pub const VERSION_AUTOMATICA: &str = "Automática (al guardar)";
+pub const VERSION_SIN_COMENTARIO: &str = "Sin comentario";
+pub const ERROR_VERSION: &str = "No se pudo guardar o restaurar la versión";
+
+pub fn version_piezas(n: usize) -> String {
+    if n == 1 {
+        "1 pieza".to_owned()
+    } else {
+        format!("{n} piezas")
+    }
+}
+
+pub fn version_antes_de_restaurar(n: u32) -> String {
+    format!("Antes de restaurar la versión {n}")
+}
+
+pub fn version_confirmar(n: u32) -> String {
+    format!(
+        "¿Restaurar la versión {n}? Lo de ahora queda guardado como versión, pero no se puede deshacer con Ctrl+Z."
+    )
+}
+
+pub fn version_restaurada(n: u32) -> String {
+    format!("Se restauró la versión {n}. Guardá el proyecto para que quede así.")
+}

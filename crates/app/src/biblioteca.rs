@@ -62,7 +62,7 @@ pub fn guardar_seleccion(doc: &mut Documento) {
         return;
     };
     let manifiesto = Manifiesto::nuevo(env!("CARGO_PKG_VERSION"));
-    match archivo::guardar(&ruta, &item, &manifiesto, None) {
+    match archivo::guardar(&ruta, &item, &manifiesto, None, &Default::default()) {
         Ok(()) => doc.avisar_exito(t::mensaje_biblioteca_guardado(&item.nombre)),
         Err(e) => doc.avisar_error(format!("{} «{}»: {e}.", t::ERROR_GUARDAR, ruta.display())),
     }

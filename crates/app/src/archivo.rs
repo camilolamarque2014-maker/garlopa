@@ -272,6 +272,7 @@ impl Archivo {
                 sumar_a_recientes(&mut self.recientes, &ruta);
                 let migrado = abierto.migrado_desde.is_some();
                 doc.reemplazar(abierto.proyecto, Some(ruta), abierto.manifiesto, false);
+                doc.versiones = abierto.versiones;
                 if migrado {
                     doc.avisar(t::MENSAJE_MIGRADO.to_owned());
                 } else {
@@ -338,7 +339,20 @@ impl Archivo {
         };
         let png = llegada.flatten();
         doc.manifiesto.al_guardar(env!("CARGO_PKG_VERSION"));
-        match archivo::guardar(&g.ruta, &doc.proyecto, &doc.manifiesto, png.as_deref()) {
+        // Cada guardado con cambios deja una versión automática (se conservan las últimas).
+        if let Err(e) =
+            doc.versiones
+                .agregar(&doc.proyecto, "", true, doc.manifiesto.modificado.clone())
+        {
+            log::warn!("no se pudo guardar la versión automática: {e}");
+        }
+        match archivo::guardar(
+            &g.ruta,
+            &doc.proyecto,
+            &doc.manifiesto,
+            png.as_deref(),
+            &doc.versiones,
+        ) {
             Ok(()) => {
                 doc.avisar(format!("{} {}", t::MENSAJE_GUARDADO, g.ruta.display()));
                 sumar_a_recientes(&mut self.recientes, &g.ruta);
@@ -471,6 +485,7 @@ impl Archivo {
                         abierto.manifiesto,
                         true,
                     );
+                    doc.versiones = abierto.versiones;
                     doc.avisar(t::MENSAJE_RECUPERADO.to_owned());
                     *reemplazado = true;
                     // La copia propia se hace ya, antes de borrar la vieja.
@@ -667,15 +682,16 @@ impl Recuperacion {
             .ruta()
             .map(|r| r.display().to_string())
             .unwrap_or_default();
-        let resultado = archivo::guardar(&copia, &doc.proyecto, &doc.manifiesto, None)
-            .map_err(|e| e.to_string())
-            .and_then(|()| {
-                fs::write(
-                    &info,
-                    format!("{ruta_original}\n{}\n", doc.nombre_visible()),
-                )
+        let resultado =
+            archivo::guardar(&copia, &doc.proyecto, &doc.manifiesto, None, &doc.versiones)
                 .map_err(|e| e.to_string())
-            });
+                .and_then(|()| {
+                    fs::write(
+                        &info,
+                        format!("{ruta_original}\n{}\n", doc.nombre_visible()),
+                    )
+                    .map_err(|e| e.to_string())
+                });
         match resultado {
             Ok(()) => {
                 self.revision_copiada = Some(doc.revision());

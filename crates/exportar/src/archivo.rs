@@ -4,6 +4,7 @@
 //! - `proyecto.json`: piezas, grupos y etiquetas (sin los materiales propios);
 //! - `materiales/<id>.json`: un archivo por material propio;
 //! - `miniatura.png`: captura del visor (opcional).
+//! - `historial/`: versiones guardadas (`indice.json` y un `NNNN.json` por versión).
 //!
 //! Cada cambio de esquema sube [`VERSION_FORMATO`] y agrega un paso a [`MIGRACIONES`],
 //! que trabaja sobre el JSON crudo. Así un archivo viejo se abre siempre.
@@ -14,6 +15,8 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nucleo::{Material, Proyecto};
+
+use crate::historial::{self, Version, Versiones};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use zip::write::SimpleFileOptions;
@@ -81,6 +84,8 @@ pub struct ArchivoAbierto {
     pub proyecto: Proyecto,
     pub manifiesto: Manifiesto,
     pub miniatura: Option<Vec<u8>>,
+    /// Las versiones guardadas (historial).
+    pub versiones: Versiones,
     /// Si el archivo era de un formato anterior, cuál (se migró al abrirlo).
     pub migrado_desde: Option<u32>,
 }
@@ -129,6 +134,7 @@ pub fn a_bytes(
     proyecto: &Proyecto,
     manifiesto: &Manifiesto,
     miniatura: Option<&[u8]>,
+    versiones: &Versiones,
 ) -> Result<Vec<u8>, ErrorArchivo> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let comprimido = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -165,6 +171,18 @@ pub fn a_bytes(
         zip.write_all(png)?;
     }
 
+    // Historial de versiones: el índice y un archivo por versión.
+    if !versiones.lista.is_empty() {
+        let indice = serde_json::to_vec_pretty(&versiones.lista)
+            .map_err(|e| dañado(historial::INDICE, e))?;
+        zip.start_file(historial::INDICE, comprimido)?;
+        zip.write_all(&indice)?;
+        for v in &versiones.lista {
+            zip.start_file(v.nombre_archivo(), comprimido)?;
+            zip.write_all(&v.datos)?;
+        }
+    }
+
     Ok(zip.finish()?.into_inner())
 }
 
@@ -175,8 +193,9 @@ pub fn guardar(
     proyecto: &Proyecto,
     manifiesto: &Manifiesto,
     miniatura: Option<&[u8]>,
+    versiones: &Versiones,
 ) -> Result<(), ErrorArchivo> {
-    let bytes = a_bytes(proyecto, manifiesto, miniatura)?;
+    let bytes = a_bytes(proyecto, manifiesto, miniatura, versiones)?;
     let temporal = ruta_temporal(ruta);
     {
         let mut f = fs::File::create(&temporal)?;
@@ -273,10 +292,23 @@ pub fn desde_bytes(bytes: &[u8]) -> Result<ArchivoAbierto, ErrorArchivo> {
 
     let miniatura = leer_parte(&mut zip, MINIATURA)?;
 
+    // Historial: si el índice falta o está dañado, el proyecto abre igual, sin versiones.
+    let mut versiones = Versiones::default();
+    if let Some(b) = leer_parte(&mut zip, historial::INDICE)? {
+        let lista: Vec<Version> = serde_json::from_slice(&b).unwrap_or_default();
+        for mut v in lista {
+            if let Some(datos) = leer_parte(&mut zip, &v.nombre_archivo())? {
+                v.datos = datos;
+                versiones.lista.push(v);
+            }
+        }
+    }
+
     Ok(ArchivoAbierto {
         proyecto,
         manifiesto,
         miniatura,
+        versiones,
         migrado_desde: (version < VERSION_FORMATO).then_some(version),
     })
 }
@@ -317,7 +349,7 @@ const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [
     de_9_a_10,
 ];
 
-fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
+pub(crate) fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
     for paso in MIGRACIONES.iter().skip(desde as usize) {
         paso(proyecto).map_err(|e| dañado(PROYECTO, e))?;
     }
@@ -495,6 +527,31 @@ mod tests {
     use nucleo::{IdMaterial, Pieza};
     use std::time::Duration;
 
+    /// Dos versiones (una automática y una con comentario) se guardan y vuelven igual, y la
+    /// primera se restaura con su modelo de entonces.
+    #[test]
+    fn el_historial_viaja_en_el_archivo() {
+        let mut p = proyecto_de_prueba();
+        let mut versiones = Versiones::default();
+        versiones
+            .agregar(&Proyecto::nuevo(), "", true, "2026-12-11T10:00:00Z".into())
+            .unwrap_or_else(|e| panic!("{e}"));
+        versiones
+            .agregar(&p, "Para entregar", false, "2026-12-11T11:00:00Z".into())
+            .unwrap_or_else(|e| panic!("{e}"));
+        p.nombre = "Cambiado".into();
+        let bytes = a_bytes(&p, &Manifiesto::nuevo("0.1.0"), None, &versiones)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let abierto = desde_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(abierto.versiones, versiones);
+        let primera = abierto
+            .versiones
+            .proyecto(1)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(primera.piezas.is_empty());
+        assert_eq!(abierto.versiones.lista[1].comentario, "Para entregar");
+    }
+
     fn proyecto_de_prueba() -> Proyecto {
         let catalogo = nucleo::material::Catalogo::incluido().unwrap_or_else(|e| panic!("{e}"));
         let mut p = Proyecto::nuevo();
@@ -567,7 +624,8 @@ mod tests {
     fn guardar_y_abrir_deja_el_proyecto_igual() {
         let p = proyecto_de_prueba();
         let m = Manifiesto::nuevo("0.1.0");
-        let bytes = a_bytes(&p, &m, Some(b"png falso")).unwrap_or_else(|e| panic!("{e}"));
+        let bytes = a_bytes(&p, &m, Some(b"png falso"), &Versiones::default())
+            .unwrap_or_else(|e| panic!("{e}"));
         let abierto = desde_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(abierto.proyecto, p);
         assert_eq!(abierto.manifiesto, m);
@@ -578,8 +636,8 @@ mod tests {
     #[test]
     fn el_zip_tiene_las_partes_del_formato() {
         let p = proyecto_de_prueba();
-        let bytes =
-            a_bytes(&p, &Manifiesto::nuevo("0.1.0"), None).unwrap_or_else(|e| panic!("{e}"));
+        let bytes = a_bytes(&p, &Manifiesto::nuevo("0.1.0"), None, &Versiones::default())
+            .unwrap_or_else(|e| panic!("{e}"));
         let zip = ZipArchive::new(Cursor::new(&bytes[..])).unwrap_or_else(|e| panic!("{e}"));
         let nombres: Vec<String> = zip
             .file_names()
@@ -650,7 +708,7 @@ mod tests {
         p.uniones.clear();
         let mut m = Manifiesto::nuevo("0.1.0");
         m.version_formato = 1;
-        let bytes = a_bytes(&p, &m, None).unwrap_or_else(|e| panic!("{e}"));
+        let bytes = a_bytes(&p, &m, None, &Versiones::default()).unwrap_or_else(|e| panic!("{e}"));
         // Lo que escribía la versión 1: el proyecto sin la clave `uniones`.
         let mut zip = ZipArchive::new(Cursor::new(&bytes[..])).unwrap_or_else(|e| panic!("{e}"));
         let mut salida = ZipWriter::new(Cursor::new(Vec::new()));
@@ -695,7 +753,7 @@ mod tests {
         let p = Proyecto::nuevo();
         let mut m = Manifiesto::nuevo("9.0.0");
         m.version_formato = VERSION_FORMATO + 1;
-        let bytes = a_bytes(&p, &m, None).unwrap_or_else(|e| panic!("{e}"));
+        let bytes = a_bytes(&p, &m, None, &Versiones::default()).unwrap_or_else(|e| panic!("{e}"));
         assert!(matches!(
             desde_bytes(&bytes),
             Err(ErrorArchivo::MasNuevo(v)) if v == VERSION_FORMATO + 1
@@ -717,8 +775,8 @@ mod tests {
         let ruta = dir.join("mesa.garlopa");
         let p = proyecto_de_prueba();
         let m = Manifiesto::nuevo("0.1.0");
-        guardar(&ruta, &p, &m, None).unwrap_or_else(|e| panic!("{e}"));
-        guardar(&ruta, &p, &m, None).unwrap_or_else(|e| panic!("{e}"));
+        guardar(&ruta, &p, &m, None, &Versiones::default()).unwrap_or_else(|e| panic!("{e}"));
+        guardar(&ruta, &p, &m, None, &Versiones::default()).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(abrir(&ruta).unwrap_or_else(|e| panic!("{e}")).proyecto, p);
         assert!(!ruta_temporal(&ruta).exists());
         let _ = fs::remove_dir_all(&dir);

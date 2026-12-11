@@ -95,7 +95,7 @@ impl DialogoDatos {
 }
 
 /// `2026-12-05T14:03:00Z` → `2026-12-05 14:03 UTC`. Si no tiene esa forma, tal cual.
-fn fecha_legible(iso: &str) -> String {
+pub(crate) fn fecha_legible(iso: &str) -> String {
     match (iso.get(..10), iso.get(11..16)) {
         (Some(dia), Some(hora)) if iso.ends_with('Z') => format!("{dia} {hora} UTC"),
         _ => iso.to_owned(),

@@ -16,6 +16,7 @@ mod caja_medidas;
 mod captura;
 mod dialogo_datos;
 mod dialogo_planos;
+mod dialogo_versiones;
 mod dibujo_cargas;
 mod disposicion;
 mod documento;

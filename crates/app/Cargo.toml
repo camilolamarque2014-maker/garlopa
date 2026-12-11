@@ -35,6 +35,8 @@ simulacion.workspace = true
 [dev-dependencies]
 # Para volver a leer los DXF en los tests.
 dxf.workspace = true
+# Para abrir el ZIP de la entrega en los tests.
+zip.workspace = true
 
 [target.'cfg(windows)'.build-dependencies]
 winresource.workspace = true

@@ -1545,6 +1545,7 @@ dependencies = [
  "simulacion",
  "wgpu",
  "winresource",
+ "zip",
 ]
 
 [[package]]

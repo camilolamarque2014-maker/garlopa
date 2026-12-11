@@ -148,7 +148,7 @@ impl Exportaciones {
 }
 
 /// Un nombre de archivo sin los caracteres que no aceptan Windows o Linux.
-fn nombre_de_archivo(s: &str) -> String {
+pub(crate) fn nombre_de_archivo(s: &str) -> String {
     let limpio: String = s
         .chars()
         .map(|c| match c {
@@ -704,7 +704,7 @@ mod tests_armado {
 }
 
 impl Exportaciones {
-    /// El paquete enriquecido: el proyecto con los documentos para entregar adentro.
+    /// La entrega: un ZIP con los documentos y el proyecto.
     pub fn paquete(
         &mut self,
         doc: &mut Documento,
@@ -723,8 +723,8 @@ impl Exportaciones {
             frame,
             t::EXPORTAR_TITULO_PAQUETE,
             t::EXPORTAR_ARCHIVO_PAQUETE,
-            t::ARCHIVO_FILTRO,
-            exportar::archivo::EXTENSION,
+            t::FILTRO_ZIP,
+            "zip",
         ) else {
             return;
         };

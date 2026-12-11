@@ -5,7 +5,6 @@
 //! - `materiales/<id>.json`: un archivo por material propio;
 //! - `miniatura.png`: captura del visor (opcional).
 //! - `historial/`: versiones guardadas (`indice.json` y un `NNNN.json` por versión).
-//! - `entrega/`: solo en el paquete enriquecido, los documentos para entregar (PDF, CSV).
 //!
 //! Cada cambio de esquema sube [`VERSION_FORMATO`] y agrega un paso a [`MIGRACIONES`],
 //! que trabaja sobre el JSON crudo. Así un archivo viejo se abre siempre.
@@ -32,8 +31,6 @@ const MANIFIESTO: &str = "manifiesto.json";
 const PROYECTO: &str = "proyecto.json";
 const CARPETA_MATERIALES: &str = "materiales/";
 const MINIATURA: &str = "miniatura.png";
-/// Los documentos del paquete enriquecido.
-pub const CARPETA_ENTREGA: &str = "entrega/";
 
 /// Tamaño máximo que se acepta para cada parte del ZIP al abrir (protege de archivos
 /// dañados o armados para llenar la memoria).
@@ -139,27 +136,6 @@ pub fn a_bytes(
     miniatura: Option<&[u8]>,
     versiones: &Versiones,
 ) -> Result<Vec<u8>, ErrorArchivo> {
-    paquete(proyecto, manifiesto, miniatura, versiones, &[])
-}
-
-/// Un documento que va adentro del paquete enriquecido, en `entrega/`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Adjunto {
-    /// Nombre del archivo, sin carpeta (`despiece.pdf`).
-    pub nombre: String,
-    pub datos: Vec<u8>,
-}
-
-/// El paquete enriquecido (ESPECIFICACION 8): el mismo `.garlopa`, que abre igual, más
-/// los `adjuntos` en `entrega/` (despiece, planos, resultados…), para entregar o
-/// compartir. Al abrirlo, Garlopa no los lee: son para quien abra el ZIP.
-pub fn paquete(
-    proyecto: &Proyecto,
-    manifiesto: &Manifiesto,
-    miniatura: Option<&[u8]>,
-    versiones: &Versiones,
-    adjuntos: &[Adjunto],
-) -> Result<Vec<u8>, ErrorArchivo> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let comprimido = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
     // El PNG ya viene comprimido: se guarda tal cual.
@@ -205,14 +181,6 @@ pub fn paquete(
             zip.start_file(v.nombre_archivo(), comprimido)?;
             zip.write_all(&v.datos)?;
         }
-    }
-
-    // Los PDF ya vienen comprimidos por dentro; los CSV, no: todo con Deflate.
-    for adj in adjuntos {
-        // Sin carpetas en el nombre: todo queda en entrega/.
-        let nombre = adj.nombre.replace(['/', '\\'], "_");
-        zip.start_file(format!("{CARPETA_ENTREGA}{nombre}"), comprimido)?;
-        zip.write_all(&adj.datos)?;
     }
 
     Ok(zip.finish()?.into_inner())
@@ -561,37 +529,6 @@ mod tests {
 
     /// Dos versiones (una automática y una con comentario) se guardan y vuelven igual, y la
     /// primera se restaura con su modelo de entonces.
-    /// El paquete abre como un proyecto común, y los adjuntos están en entrega/ (un
-    /// nombre con barra no se escapa de la carpeta).
-    #[test]
-    fn el_paquete_abre_y_lleva_los_adjuntos() {
-        let p = proyecto_de_prueba();
-        let adjuntos = [
-            Adjunto {
-                nombre: "despiece.csv".into(),
-                datos: b"Pieza;Largo".to_vec(),
-            },
-            Adjunto {
-                nombre: "../planos.pdf".into(),
-                datos: b"%PDF".to_vec(),
-            },
-        ];
-        let bytes = paquete(
-            &p,
-            &Manifiesto::nuevo("0.1.0"),
-            None,
-            &Versiones::default(),
-            &adjuntos,
-        )
-        .unwrap_or_else(|e| panic!("{e}"));
-        let abierto = desde_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(abierto.proyecto.piezas.len(), p.piezas.len());
-        let mut zip = ZipArchive::new(Cursor::new(&bytes[..])).unwrap_or_else(|e| panic!("{e}"));
-        let csv = leer_parte(&mut zip, "entrega/despiece.csv").unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(csv.as_deref(), Some(&b"Pieza;Largo"[..]));
-        assert!(zip.by_name("entrega/.._planos.pdf").is_ok());
-    }
-
     #[test]
     fn el_historial_viaja_en_el_archivo() {
         let mut p = proyecto_de_prueba();

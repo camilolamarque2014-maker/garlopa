@@ -1,13 +1,15 @@
-//! Archivo → Exportar → Paquete enriquecido (ESPECIFICACION 8): el mismo `.garlopa`, que
-//! abre igual, con los documentos para entregar en `entrega/`: despiece y compras (PDF y
-//! CSV), planos, diagramas de corte, instrucciones de armado y resultados de simulación.
+//! Archivo → Exportar → Entrega (el «paquete enriquecido» de la ESPECIFICACION 8): un ZIP
+//! con una carpeta con los documentos para entregar (despiece y compras en PDF y CSV,
+//! planos, diagramas de corte, instrucciones de armado y resultados de simulación) y, al
+//! lado, el proyecto `.garlopa` para abrirlo en la app.
 //!
 //! Lo que necesita el documento se junta en la interfaz ([`Entrada::de`]); los PDF se
 //! arman en un hilo ([`armar`]).
 
 use std::collections::HashMap;
 
-use exportar::archivo::{Adjunto, Manifiesto};
+use exportar::archivo::Manifiesto;
+use exportar::entrega::Adjunto;
 use exportar::historial::Versiones;
 use exportar::informe::{Alineacion, Columna, Informe, Seccion};
 use exportar::instrucciones::HojaPaso;
@@ -66,7 +68,7 @@ impl Entrada {
     }
 }
 
-/// Arma el paquete. Devuelve sus bytes y los nombres de los documentos que lleva (lo que
+/// Arma el ZIP. Devuelve sus bytes y los nombres de los archivos que lleva (lo que
 /// no corresponde, como los cortes sin piezas o el armado sin pasos, no va).
 pub fn armar(e: &Entrada) -> Result<(Vec<u8>, Vec<String>), String> {
     let mut adjuntos = Vec::new();
@@ -119,10 +121,17 @@ pub fn armar(e: &Entrada) -> Result<(Vec<u8>, Vec<String>), String> {
         "simulacion.csv",
         exportar::csv::informe_a_csv(&e.simulacion),
     );
+    // El proyecto va aparte, al lado de los documentos: abre en Garlopa como siempre.
+    let base = match crate::exportaciones::nombre_de_archivo(&e.titulo) {
+        n if n.is_empty() => t::EXPORTAR_ARCHIVO_PAQUETE.to_owned(),
+        n => n,
+    };
+    let garlopa = exportar::archivo::a_bytes(&e.proyecto, &e.manifiesto, None, &e.versiones)
+        .map_err(|e| e.to_string())?;
+    sumar(&format!("{base}.{}", exportar::archivo::EXTENSION), garlopa);
     let nombres = adjuntos.iter().map(|a| a.nombre.clone()).collect();
     let bytes =
-        exportar::archivo::paquete(&e.proyecto, &e.manifiesto, None, &e.versiones, &adjuntos)
-            .map_err(|e| e.to_string())?;
+        exportar::entrega::zip(&t::carpeta_entrega(&base), &adjuntos).map_err(|e| e.to_string())?;
     Ok((bytes, nombres))
 }
 
@@ -256,8 +265,8 @@ mod tests {
     use super::*;
     use nucleo::{Catalogo, Comando};
 
-    /// El bajo mesada de plantilla con 20 kg en el estante: el paquete abre como proyecto
-    /// y lleva despiece, planos, cortes y simulación (no armado: no tiene pasos). En la
+    /// El bajo mesada de plantilla con 20 kg en el estante: el ZIP lleva despiece, planos,
+    /// cortes y simulación (no armado: no tiene pasos), y el proyecto, que abre. En la
     /// simulación está el estante, y cada letra de los textos está en la fuente del PDF.
     #[test]
     fn paquete_de_un_bajo_mesada() {
@@ -317,12 +326,24 @@ mod tests {
                 "planos.pdf",
                 "cortes.pdf",
                 "simulacion.pdf",
-                "simulacion.csv"
+                "simulacion.csv",
+                "Sin título.garlopa"
             ]
         );
-        let abierto = exportar::archivo::desde_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(&bytes[..]))
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(zip.len(), nombres.len());
+        let mut garlopa = Vec::new();
+        std::io::Read::read_to_end(
+            &mut zip
+                .by_name("Sin título - entrega/Sin título.garlopa")
+                .unwrap_or_else(|e| panic!("{e}")),
+            &mut garlopa,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let abierto = exportar::archivo::desde_bytes(&garlopa).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(abierto.proyecto.piezas.len(), doc.proyecto.piezas.len());
-        // Para mirarlo: GARLOPA_PAQUETE=ruta.garlopa cargo test paquete_de_un_bajo_mesada
+        // Para mirarlo: GARLOPA_PAQUETE=ruta.zip cargo test paquete_de_un_bajo_mesada
         if let Ok(ruta) = std::env::var("GARLOPA_PAQUETE") {
             std::fs::write(ruta, &bytes).unwrap_or_else(|e| panic!("{e}"));
         }

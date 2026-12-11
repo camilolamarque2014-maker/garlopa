@@ -2467,12 +2467,13 @@ pub fn version_restaurada(n: u32) -> String {
 
 // --- Paquete enriquecido ---
 
-pub const EXPORTAR_PAQUETE: &str = "Paquete enriquecido para entregar…";
-pub const EXPORTAR_PAQUETE_AYUDA: &str = "Guarda el proyecto en un .garlopa que abre igual, con los documentos adentro (carpeta «entrega»): despiece y compras, planos, cortes, instrucciones de armado y resultados de simulación. Para entregar a un profe o compartir.";
-pub const EXPORTAR_TITULO_PAQUETE: &str = "Guardar el paquete enriquecido";
+pub const EXPORTAR_PAQUETE: &str = "Entrega (ZIP con todos los documentos)…";
+pub const EXPORTAR_PAQUETE_AYUDA: &str = "Guarda un ZIP con una carpeta con los documentos del proyecto: despiece y compras, planos, cortes, instrucciones de armado, resultados de simulación y el proyecto .garlopa para abrirlo en la app. Para entregar a un profe o compartir.";
+pub const EXPORTAR_TITULO_PAQUETE: &str = "Guardar la entrega";
+pub const FILTRO_ZIP: &str = "Archivo ZIP";
 pub const EXPORTAR_ARCHIVO_PAQUETE: &str = "entrega";
 pub const PAQUETE_SIMULANDO: &str =
-    "La simulación todavía se está calculando. Esperá unos segundos y volvé a exportar el paquete.";
+    "La simulación todavía se está calculando. Esperá unos segundos y volvé a exportar la entrega.";
 pub const PAQUETE_FLEXION: &str = "Flexión de las piezas cargadas";
 pub const PAQUETE_VUELCO: &str = "Vuelco";
 pub const PAQUETE_UNIONES: &str = "Resistencia de las uniones";
@@ -2491,9 +2492,13 @@ pub fn paquete_titulo_simulacion(proyecto: &str) -> String {
     format!("Resultados de simulación: {proyecto}")
 }
 
+pub fn carpeta_entrega(proyecto: &str) -> String {
+    format!("{proyecto} - entrega")
+}
+
 pub fn exportado_paquete(documentos: &[String], ruta: &str) -> String {
     format!(
-        "Paquete guardado en {ruta}, con {} documentos en la carpeta «entrega»: {}.",
+        "Entrega guardada en {ruta}, con {} archivos: {}.",
         documentos.len(),
         documentos.join(", ")
     )

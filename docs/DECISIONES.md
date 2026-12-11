@@ -742,3 +742,10 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Opciones:** tamaño (HD, Full HD, cuadrada, 4K), calidad (32, 128 o 512 muestras, con eliminación de ruido) y fondo (blanco, gris, transparente). Se recuerdan mientras la app está abierta.
 - **Dónde busca Blender:** `GARLOPA_BLENDER`, el PATH y las carpetas de los instaladores (Windows: «Blender Foundation» en Archivos de programa y en AppData, Steam; Linux: snap, Flatpak, /opt). En Linux la carpeta de trabajo va en `~/.cache/garlopa/render`, porque el Blender de Flatpak no ve el /tmp del sistema. Desde el AppImage se le sacan a Blender `LD_LIBRARY_PATH` y las variables de Python, para que no herede las del AppImage.
 - **Probado con Blender 5.3.1 (Steam) en Windows 11 con placa NVIDIA:** la mesa de demostración, 1280 × 720 con 16 muestras, en 6 segundos con OptiX. Blender 5 ya no imprime el avance en segundo plano: el script lo pide con el manejador `render_stats` y lo imprime («GARLOPA ESTADO … Sample N/M»). También busca el Blender de Steam en todas sus bibliotecas (`libraryfolders.vdf`).
+
+## 2026-12-11 · Render con Blender: más contraste en la madera
+**Qué (pedido de Camilo):** la madera salía lavada (el algarrobo, que es marrón oscuro, se veía salmón) y la veta casi no se leía. Se probaron variantes con Blender 5.3 sobre la mesa de demostración, en algarrobo y en pino, y se eligió:
+- **Colores fieles:** «Khronos PBR Neutral» en vez de AgX (el de Blender 4 y 5 por defecto, que aclara y apaga los colores), con el aspecto «Medium High Contrast». Sin Khronos (Blender anterior a la 4.2), «Standard».
+- **Menos luz:** sol 2,2 (era 3,5) y cielo 0,45 (era 0,8); la escena estaba sobreexpuesta.
+- **Veta más marcada:** la diferencia entre `color_base` y `color_veta` se multiplica por 1,6 (`CONTRASTE_VETA`), con el color sin bajar de 0.
+- **Vetas largas:** franjas a lo largo de la fibra, de unos 12 mm de ancho, que el modo realista no tiene. Los anillos (de 2 a 8 mm) quedan más finos que un píxel en una imagen del mueble entero y se funden en un color parejo; las franjas le dan dibujo a la cara a cualquier distancia. También más variación lenta de tono (0,35, era 0,12).

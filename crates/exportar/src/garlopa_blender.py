@@ -61,6 +61,10 @@ def carpeta_del_script():
 
 # --- Colores ---
 
+# Cuánto más fuerte que en el modo realista se marca la veta: con la luz de Cycles los
+# contrastes chicos se pierden.
+CONTRASTE_VETA = 1.6
+
 
 def lineal(c):
     """Un canal sRGB (0..255) en lineal, como lo usa Blender."""
@@ -185,26 +189,35 @@ def material_madera(datos):
     # Poros.
     poros = n.ruido(a, u, v, (0.05, 1.3, 1.3), semilla)
     t = n.mate("MULTIPLY_ADD", n.suave(poros, 0.75, 0.95), 0.25, t)
+    # Vetas largas: franjas a lo largo de la fibra, más anchas que un anillo. Los anillos
+    # (de 2 a 8 mm) quedan más finos que un píxel en una imagen del mueble entero y se
+    # funden en un color parejo; estas franjas le dan dibujo a la cara a cualquier distancia.
+    fibras = n.ruido(a, u, v, (0.003, 0.08, 0.08), semilla + 23.0)
+    t = n.mate("MULTIPLY_ADD", n.mate("SUBTRACT", fibras, 0.5), 1.1, t)
     if figura == "jaspeada":
         manchas = n.ruido(a, u, v, (0.02, 0.12, 0.12), semilla)
         t = n.mate("MULTIPLY_ADD", n.suave(manchas, 0.55, 0.8), 0.45, t)
     # Variación lenta de tono a lo largo de la tabla.
     tono = n.ruido2(a, u, v, (0.002, 0.004, 0.0), semilla + 11.0)
-    t = n.mate("MULTIPLY_ADD", tono, 0.12, t)
+    t = n.mate("MULTIPLY_ADD", tono, 0.35, t)
     t = n.mate("MINIMUM", n.mate("MAXIMUM", t, 0.0), 1.0)
 
-    # color = base + (veta - base) * t, sin el nodo Mix (cambió entre versiones).
+    # color = base + (veta - base) * t * CONTRASTE_VETA, sin el nodo Mix (cambió entre
+    # versiones), y sin bajar de 0.
     base = rgb(datos["color_base"])
     veta = rgb(datos["color_veta"])
     escalado = n.nodo("ShaderNodeVectorMath", operation="SCALE")
-    escalado.inputs[0].default_value = veta - base
+    escalado.inputs[0].default_value = (veta - base) * CONTRASTE_VETA
     n.unir(t, escalado.inputs["Scale"])
     color = n.nodo("ShaderNodeVectorMath", operation="ADD")
     n.unir(escalado.outputs[0], color.inputs[0])
     color.inputs[1].default_value = base
+    positivo = n.nodo("ShaderNodeVectorMath", operation="MAXIMUM")
+    n.unir(color.outputs[0], positivo.inputs[0])
+    positivo.inputs[1].default_value = (0.0, 0.0, 0.0)
 
     bsdf = n.nodo("ShaderNodeBsdfPrincipled")
-    n.unir(color.outputs[0], bsdf.inputs["Base Color"])
+    n.unir(positivo.outputs[0], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.55
     # Un relieve muy leve en la veta, como la madera lijada con un acabado satinado.
     relieve = n.nodo("ShaderNodeBump")
@@ -297,7 +310,7 @@ def agregar_piso(coleccion, minimo, maximo, fondo):
 def agregar_luz(coleccion, minimo, maximo, fondo):
     # Sol de la tarde, de costado y un poco desde adelante, como en el modo realista.
     sol = bpy.data.lights.new("Sol", type="SUN")
-    sol.energy = 3.5
+    sol.energy = 2.2
     sol.angle = math.radians(3.0)
     objeto = bpy.data.objects.new("Sol", sol)
     objeto.rotation_euler = (math.radians(50.0), 0.0, math.radians(-35.0))
@@ -310,7 +323,7 @@ def agregar_luz(coleccion, minimo, maximo, fondo):
         fondo_nodo = mundo.node_tree.nodes.new("ShaderNodeBackground")
     color = {"blanco": (1.0, 1.0, 1.0, 1.0), "gris": (0.45, 0.46, 0.48, 1.0)}.get(fondo, (0.9, 0.92, 0.95, 1.0))
     fondo_nodo.inputs["Color"].default_value = color
-    fondo_nodo.inputs["Strength"].default_value = 0.8
+    fondo_nodo.inputs["Strength"].default_value = 0.45
     bpy.context.scene.world = mundo
 
 
@@ -366,6 +379,23 @@ def usar_placa_de_video(escena):
     return "CPU"
 
 
+def colores_fieles(escena):
+    """Que la madera salga con su color. AgX (lo que usa Blender 4 y 5 por defecto) aclara
+    y apaga los colores; «Khronos PBR Neutral» los respeta (Blender 4.2 o más nuevo), y si
+    no está, «Standard». Con un poco más de contraste, para que se lea la veta."""
+    vista = escena.view_settings
+    for transformacion in ("Khronos PBR Neutral", "Standard"):
+        try:
+            vista.view_transform = transformacion
+            break
+        except TypeError:
+            continue
+    try:
+        vista.look = "Medium High Contrast"
+    except TypeError:
+        pass
+
+
 def armar(datos):
     vaciar()
     escena = bpy.context.scene
@@ -390,6 +420,7 @@ def armar(datos):
     escena.render.image_settings.color_mode = "RGBA" if escena.render.film_transparent else "RGB"
     escena.render.image_settings.color_depth = "8"
     escena.unit_settings.system = "METRIC"
+    colores_fieles(escena)
     avisar("ARMADA", len(objetos))
 
 

@@ -206,16 +206,28 @@ pub fn guardar(
     versiones: &Versiones,
 ) -> Result<(), ErrorArchivo> {
     let bytes = a_bytes(proyecto, manifiesto, miniatura, versiones)?;
+    escribir_seguro(ruta, &bytes)
+}
+
+/// Escribe `bytes` en `ruta` pasando por un temporal al lado. Si no se puede crear el
+/// temporal o renombrarlo, escribe directo sobre `ruta`: es lo que pasa en el Flatpak con
+/// un archivo que se abrió por el portal de documentos, que da permiso solo para ese
+/// archivo (y no para crear otro en su carpeta).
+fn escribir_seguro(ruta: &Path, bytes: &[u8]) -> Result<(), ErrorArchivo> {
     let temporal = ruta_temporal(ruta);
-    {
+    let con_temporal = (|| -> io::Result<()> {
         let mut f = fs::File::create(&temporal)?;
-        f.write_all(&bytes)?;
+        f.write_all(bytes)?;
         f.sync_all()?;
+        fs::rename(&temporal, ruta)
+    })();
+    if con_temporal.is_ok() {
+        return Ok(());
     }
-    if let Err(e) = fs::rename(&temporal, ruta) {
-        let _ = fs::remove_file(&temporal);
-        return Err(e.into());
-    }
+    let _ = fs::remove_file(&temporal);
+    let mut f = fs::File::create(ruta)?;
+    f.write_all(bytes)?;
+    f.sync_all()?;
     Ok(())
 }
 
@@ -833,6 +845,26 @@ mod tests {
         guardar(&ruta, &p, &m, None, &Versiones::default()).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(abrir(&ruta).unwrap_or_else(|e| panic!("{e}")).proyecto, p);
         assert!(!ruta_temporal(&ruta).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Si el temporal no se puede crear (acá, porque en su lugar hay una carpeta; en el
+    /// Flatpak, porque el portal solo deja tocar el archivo abierto), se guarda directo.
+    #[test]
+    fn sin_temporal_guarda_directo() {
+        let dir = std::env::temp_dir().join(format!("garlopa_directo_{}", std::process::id()));
+        let ruta = dir.join("mesa.garlopa");
+        fs::create_dir_all(ruta_temporal(&ruta)).unwrap_or_else(|e| panic!("{e}"));
+        let p = proyecto_de_prueba();
+        guardar(
+            &ruta,
+            &p,
+            &Manifiesto::nuevo("0.1.0"),
+            None,
+            &Versiones::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(abrir(&ruta).unwrap_or_else(|e| panic!("{e}")).proyecto, p);
         let _ = fs::remove_dir_all(&dir);
     }
 

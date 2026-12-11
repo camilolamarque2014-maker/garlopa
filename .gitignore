@@ -3,3 +3,7 @@
 !data/**/*.stl
 # Proyectos de prueba guardados en la raíz del repo
 /*.garlopa
+# Flatpak: fuentes de Cargo generadas y carpetas de flatpak-builder
+/empaquetado/flatpak/cargo-sources.json
+/empaquetado/flatpak/build
+/empaquetado/flatpak/.flatpak-builder

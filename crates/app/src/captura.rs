@@ -53,7 +53,7 @@ impl Captura {
             let terminada = Arc::clone(&self.terminada);
             let ctx_hilo = ctx.clone();
             ctx.request_screenshot(move |imagen| {
-                match guardar_ppm(&ruta, &imagen) {
+                match guardar(&ruta, &imagen) {
                     Ok(()) => log::info!("Captura guardada en {}", ruta.display()),
                     Err(e) => log::error!("No se pudo guardar la captura: {e}"),
                 }
@@ -73,4 +73,25 @@ fn guardar_ppm(ruta: &std::path::Path, imagen: &egui::ColorImage) -> std::io::Re
         archivo.write_all(&[pixel.r(), pixel.g(), pixel.b()])?;
     }
     archivo.flush()
+}
+
+/// PNG si la ruta termina en `.png` (para las capturas del metainfo de Flathub); si no,
+/// PPM.
+fn guardar(ruta: &std::path::Path, imagen: &egui::ColorImage) -> std::io::Result<()> {
+    let es_png = ruta
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    if !es_png {
+        return guardar_ppm(ruta, imagen);
+    }
+    let [ancho, alto] = imagen.resolution();
+    let rgba: Vec<u8> = imagen
+        .pixels()
+        .iter()
+        .flat_map(|p| [p.r(), p.g(), p.b(), 255])
+        .collect();
+    let (w, h) = (ancho as u32, alto as u32);
+    let png = exportar::archivo::miniatura_png(&rgba, w, h, w.max(h))
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+    std::fs::write(ruta, png)
 }

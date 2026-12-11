@@ -1,4 +1,4 @@
-# Instaladores: el .deb (Ubuntu) y el .exe (Windows), con cargo-packager.
+# Instaladores: el .deb (Ubuntu) y el .exe (Windows), con cargo-packager, y el Flatpak.
 #
 # - Al subir una etiqueta `v*` (por ejemplo `v0.1.0`), arma los dos y crea la Release de
 #   GitHub con los instaladores. Las versiones 0.x salen marcadas como versión de prueba.
@@ -63,10 +63,61 @@ jobs:
             target/paquetes/*.exe
           if-no-files-found: error
 
+  # Las fuentes de Cargo para compilar el Flatpak sin red (flatpak-cargo-generator, a
+  # partir de Cargo.lock). Va en un trabajo aparte porque el contenedor del Flatpak no
+  # trae pip.
+  fuentes-cargo:
+    name: fuentes de Cargo (Flatpak)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: flatpak-cargo-generator
+        run: |
+          git clone --depth 1 https://github.com/flatpak/flatpak-builder-tools.git /tmp/herramientas
+          pip install --user aiohttp tomlkit
+          python3 /tmp/herramientas/cargo/flatpak-cargo-generator.py Cargo.lock \
+            -o empaquetado/flatpak/cargo-sources.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-sources
+          path: empaquetado/flatpak/cargo-sources.json
+
+  # El Flatpak como un archivo `.flatpak` (se instala con
+  # `flatpak install --user garlopa.flatpak`). Para Flathub se usa el mismo manifiesto.
+  flatpak:
+    name: flatpak
+    needs: fuentes-cargo
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: cargo-sources
+          path: empaquetado/flatpak
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: garlopa.flatpak
+          manifest-path: empaquetado/flatpak/io.github.camilolamarque2014_maker.Garlopa.yml
+          cache-key: flatpak-${{ hashFiles('Cargo.lock') }}
+          upload-artifact: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garlopa-flatpak
+          path: garlopa.flatpak
+          if-no-files-found: error
+
   release:
     name: Release de GitHub
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: instalador
+    needs: [instalador, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -74,6 +125,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: paquetes
+          # Solo los instaladores (no las fuentes de Cargo del Flatpak).
+          pattern: garlopa-*
           merge-multiple: true
 
       - name: Crear la Release
@@ -92,6 +145,8 @@ jobs:
           **Windows 10 u 11:** bajá el `.exe` y ejecutalo. Se instala para tu usuario, sin pedir permiso de administrador. Windows puede avisar que el instalador no está firmado: elegí «Más información» → «Ejecutar de todas formas».
 
           **Ubuntu 24.04:** bajá el `.deb` e instalalo con `sudo apt install ./garlopa_*.deb` (o con doble clic, desde el Centro de aplicaciones).
+
+          **Otras distribuciones de Linux:** bajá `garlopa.flatpak` e instalalo con `flatpak install --user garlopa.flatpak` (hace falta tener Flatpak y Flathub configurados).
 
           Los resultados de la simulación son orientativos.
           NOTAS

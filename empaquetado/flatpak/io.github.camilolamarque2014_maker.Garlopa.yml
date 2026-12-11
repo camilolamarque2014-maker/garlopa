@@ -1,0 +1,105 @@
+# Manifiesto del Flatpak de Garlopa (ver docs/DECISIONES.md, «Flatpak»).
+#
+# El id es PROVISORIO, como el nombre de la app: en Flathub no se puede cambiar, así que
+# se fija recién con el nombre definitivo. Con el id cambian el nombre de este archivo,
+# el del metainfo y el `app-id` de abajo.
+#
+# Compila sin red, como pide Flathub:
+# - Manifold y Clipper2 (la geometría de los ensambles) se compilan antes, desde sus
+#   fuentes fijadas por commit, y el crate de Rust las toma de /app/lib
+#   (MANIFOLD_CSG_LIB_DIR) en vez de clonarlas.
+# - Las dependencias de Rust salen de `cargo-sources.json`, que se genera con
+#   flatpak-cargo-generator a partir de Cargo.lock (el CI lo genera en cada corrida;
+#   para Flathub va guardado al lado de este archivo).
+#
+# Probar a mano en Ubuntu:
+#   python3 flatpak-cargo-generator.py ../../Cargo.lock -o cargo-sources.json
+#   flatpak-builder --user --install --force-clean build io.github.camilolamarque2014_maker.Garlopa.yml
+app-id: io.github.camilolamarque2014_maker.Garlopa
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: garlopa
+finish-args:
+  # Ventana: Wayland, y X11 solo donde no hay Wayland.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # Placa de video (wgpu: Vulkan, o GL como respaldo).
+  - --device=dri
+  # Sin red ni carpetas: Abrir y Guardar van por el portal de archivos (rfd), y la
+  # recuperación y las preferencias quedan en ~/.var/app/<id>.
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /lib/*.a
+  - /share/manifold
+modules:
+  # Manifold y Clipper2, con las mismas opciones con que los compila el crate
+  # manifold-csg-sys 3.5.106 (build/build.rs): bibliotecas estáticas, enlaces C y
+  # secciones 2D con el Clipper2 propio, sin TBB.
+  - name: manifold
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+      - -DBUILD_SHARED_LIBS=OFF
+      - -DMANIFOLD_TEST=OFF
+      - -DMANIFOLD_PYBIND=OFF
+      - -DMANIFOLD_JSBIND=OFF
+      - -DMANIFOLD_CBIND=ON
+      - -DMANIFOLD_CROSS_SECTION=ON
+      - -DMANIFOLD_USE_BUILTIN_CLIPPER2=ON
+      - -DMANIFOLD_PAR=OFF
+      # Clipper2 desde la fuente de abajo, sin bajar nada.
+      - -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+      - -DFETCHCONTENT_SOURCE_DIR_CLIPPER2=/run/build/manifold/clipper2
+    post-install:
+      # La biblioteca de Clipper2 no siempre se instala: copiarla donde la busca el crate.
+      - find . -name 'libClipper2*.a' -exec install -Dm644 {} /app/lib/ \;
+    sources:
+      # La versión que fija manifold-csg-sys 3.5.106 (MANIFOLD_VERSION).
+      - type: git
+        url: https://github.com/elalish/manifold.git
+        tag: v3.5.5
+        commit: 32271a1a999ce721ffaf5ab10e9746ceeb696547
+      # El commit que pide Manifold v3.5.5 (cmake/manifoldDeps.cmake).
+      - type: git
+        url: https://github.com/AngusJohnson/Clipper2.git
+        commit: 46f639177fe418f9689e8ddb74f08a870c71f5b4
+        dest: clipper2
+
+  - name: garlopa
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/garlopa/cargo
+        CARGO_NET_OFFLINE: "true"
+        MANIFOLD_CSG_LIB_DIR: /app/lib
+        MANIFOLD_CSG_LIB_KIND: static
+    build-commands:
+      - cargo --offline build --release --locked -p garlopa
+      - install -Dm755 target/release/garlopa /app/bin/garlopa
+      # El .desktop, el tipo MIME y los íconos, con el id de la app.
+      - install -Dm644 empaquetado/linux/garlopa.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - desktop-file-edit --set-icon=${FLATPAK_ID} --set-key=StartupWMClass --set-value=${FLATPAK_ID} /app/share/applications/${FLATPAK_ID}.desktop
+      - sed "s/name=\"garlopa\"/name=\"${FLATPAK_ID}\"/g" empaquetado/linux/garlopa-mime.xml > garlopa-mime.xml
+      - install -Dm644 garlopa-mime.xml /app/share/mime/packages/${FLATPAK_ID}.xml
+      - for t in 16 24 32 48 64 128 256 512; do install -Dm644 empaquetado/icono/garlopa-$t.png /app/share/icons/hicolor/${t}x${t}/apps/${FLATPAK_ID}.png; done
+      - install -Dm644 empaquetado/flatpak/${FLATPAK_ID}.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
+    sources:
+      # Para Flathub: `type: git` con la url del repositorio y el tag de la versión.
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - .git
+          - empaquetado/flatpak/build
+          - empaquetado/flatpak/.flatpak-builder
+      - cargo-sources.json

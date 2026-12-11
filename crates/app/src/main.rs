@@ -49,8 +49,7 @@ fn main() -> std::process::ExitCode {
 
     let mut ventana = egui::ViewportBuilder::default()
         .with_title(t::TITULO_VENTANA)
-        // En Linux, el escritorio busca `garlopa.desktop` con este id (ícono y nombre).
-        .with_app_id("garlopa")
+        .with_app_id(id_de_la_app())
         .with_inner_size([1280.0, 800.0])
         .with_min_inner_size([800.0, 500.0]);
     // Ícono provisorio (empaquetado/icono). En Wayland manda el del archivo .desktop.
@@ -94,4 +93,14 @@ fn main() -> std::process::ExitCode {
             std::process::ExitCode::FAILURE
         }
     }
+}
+
+/// El id de la ventana: en Linux, el escritorio busca el `.desktop` con este nombre para
+/// el ícono y el nombre. En el Flatpak es el id de la app (`FLATPAK_ID`, que pone
+/// Flatpak); en el `.deb` y al compilar, `garlopa` (`garlopa.desktop`).
+fn id_de_la_app() -> String {
+    std::env::var("FLATPAK_ID")
+        .ok()
+        .filter(|id| !id.trim().is_empty())
+        .unwrap_or_else(|| "garlopa".to_owned())
 }

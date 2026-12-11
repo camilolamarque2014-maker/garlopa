@@ -28,6 +28,11 @@ def avisar(*partes):
     print("GARLOPA", *partes, flush=True)
 
 
+def avisar_estado(texto, *_):
+    """El estado del render (por ejemplo «Sample 12/128»), para la barra de Garlopa."""
+    avisar("ESTADO", texto)
+
+
 # --- Argumentos ---
 
 
@@ -390,13 +395,17 @@ def armar(datos):
 
 def main():
     ruta, accion, salida = argumentos()
-    with open(ruta, encoding="utf-8") as f:
+    # utf-8-sig: acepta también la marca BOM que agregan algunos editores de Windows.
+    with open(ruta, encoding="utf-8-sig") as f:
         datos = json.load(f)
     armar(datos)
     if accion == "render":
         escena = bpy.context.scene
         avisar("DISPOSITIVO", usar_placa_de_video(escena))
         escena.render.filepath = salida or os.path.join(os.path.dirname(ruta), "render.png")
+        # Blender 5 ya no imprime el avance en segundo plano: se pide con un manejador.
+        if hasattr(bpy.app.handlers, "render_stats"):
+            bpy.app.handlers.render_stats.append(avisar_estado)
         bpy.ops.render.render(write_still=True)
         avisar("LISTO", escena.render.filepath)
 

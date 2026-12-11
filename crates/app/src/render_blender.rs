@@ -121,8 +121,14 @@ fn candidatos() -> Vec<PathBuf> {
                 lista.extend(versiones.into_iter().rev());
             }
         }
+        // Blender de Steam: en la carpeta de Steam o en otra de sus bibliotecas (otro disco).
         if let Some(base) = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from) {
-            lista.push(base.join(r"Steam\steamapps\common\Blender\blender.exe"));
+            let steam = base.join("Steam");
+            let vdf = std::fs::read_to_string(steam.join(r"steamapps\libraryfolders.vdf"))
+                .unwrap_or_default();
+            for biblioteca in std::iter::once(steam).chain(bibliotecas_de_steam(&vdf)) {
+                lista.push(biblioteca.join(r"steamapps\common\Blender\blender.exe"));
+            }
         }
     } else {
         lista.push(PathBuf::from("/snap/bin/blender"));
@@ -135,6 +141,18 @@ fn candidatos() -> Vec<PathBuf> {
         lista.push(PathBuf::from("/opt/blender/blender"));
     }
     lista
+}
+
+/// Las carpetas de las bibliotecas de Steam, de `libraryfolders.vdf` (líneas
+/// `"path"  "D:\\SteamLibrary"`, separados por tabulaciones).
+fn bibliotecas_de_steam(vdf: &str) -> Vec<PathBuf> {
+    vdf.lines()
+        .filter_map(|l| {
+            let resto = l.trim().strip_prefix("\"path\"")?.trim();
+            let valor = resto.strip_prefix('"')?.strip_suffix('"')?;
+            Some(PathBuf::from(valor.replace("\\\\", "\\")))
+        })
+        .collect()
 }
 
 // --- La escena ---
@@ -865,6 +883,18 @@ mod tests {
                 .escribir_carpeta(Path::new(&dir))
                 .unwrap_or_else(|e| panic!("{e}"));
         }
+    }
+
+    #[test]
+    fn bibliotecas_steam() {
+        let vdf = "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"C:\\\\Program Files (x86)\\\\Steam\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\SteamLibrary\"\n\t}\n}";
+        assert_eq!(
+            bibliotecas_de_steam(vdf),
+            vec![
+                PathBuf::from(r"C:\Program Files (x86)\Steam"),
+                PathBuf::from(r"D:\SteamLibrary")
+            ]
+        );
     }
 
     #[test]

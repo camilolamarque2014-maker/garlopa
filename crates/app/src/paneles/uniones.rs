@@ -1582,7 +1582,7 @@ fn campo_mm(ui: &mut egui::Ui, rotulo: &str, valor: &mut f64, ayuda: Option<&str
     ui.end_row();
 }
 
-fn descripcion_union(u: &Union) -> String {
+pub(crate) fn descripcion_union(u: &Union) -> String {
     let cantidad = u.cantidad();
     let a_mano = if u.posiciones.is_some() {
         t::UNION_A_MANO_CORTO

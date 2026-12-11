@@ -7,6 +7,7 @@ pub mod cortes;
 pub mod csv;
 pub mod dxf;
 pub mod informe;
+pub mod instrucciones;
 pub mod lamina;
 mod lamina_pieza;
 pub mod mallas;

@@ -2,6 +2,7 @@
 //! ensambles, Simulación, Etiquetas y Despiece.
 
 pub mod arbol;
+pub mod armado;
 pub mod despiece;
 pub mod etiquetas;
 pub mod materiales;
@@ -27,6 +28,7 @@ pub struct EstadoPaneles {
     pub despiece: despiece::Estado,
     pub simulacion: simulacion::Estado,
     pub etiquetas: etiquetas::Estado,
+    pub armado: armado::Estado,
 }
 
 /// Contenido de un panel con su margen.

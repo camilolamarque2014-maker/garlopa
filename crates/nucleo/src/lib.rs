@@ -17,6 +17,7 @@ pub mod grupo;
 pub mod habitacion;
 pub mod herrajes;
 pub mod historial;
+pub mod instrucciones;
 pub mod insumos;
 pub mod material;
 pub mod medida;

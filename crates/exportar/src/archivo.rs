@@ -20,7 +20,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Versión del esquema que escribe esta app.
-pub const VERSION_FORMATO: u32 = 9;
+pub const VERSION_FORMATO: u32 = 10;
 /// Extensión de los archivos de proyecto, sin el punto.
 pub const EXTENSION: &str = "garlopa";
 
@@ -314,6 +314,7 @@ type Migracion = fn(&mut Value) -> Result<(), String>;
 /// `MIGRACIONES[n]` lleva `proyecto.json` del formato `n` al `n + 1`.
 const MIGRACIONES: [Migracion; VERSION_FORMATO as usize] = [
     de_0_a_1, de_1_a_2, de_2_a_3, de_3_a_4, de_4_a_5, de_5_a_6, de_6_a_7, de_7_a_8, de_8_a_9,
+    de_9_a_10,
 ];
 
 fn migrar(desde: u32, proyecto: &mut Value) -> Result<(), ErrorArchivo> {
@@ -393,6 +394,12 @@ fn de_7_a_8(_proyecto: &mut Value) -> Result<(), String> {
 }
 
 /// Formato 9: piezas bloqueadas (`bloqueada`, falso si no está). No hay que tocar nada.
+/// Formato 10: el proyecto suma `instrucciones` (pasos de armado). Sin migración: si falta,
+/// no hay pasos.
+fn de_9_a_10(_proyecto: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
 fn de_8_a_9(_proyecto: &mut Value) -> Result<(), String> {
     Ok(())
 }

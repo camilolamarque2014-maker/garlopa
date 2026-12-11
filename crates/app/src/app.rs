@@ -957,6 +957,12 @@ impl AppGarlopa {
                     {
                         self.exportaciones.cortes_pdf(&mut self.doc, frame);
                     }
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_ARMADO_PDF))
+                        .clicked()
+                    {
+                        self.exportaciones.instrucciones_pdf(&mut self.doc, frame);
+                    }
                 });
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {
@@ -2244,6 +2250,9 @@ impl eframe::App for AppGarlopa {
             })
             .response
             .rect;
+        if std::mem::take(&mut self.paneles.armado.pedir_pdf) && !self.exportaciones.ocupado() {
+            self.exportaciones.instrucciones_pdf(&mut self.doc, frame);
+        }
         self.zonas.visor = self.visor.rect().unwrap_or(egui::Rect::NOTHING);
         // Los paneles acoplados, a la derecha del visor.
         self.zonas.paneles = if self.zonas.visor.is_positive() {
@@ -3079,6 +3088,9 @@ impl TabViewer for VisorDePestanas<'_> {
             }
             Pestana::Etiquetas => {
                 paneles::etiquetas::ui(ui, self.doc, self.paleta, &mut self.paneles.etiquetas);
+            }
+            Pestana::Armado => {
+                paneles::armado::ui(ui, self.doc, self.paleta, &mut self.paneles.armado);
             }
             Pestana::Despiece => {
                 paneles::despiece::ui(

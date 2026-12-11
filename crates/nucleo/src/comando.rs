@@ -80,6 +80,8 @@ pub enum Comando {
     ReemplazarEtiquetas(Vec<Etiqueta>),
     /// Pone, cambia o saca la habitación.
     CambiarHabitacion(Option<Box<Habitacion>>),
+    /// Cambia los pasos de armado (la lista entera).
+    CambiarInstrucciones(Vec<crate::instrucciones::Paso>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -155,6 +157,8 @@ pub enum ErrorModelo {
     PiezaConTiradores(IdPieza),
     #[error("la habitación tiene medidas inválidas o aberturas que no entran")]
     HabitacionInvalida,
+    #[error("una pieza está en dos pasos de armado")]
+    InstruccionesInvalidas,
     #[error("la etiqueta {0:?} no existe")]
     EtiquetaInexistente(IdEtiqueta),
     #[error("ya hay una etiqueta con el id {0:?}")]
@@ -507,6 +511,14 @@ impl Comando {
                     return Err(ErrorModelo::Vacio);
                 }
             }
+            Comando::CambiarInstrucciones(pasos) => {
+                if !crate::instrucciones::son_validas(pasos) {
+                    return Err(ErrorModelo::InstruccionesInvalidas);
+                }
+                if *pasos == proyecto.instrucciones {
+                    return Err(ErrorModelo::Vacio);
+                }
+            }
             Comando::CrearEtiquetas(etiquetas) => {
                 if etiquetas.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -730,6 +742,9 @@ impl Comando {
             Comando::CambiarHabitacion(h) => {
                 let anterior = std::mem::replace(&mut proyecto.habitacion, h.map(|h| *h));
                 Comando::CambiarHabitacion(anterior.map(Box::new))
+            }
+            Comando::CambiarInstrucciones(pasos) => {
+                Comando::CambiarInstrucciones(std::mem::replace(&mut proyecto.instrucciones, pasos))
             }
             Comando::CrearEtiquetas(etiquetas) => {
                 let ids = etiquetas.iter().map(|e| e.id).collect();

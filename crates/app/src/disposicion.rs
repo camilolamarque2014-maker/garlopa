@@ -23,10 +23,11 @@ pub enum Pestana {
     Despiece,
     Simulacion,
     Etiquetas,
+    Armado,
 }
 
 impl Pestana {
-    pub const TODAS: [Pestana; 8] = [
+    pub const TODAS: [Pestana; 9] = [
         Pestana::Visor,
         Pestana::Propiedades,
         Pestana::Arbol,
@@ -35,6 +36,7 @@ impl Pestana {
         Pestana::Despiece,
         Pestana::Simulacion,
         Pestana::Etiquetas,
+        Pestana::Armado,
     ];
 
     pub fn nombre(self) -> &'static str {
@@ -47,6 +49,7 @@ impl Pestana {
             Pestana::Despiece => t::PESTANA_DESPIECE,
             Pestana::Simulacion => t::PESTANA_SIMULACION,
             Pestana::Etiquetas => t::PESTANA_ETIQUETAS,
+            Pestana::Armado => t::PESTANA_ARMADO,
         }
     }
 
@@ -71,7 +74,12 @@ pub fn inicial() -> DockState<Pestana> {
     dock.main_surface_mut().split_below(
         derecha,
         0.6,
-        vec![Pestana::Arbol, Pestana::Etiquetas, Pestana::Materiales],
+        vec![
+            Pestana::Arbol,
+            Pestana::Etiquetas,
+            Pestana::Materiales,
+            Pestana::Armado,
+        ],
     );
     dock
 }

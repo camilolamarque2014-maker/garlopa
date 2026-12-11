@@ -294,7 +294,7 @@ Es un ZIP con:
 - `manifiesto.json`: versión del formato, versión de la app, autor, escuela, fechas.
 - `proyecto.json`: modelo completo (piezas, operaciones, uniones, herrajes, cargas, escenarios, cotas, componentes, etiquetas, habitación).
 - `materiales/`: materiales propios usados.
-- `instrucciones/`: pasos de armado.
+- `instrucciones`: pasos de armado (dentro de `proyecto.json`; ver DECISIONES.md, 2026-12-11).
 - `miniatura.png`.
 - `historial/`: versiones guardadas (ver 9).
 

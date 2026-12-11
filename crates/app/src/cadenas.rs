@@ -2370,3 +2370,62 @@ pub fn subtitulo_tablas(tablas: usize, metros: &str, hoja: &str) -> String {
 pub fn rotulo_tabla(n: usize, metros: &str) -> String {
     format!("Tabla {n} · {metros} m")
 }
+
+// --- Instrucciones de armado (panel Armado) ---
+
+pub const PESTANA_ARMADO: &str = "Armado";
+pub const ARMADO_AYUDA: &str = "Pasos de las instrucciones de armado. Elegí piezas en el visor y armá los pasos; los herrajes salen solos de las uniones que se completan en cada paso.";
+pub const ARMADO_NUEVO: &str = "Paso nuevo con lo elegido";
+pub const ARMADO_NUEVO_AYUDA: &str = "Crea un paso, después del que estás mirando, con las piezas elegidas (si estaban en otro paso, se mudan).";
+pub const ARMADO_SIN_SELECCION: &str = "Elegí primero las piezas del paso.";
+pub const ARMADO_EXPORTAR: &str = "Exportar PDF…";
+pub const ARMADO_ELEGIR_SUELTAS: &str = "Elegirlas";
+pub const ARMADO_VACIO: &str = "Todavía no hay pasos.";
+pub const ARMADO_TEXTO_PISTA: &str = "Qué hay que hacer en este paso";
+pub const ARMADO_AGREGAR: &str = "Agregar lo elegido";
+pub const ARMADO_AGREGAR_AYUDA: &str =
+    "Suma las piezas elegidas a este paso (si estaban en otro, se mudan).";
+pub const ARMADO_QUITAR: &str = "Quitar lo elegido";
+pub const ARMADO_SUBIR: &str = "Subir el paso";
+pub const ARMADO_BAJAR: &str = "Bajar el paso";
+pub const ARMADO_BORRAR: &str = "Borrar el paso";
+pub const ARMADO_PIEZAS: &str = "Piezas";
+pub const ARMADO_SIN_PIEZAS: &str = "Este paso no tiene piezas.";
+pub const ARMADO_UNIONES: &str = "Uniones y herrajes";
+pub const ARMADO_PIE: &str =
+    "Imagen orientativa: lo nuevo, en línea gruesa y separado; lo armado antes, en línea fina.";
+pub const ACCION_ARMADO: &str = "Cambiar las instrucciones de armado";
+pub const EXPORTAR_ARMADO_PDF: &str = "Instrucciones de armado (PDF)…";
+pub const EXPORTAR_TITULO_ARMADO: &str = "Guardar las instrucciones de armado";
+pub const EXPORTAR_ARCHIVO_ARMADO: &str = "armado";
+pub const EXPORTAR_SIN_PASOS: &str =
+    "Todavía no hay pasos de armado: armalos en el panel Armado (Ver → Paneles).";
+
+pub fn armado_sin_paso(n: usize) -> String {
+    if n == 1 {
+        "1 pieza todavía no está en ningún paso.".to_owned()
+    } else {
+        format!("{n} piezas todavía no están en ningún paso.")
+    }
+}
+
+pub fn armado_resumen(n: usize, piezas: usize, texto: &str) -> String {
+    let texto: String = texto.chars().take(40).collect();
+    format!("{n}. ({piezas}) {texto}")
+}
+
+pub fn armado_titulo_paso(n: usize, total: usize) -> String {
+    format!("Paso {n} de {total}")
+}
+
+pub fn armado_union(union: &str, a: &str, b: &str) -> String {
+    format!("{union}: {a} con {b}")
+}
+
+pub fn exportadas_instrucciones(pasos: usize, ruta: &str) -> String {
+    if pasos == 1 {
+        format!("Instrucciones de armado (1 paso) guardadas en {ruta}.")
+    } else {
+        format!("Instrucciones de armado ({pasos} pasos) guardadas en {ruta}.")
+    }
+}

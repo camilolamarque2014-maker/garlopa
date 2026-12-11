@@ -548,3 +548,157 @@ mod tests_cortes {
         }
     }
 }
+
+impl Exportaciones {
+    /// Las instrucciones de armado (ESPECIFICACION 7.6) en un PDF, una hoja por paso. La
+    /// vista explosionada corta las piezas (CSG) y oculta líneas: va en el hilo.
+    pub fn instrucciones_pdf(&mut self, doc: &mut Documento, frame: &eframe::Frame) {
+        if doc.proyecto.instrucciones.is_empty() {
+            doc.avisar_error(t::EXPORTAR_SIN_PASOS.to_owned());
+            return;
+        }
+        let Some(ruta) = crate::paneles::despiece::dialogo_guardar(
+            doc,
+            frame,
+            t::EXPORTAR_TITULO_ARMADO,
+            t::EXPORTAR_ARCHIVO_ARMADO,
+            t::FILTRO_PDF,
+            "pdf",
+        ) else {
+            return;
+        };
+        let hojas = hojas_de_armado(doc);
+        let proyecto = doc.proyecto.clone();
+        let titulo = doc.nombre_visible();
+        self.lanzar(doc, "armado_pdf", move || {
+            let pdf = armado_a_pdf(&proyecto, &hojas, &titulo)?;
+            std::fs::write(&ruta, pdf).map_err(|e| format!("{} ({e})", ruta.display()))?;
+            Ok(t::exportadas_instrucciones(
+                hojas.len(),
+                &ruta.display().to_string(),
+            ))
+        });
+    }
+}
+
+/// Los textos de cada paso: el texto del usuario, las piezas y las uniones del paso.
+pub(crate) fn hojas_de_armado(doc: &Documento) -> Vec<exportar::instrucciones::HojaPaso> {
+    use nucleo::instrucciones::{piezas_del_paso, uniones_del_paso};
+    let pasos = &doc.proyecto.instrucciones;
+    (0..pasos.len())
+        .map(|i| {
+            let piezas = piezas_del_paso(&doc.proyecto, pasos, i)
+                .iter()
+                .filter_map(|id| doc.proyecto.pieza(*id))
+                .map(|p| p.nombre.clone())
+                .collect();
+            let uniones = uniones_del_paso(&doc.proyecto, pasos, i)
+                .into_iter()
+                .map(|u| crate::paneles::armado::texto_union(doc, u))
+                .collect();
+            exportar::instrucciones::HojaPaso {
+                titulo: t::armado_titulo_paso(i + 1, pasos.len()),
+                texto: pasos[i].texto.clone(),
+                listas: vec![
+                    (t::ARMADO_PIEZAS.to_owned(), piezas),
+                    (t::ARMADO_UNIONES.to_owned(), uniones),
+                ],
+                pie: t::ARMADO_PIE.to_owned(),
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn armado_a_pdf(
+    proyecto: &Proyecto,
+    hojas: &[exportar::instrucciones::HojaPaso],
+    titulo: &str,
+) -> Result<Vec<u8>, String> {
+    let medidor = exportar::planos::Medidor::nuevo().map_err(|e| e.to_string())?;
+    let dibujo = Dibujo::incluido().map_err(|e| e.to_string())?;
+    let laminas = exportar::instrucciones::laminas(proyecto, hojas, &medidor);
+    exportar::planos::laminas_a_pdf(&laminas, &dibujo, titulo, &medidor).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests_armado {
+    use super::*;
+    use nucleo::Catalogo;
+    use nucleo::Comando;
+    use nucleo::instrucciones::Paso;
+
+    /// El bajo mesada de plantilla armado en tres pasos (cuerpo, estante y frentes, y lo
+    /// que queda): el PDF tiene una hoja por paso, cada letra está en la fuente y el
+    /// primer paso lleva las uniones del cuerpo.
+    #[test]
+    fn instrucciones_de_un_bajo_mesada() {
+        let mut doc = Documento::new(Catalogo::incluido().unwrap_or_else(|e| panic!("{e}")));
+        doc.herrajes =
+            nucleo::herrajes::DatosHerrajes::incluidos().unwrap_or_else(|e| panic!("{e}"));
+        let plantilla = nucleo::plantillas::incluidas()
+            .unwrap_or_else(|e| panic!("{e}"))
+            .into_iter()
+            .find(|p| p.id == "bajo_mesada")
+            .unwrap_or_else(|| panic!("falta el bajo mesada"));
+        doc.insertar_plantilla(
+            &plantilla,
+            &plantilla.valores_por_defecto(),
+            &nucleo::IdMaterial::from("melamina"),
+        )
+        .unwrap_or_else(|e| panic!("{e:?}"));
+        let grupo: Vec<(IdPieza, String)> = doc
+            .proyecto
+            .piezas
+            .values()
+            .map(|p| (p.id, p.nombre.clone()))
+            .collect();
+        let con = |claves: &[&str]| -> Vec<IdPieza> {
+            grupo
+                .iter()
+                .filter(|(_, n)| claves.iter().any(|c| n.starts_with(c)))
+                .map(|(id, _)| *id)
+                .collect()
+        };
+        let cuerpo = con(&["Lateral", "Piso", "Techo"]);
+        let frentes = con(&["Estante", "Puerta"]);
+        let resto: Vec<IdPieza> = grupo
+            .iter()
+            .map(|(id, _)| *id)
+            .filter(|id| !cuerpo.contains(id) && !frentes.contains(id))
+            .collect();
+        let pasos = vec![
+            Paso {
+                texto: "Uní los laterales con el piso y el techo.".into(),
+                piezas: cuerpo,
+            },
+            Paso {
+                texto: "Poné el estante y colgá las puertas.".into(),
+                piezas: frentes,
+            },
+            Paso {
+                texto: "Atornillá el fondo y poné el zócalo.".into(),
+                piezas: resto,
+            },
+        ];
+        assert!(doc.ejecutar(Comando::CambiarInstrucciones(pasos), "armado"));
+        let hojas = hojas_de_armado(&doc);
+        assert_eq!(hojas.len(), 3);
+        assert!(!hojas[0].listas[1].1.is_empty(), "uniones del cuerpo");
+        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        for h in &hojas {
+            assert!(medidor.tiene_todo(&h.titulo) && medidor.tiene_todo(&h.pie));
+            for (titulo, items) in &h.listas {
+                assert!(medidor.tiene_todo(titulo));
+                for x in items {
+                    assert!(medidor.tiene_todo(x), "{x}");
+                }
+            }
+        }
+        let pdf = armado_a_pdf(&doc.proyecto, &hojas, "Armado").unwrap_or_else(|e| panic!("{e}"));
+        assert!(pdf.starts_with(b"%PDF"));
+        // Para mirarlo: GARLOPA_ARMADO_PDF=ruta.pdf cargo test instrucciones_de_un_bajo_mesada
+        if let Ok(ruta) = std::env::var("GARLOPA_ARMADO_PDF") {
+            std::fs::write(ruta, &pdf).unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+}

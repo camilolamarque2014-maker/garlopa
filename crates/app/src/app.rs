@@ -871,7 +871,7 @@ impl AppGarlopa {
                     .on_disabled_hover_text(t::ERROR_BIBLIOTECA_SIN_SELECCION)
                     .clicked()
                 {
-                    biblioteca::guardar_seleccion(frame, &mut self.doc);
+                    biblioteca::guardar_seleccion(&mut self.doc);
                 }
                 ui.menu_button(t::ARCHIVO_INSERTAR_BIBLIOTECA, |ui| {
                     let elementos = biblioteca::elementos();
@@ -1941,6 +1941,9 @@ impl AppGarlopa {
                 Some(m) if m.tipo == TipoMensaje::Error => {
                     ui.label(RichText::new(&m.texto).color(self.paleta.error));
                 }
+                Some(m) if m.tipo == TipoMensaje::Exito => {
+                    ui.label(RichText::new(format!("✔ {}", m.texto)).color(self.paleta.bien));
+                }
                 Some(m) => {
                     ui.label(&m.texto);
                 }
@@ -2346,6 +2349,25 @@ impl eframe::App for AppGarlopa {
                 }
                 ResultadoAsistente::Cerrar => self.asistente_taller = None,
             }
+        }
+        // Un éxito que conviene que se vea (guardar en la biblioteca, por ejemplo): un cartel
+        // arriba, al centro, mientras dura el mensaje.
+        if let Some(m) = self.doc.mensaje().filter(|m| m.tipo == TipoMensaje::Exito) {
+            egui::Area::new(egui::Id::unique("aviso_exito"))
+                .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
+                .order(egui::Order::Foreground)
+                .interactable(false)
+                .show(&ctx, |ui| {
+                    egui::Frame::popup(ui.style())
+                        .stroke(egui::Stroke::new(1.5, self.paleta.bien))
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(format!("✔ {}", m.texto))
+                                    .color(self.paleta.bien)
+                                    .size(16.0),
+                            );
+                        });
+                });
         }
         if self.doc.mensaje().is_some() {
             // Para que el mensaje desaparezca a tiempo aunque no se mueva el mouse.

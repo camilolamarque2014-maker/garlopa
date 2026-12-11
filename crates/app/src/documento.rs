@@ -41,6 +41,8 @@ const DURACION_MENSAJE: Duration = Duration::from_secs(6);
 pub enum TipoMensaje {
     Info,
     Error,
+    /// Algo salió bien y conviene que se note (por ejemplo, guardar en la biblioteca).
+    Exito,
 }
 
 pub struct Mensaje {
@@ -464,6 +466,16 @@ impl Documento {
         self.mensaje = Some(Mensaje {
             texto,
             tipo: TipoMensaje::Info,
+            desde: Instant::now(),
+        });
+    }
+
+    /// Un aviso de que algo salió bien: además de la barra de estado, se muestra arriba
+    /// del visor.
+    pub fn avisar_exito(&mut self, texto: String) {
+        self.mensaje = Some(Mensaje {
+            texto,
+            tipo: TipoMensaje::Exito,
             desde: Instant::now(),
         });
     }

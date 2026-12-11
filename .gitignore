@@ -3,3 +3,5 @@
 !data/**/*.stl
 # Proyectos de prueba guardados en la raíz del repo
 /*.garlopa
+# Instaladores armados a mano para probar
+/version_vieja

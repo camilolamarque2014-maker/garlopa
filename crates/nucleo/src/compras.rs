@@ -456,10 +456,9 @@ fn mejor_reparto(largos_piezas: &[f64], largos: &[f64], hoja: f64) -> Vec<f64> {
 
 // --- Placas ---------------------------------------------------------------------------
 
-/// Las piezas de un tablero y espesor acomodadas en placas, en franjas a lo largo de la
-/// placa (como se corta en una escuadradora): las piezas, de la más alta a la más baja,
-/// van en la primera franja donde entran; si no, en una franja nueva; si no hay lugar,
-/// en una placa nueva. Una pieza con veta va con la veta a lo largo de la placa; sin
+/// Las piezas de un tablero y espesor acomodadas en placas con el optimizador de cortes
+/// (`optimizador::guillotina`), así la lista de compras pide las mismas placas que dibuja
+/// el diagrama de cortes. Una pieza con veta va con la veta a lo largo de la placa; sin
 /// veta, puede girar.
 fn comprar_placas(
     material: &IdMaterial,
@@ -469,57 +468,31 @@ fn comprar_placas(
     hoja: f64,
 ) -> (CompraPlaca, Vec<crate::pieza::IdPieza>) {
     let [largo_placa, ancho_placa] = placa;
-    let mut no_entran = Vec::new();
-    // (a lo largo de la placa, a lo ancho)
-    let mut rect: Vec<(f64, f64)> = Vec::new();
-    let mut area = 0.0;
-    for (id, m, gira, veta) in piezas {
-        let derecha = match veta {
-            Veta::Ancho => (m.ancho, m.largo),
-            _ => (m.largo, m.ancho),
-        };
-        let entra = |(w, h): (f64, f64)| w <= largo_placa + 0.01 && h <= ancho_placa + 0.01;
-        let elegido = if entra(derecha) {
-            Some(derecha)
-        } else if *gira && entra((derecha.1, derecha.0)) {
-            Some((derecha.1, derecha.0))
-        } else {
-            None
-        };
-        match elegido {
-            Some(r) => {
-                area += r.0 * r.1;
-                rect.push(r);
+    let a_cortar: Vec<crate::optimizador::PiezaACortar> = piezas
+        .iter()
+        .map(|(id, m, gira, veta)| {
+            let (largo, ancho) = match veta {
+                Veta::Ancho => (m.ancho, m.largo),
+                _ => (m.largo, m.ancho),
+            };
+            crate::optimizador::PiezaACortar {
+                id: *id,
+                nombre: String::new(),
+                largo,
+                ancho,
+                gira: *gira,
             }
-            None => no_entran.push(*id),
-        }
-    }
-    rect.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.0.total_cmp(&a.0)));
-    // Cada placa: franjas (alto, usado a lo largo) y alto usado.
-    let mut placas: Vec<(Vec<(f64, f64)>, f64)> = Vec::new();
-    for (w, h) in rect {
-        let mut puesta = false;
-        for (franjas, alto_usado) in placas.iter_mut() {
-            if let Some((_, usado)) = franjas
-                .iter_mut()
-                .find(|(alto, usado)| h <= *alto + 0.01 && *usado + hoja + w <= largo_placa + 0.01)
-            {
-                *usado += hoja + w;
-                puesta = true;
-                break;
-            }
-            if *alto_usado + hoja + h <= ancho_placa + 0.01 {
-                franjas.push((h, w));
-                *alto_usado += hoja + h;
-                puesta = true;
-                break;
-            }
-        }
-        if !puesta {
-            placas.push((vec![(h, w)], h));
-        }
-    }
-    let cantidad = u32::try_from(placas.len()).unwrap_or(u32::MAX);
+        })
+        .collect();
+    let acomodo = crate::optimizador::guillotina(&a_cortar, placa, hoja);
+    let area: f64 = acomodo
+        .placas
+        .iter()
+        .flat_map(|p| &p.piezas)
+        .map(|c| c.largo * c.ancho)
+        .sum();
+    let no_entran = acomodo.no_entran;
+    let cantidad = u32::try_from(acomodo.placas.len()).unwrap_or(u32::MAX);
     let total = f64::from(cantidad) * largo_placa * ancho_placa;
     (
         CompraPlaca {

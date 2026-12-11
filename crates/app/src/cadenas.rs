@@ -1477,6 +1477,12 @@ pub const MENU_EXPORTAR: &str = "Exportar";
 pub const EXPORTAR_PIEZAS_DXF: &str = "Piezas en DXF…";
 pub const EXPORTAR_STL: &str = "Modelo en STL…";
 pub const EXPORTAR_OBJ: &str = "Modelo en OBJ…";
+pub const EXPORTAR_CORTES_PDF: &str = "Diagramas de corte de placas (PDF)…";
+pub const EXPORTAR_CORTES_AYUDA: &str = "Acomoda las piezas de placa del despiece en placas enteras, con cortes de guillotina, y dibuja una hoja por placa.";
+pub const EXPORTAR_TITULO_CORTES: &str = "Guardar los diagramas de corte";
+pub const EXPORTAR_ARCHIVO_CORTES: &str = "cortes";
+pub const EXPORTAR_SIN_PLACAS: &str =
+    "No hay piezas de placa para cortar (los diagramas de tablas de macizo todavía no están).";
 pub const EXPORTAR_TITULO_CARPETA_DXF: &str = "Elegir la carpeta para los DXF de las piezas";
 pub const EXPORTAR_TITULO_STL: &str = "Guardar el modelo en STL";
 pub const EXPORTAR_TITULO_OBJ: &str = "Guardar el modelo en OBJ";
@@ -2293,4 +2299,39 @@ pub fn mensaje_biblioteca_guardado(nombre: &str) -> String {
 
 pub fn mensaje_biblioteca_insertado(nombre: &str) -> String {
     format!("«{nombre}» insertado: sus piezas son normales y se editan como cualquier otra.")
+}
+
+/// Título de una hoja de cortes: tablero y espesor.
+pub fn titulo_cortes(material: &str, espesor: &str) -> String {
+    format!("{material} · {espesor} mm")
+}
+
+/// Subtítulo de una hoja de cortes.
+pub fn subtitulo_cortes(
+    n: usize,
+    total: usize,
+    placa: [&str; 2],
+    hoja: &str,
+    aprovechamiento: f64,
+) -> String {
+    format!(
+        "Placa {n} de {total} · {} × {} mm · hoja de sierra {hoja} mm · aprovechamiento de la placa {:.0} % · medidas de corte en mm, acomodo orientativo",
+        placa[0],
+        placa[1],
+        aprovechamiento * 100.0
+    )
+}
+
+/// Aviso al terminar de escribir los diagramas de corte.
+pub fn exportados_cortes(placas: usize, no_entran: usize, ruta: &str) -> String {
+    let base = if placas == 1 {
+        format!("Diagrama de corte de 1 placa guardado en {ruta}.")
+    } else {
+        format!("Diagramas de corte de {placas} placas guardados en {ruta}.")
+    };
+    if no_entran == 0 {
+        base
+    } else {
+        format!("{base} {no_entran} pieza(s) no entran en ninguna placa y no están dibujadas.")
+    }
 }

@@ -949,6 +949,14 @@ impl AppGarlopa {
                     {
                         self.exportaciones.modelo(&mut self.doc, frame, Modelo::Obj);
                     }
+                    ui.separator();
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_CORTES_PDF))
+                        .on_hover_text(t::EXPORTAR_CORTES_AYUDA)
+                        .clicked()
+                    {
+                        self.exportaciones.cortes_pdf(&mut self.doc, frame);
+                    }
                 });
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {

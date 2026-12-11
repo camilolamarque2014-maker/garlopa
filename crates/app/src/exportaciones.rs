@@ -300,3 +300,141 @@ mod tests {
         assert_eq!(nombre_de_archivo("Puerta."), "Puerta");
     }
 }
+
+impl Exportaciones {
+    /// Los diagramas de corte de las placas (ESPECIFICACION 7.5) en un PDF, una hoja por
+    /// placa. El acomodo se calcula acá (es rápido); el PDF, en el hilo.
+    pub fn cortes_pdf(&mut self, doc: &mut Documento, frame: &eframe::Frame) {
+        let hojas = hojas_de_corte(doc);
+        if hojas.0.is_empty() {
+            doc.avisar_error(t::EXPORTAR_SIN_PLACAS.to_owned());
+            return;
+        }
+        let Some(ruta) = crate::paneles::despiece::dialogo_guardar(
+            doc,
+            frame,
+            t::EXPORTAR_TITULO_CORTES,
+            t::EXPORTAR_ARCHIVO_CORTES,
+            t::FILTRO_PDF,
+            "pdf",
+        ) else {
+            return;
+        };
+        let titulo = doc.nombre_visible();
+        self.lanzar(doc, "cortes_pdf", move || {
+            let (hojas, no_entran) = hojas;
+            let medidor = exportar::planos::Medidor::nuevo().map_err(|e| e.to_string())?;
+            let dibujo = Dibujo::incluido().map_err(|e| e.to_string())?;
+            let laminas = exportar::cortes::laminas(&hojas, &medidor);
+            let pdf = exportar::planos::laminas_a_pdf(&laminas, &dibujo, &titulo, &medidor)
+                .map_err(|e| e.to_string())?;
+            std::fs::write(&ruta, pdf).map_err(|e| format!("{} ({e})", ruta.display()))?;
+            Ok(t::exportados_cortes(
+                hojas.len(),
+                no_entran,
+                &ruta.display().to_string(),
+            ))
+        });
+    }
+}
+
+/// Las hojas de los diagramas de corte, con sus textos, y cuántas piezas no entran.
+pub(crate) fn hojas_de_corte(doc: &Documento) -> (Vec<exportar::cortes::HojaCorte>, usize) {
+    use exportar::cortes::{HojaCorte, RectanguloCorte};
+    use nucleo::medida::formatear;
+    let mm = |v: f64| formatear(v, 1);
+    let (despiece, _) = crate::informe_despiece::calcular(doc);
+    let cortes = nucleo::optimizador::cortes_de_placas(&despiece, &|id| doc.material(id));
+    let mut hojas = Vec::new();
+    let mut no_entran = 0;
+    for c in &cortes {
+        no_entran += c.acomodo.no_entran.len();
+        let material = doc
+            .material(&c.material)
+            .map_or_else(|| c.material.to_string(), |m| m.nombre().to_owned());
+        let total = c.acomodo.placas.len();
+        for (i, placa) in c.acomodo.placas.iter().enumerate() {
+            let una = nucleo::optimizador::Acomodo {
+                placas: vec![placa.clone()],
+                no_entran: Vec::new(),
+            };
+            hojas.push(HojaCorte {
+                titulo: t::titulo_cortes(&material, &mm(c.espesor)),
+                subtitulo: t::subtitulo_cortes(
+                    i + 1,
+                    total,
+                    [&mm(c.placa[0]), &mm(c.placa[1])],
+                    &mm(c.hoja),
+                    una.aprovechamiento(c.placa),
+                ),
+                placa: c.placa,
+                piezas: placa
+                    .piezas
+                    .iter()
+                    .map(|p| RectanguloCorte {
+                        x: p.x,
+                        y: p.y,
+                        largo: p.largo,
+                        ancho: p.ancho,
+                        nombre: doc
+                            .proyecto
+                            .pieza(p.id)
+                            .map_or_else(|| p.nombre.clone(), |q| q.nombre.clone()),
+                        medidas: format!("{} × {}", mm(p.largo), mm(p.ancho)),
+                    })
+                    .collect(),
+            });
+        }
+    }
+    (hojas, no_entran)
+}
+
+#[cfg(test)]
+mod tests_cortes {
+    use super::*;
+    use nucleo::Catalogo;
+
+    /// El bajo mesada de plantilla en melamina: sus piezas de placa salen en hojas de
+    /// corte (el fondo de hardboard, en otra), todas las piezas quedan dibujadas, cada
+    /// letra está en la fuente de los planos y el PDF se escribe.
+    #[test]
+    fn cortes_de_un_bajo_mesada() {
+        let mut doc = Documento::new(Catalogo::incluido().unwrap_or_else(|e| panic!("{e}")));
+        doc.insumos = nucleo::insumos::Insumos::incluidos().unwrap_or_else(|e| panic!("{e}"));
+        doc.herrajes =
+            nucleo::herrajes::DatosHerrajes::incluidos().unwrap_or_else(|e| panic!("{e}"));
+        let plantilla = nucleo::plantillas::incluidas()
+            .unwrap_or_else(|e| panic!("{e}"))
+            .into_iter()
+            .find(|p| p.id == "bajo_mesada")
+            .unwrap_or_else(|| panic!("falta el bajo mesada"));
+        doc.insertar_plantilla(
+            &plantilla,
+            &plantilla.valores_por_defecto(),
+            &nucleo::IdMaterial::from("melamina"),
+        )
+        .unwrap_or_else(|e| panic!("{e:?}"));
+        let (hojas, no_entran) = hojas_de_corte(&doc);
+        assert_eq!(no_entran, 0);
+        assert!(hojas.len() >= 2, "melamina y hardboard: {}", hojas.len());
+        let dibujadas: usize = hojas.iter().map(|h| h.piezas.len()).sum();
+        assert_eq!(dibujadas, doc.proyecto.piezas.len());
+        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        for h in &hojas {
+            assert!(medidor.tiene_todo(&h.titulo), "{}", h.titulo);
+            assert!(medidor.tiene_todo(&h.subtitulo), "{}", h.subtitulo);
+            for p in &h.piezas {
+                assert!(medidor.tiene_todo(&p.medidas) && medidor.tiene_todo(&p.nombre));
+            }
+        }
+        let dibujo = Dibujo::incluido().unwrap_or_else(|e| panic!("{e}"));
+        let laminas = exportar::cortes::laminas(&hojas, &medidor);
+        let pdf = exportar::planos::laminas_a_pdf(&laminas, &dibujo, "Cortes", &medidor)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(pdf.starts_with(b"%PDF"));
+        // Para mirarlo: GARLOPA_CORTES_PDF=ruta.pdf cargo test cortes_de_un_bajo_mesada
+        if let Ok(ruta) = std::env::var("GARLOPA_CORTES_PDF") {
+            std::fs::write(ruta, &pdf).unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+}

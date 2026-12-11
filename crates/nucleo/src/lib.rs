@@ -20,6 +20,7 @@ pub mod historial;
 pub mod insumos;
 pub mod material;
 pub mod medida;
+pub mod optimizador;
 pub mod pieza;
 pub mod plantillas;
 pub mod proyecto;

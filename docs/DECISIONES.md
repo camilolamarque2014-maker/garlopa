@@ -632,3 +632,9 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Medidas de diseño en el JSON:** el alto del faldón, el borde de la cama y el alto de la cabecera no son datos técnicos sino un punto de partida para editar, como la cantidad de estantes. Van en el JSON con su valor y una nota que lo dice, sin fuente. El largo de la corredera pasó a ser opcional (vacío: la más larga que entre, la regla de su nota).
 - **Vuelco de la cajonera:** sola y con los cajones abiertos y la carga del ensayo, vuelca. Es el resultado esperable para un módulo bajo mesada suelto: va bajo la mesada o anclado, y el panel de simulación lo muestra.
 - **Para probar:** `GARLOPA_PLANTILLA=todas` arma todas, una al lado de la otra, con valores de prueba en las medidas sin dato.
+
+## 2026-12-11 · El desarrollo pasa a Windows
+**Qué:** desde ahora la app se desarrolla en Windows 11, y Ubuntu se prueba solo en GitHub Actions (`ubuntu-latest`). Es al revés que antes. El CI no cambia: sigue corriendo en los dos sistemas.
+- **Herramientas en la PC de desarrollo:** rustup con el Rust que fija `rust-toolchain.toml`, Visual Studio 2022 Build Tools (compilador de C++ de MSVC, también para Manifold) y CMake.
+- **Qué cambia:** lo que antes se probaba a mano solo en Ubuntu (Wayland, el portal xdg de `rfd`, el `.deb`, el Flatpak) ahora depende del CI o de una prueba aparte en una Ubuntu. Lo que dependía del CI en Windows (el `.exe`, el respaldo GL, el cuadro de error al arrancar) ahora se puede probar a mano.
+**Por qué:** Camilo trabaja en Windows.

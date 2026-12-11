@@ -53,7 +53,7 @@ PC de referencia: 4 GB de RAM, Intel UHD 620 o similar, Windows 11 o Ubuntu 24.0
 - Medí antes de optimizar: hay un overlay de FPS y tiempos (F12).
 
 ## Cómo trabajar
-- El desarrollo se hace en Ubuntu. Windows se compila y prueba con GitHub Actions (runner windows-latest).
+- El desarrollo se hace en Windows 11 (desde el 2026-12-11; antes era Ubuntu). Ubuntu se compila y prueba con GitHub Actions (runner ubuntu-latest). Toolchain local: rustup, Visual Studio 2022 Build Tools (C++) y CMake.
 - Al terminar cada tarea: `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`, y correr la app.
 - Trabajá solo en la fase indicada. Si ves algo de otra fase, anotalo en docs/PENDIENTES.md.
 - Las decisiones técnicas importantes van a docs/DECISIONES.md (fecha, qué y por qué).

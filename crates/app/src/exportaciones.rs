@@ -702,3 +702,36 @@ mod tests_armado {
         }
     }
 }
+
+impl Exportaciones {
+    /// El paquete enriquecido: el proyecto con los documentos para entregar adentro.
+    pub fn paquete(
+        &mut self,
+        doc: &mut Documento,
+        frame: &eframe::Frame,
+        sim: &crate::simulador::Simulador,
+    ) {
+        let entrada = match crate::paquete::Entrada::de(doc, sim) {
+            Ok(e) => e,
+            Err(e) => {
+                doc.avisar_error(e);
+                return;
+            }
+        };
+        let Some(ruta) = crate::paneles::despiece::dialogo_guardar(
+            doc,
+            frame,
+            t::EXPORTAR_TITULO_PAQUETE,
+            t::EXPORTAR_ARCHIVO_PAQUETE,
+            t::ARCHIVO_FILTRO,
+            exportar::archivo::EXTENSION,
+        ) else {
+            return;
+        };
+        self.lanzar(doc, "paquete", move || {
+            let (bytes, nombres) = crate::paquete::armar(&entrada)?;
+            std::fs::write(&ruta, bytes).map_err(|e| format!("{} ({e})", ruta.display()))?;
+            Ok(t::exportado_paquete(&nombres, &ruta.display().to_string()))
+        });
+    }
+}

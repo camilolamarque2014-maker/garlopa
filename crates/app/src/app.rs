@@ -979,6 +979,15 @@ impl AppGarlopa {
                     {
                         self.exportaciones.instrucciones_pdf(&mut self.doc, frame);
                     }
+                    ui.separator();
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_PAQUETE))
+                        .on_hover_text(t::EXPORTAR_PAQUETE_AYUDA)
+                        .clicked()
+                    {
+                        self.exportaciones
+                            .paquete(&mut self.doc, frame, &self.simulador);
+                    }
                 });
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {

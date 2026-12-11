@@ -2464,3 +2464,37 @@ pub fn version_confirmar(n: u32) -> String {
 pub fn version_restaurada(n: u32) -> String {
     format!("Se restauró la versión {n}. Guardá el proyecto para que quede así.")
 }
+
+// --- Paquete enriquecido ---
+
+pub const EXPORTAR_PAQUETE: &str = "Paquete enriquecido para entregar…";
+pub const EXPORTAR_PAQUETE_AYUDA: &str = "Guarda el proyecto en un .garlopa que abre igual, con los documentos adentro (carpeta «entrega»): despiece y compras, planos, cortes, instrucciones de armado y resultados de simulación. Para entregar a un profe o compartir.";
+pub const EXPORTAR_TITULO_PAQUETE: &str = "Guardar el paquete enriquecido";
+pub const EXPORTAR_ARCHIVO_PAQUETE: &str = "entrega";
+pub const PAQUETE_SIMULANDO: &str =
+    "La simulación todavía se está calculando. Esperá unos segundos y volvé a exportar el paquete.";
+pub const PAQUETE_FLEXION: &str = "Flexión de las piezas cargadas";
+pub const PAQUETE_VUELCO: &str = "Vuelco";
+pub const PAQUETE_UNIONES: &str = "Resistencia de las uniones";
+pub const PAQUETE_CHOQUES: &str = "Choques al abrir puertas y cajones";
+pub const PAQUETE_PIEZA: &str = "Pieza";
+pub const PAQUETE_ESTADO: &str = "Estado";
+pub const PAQUETE_UNION: &str = "Unión";
+pub const PAQUETE_DETALLE: &str = "Qué sostiene y cuánto aguanta";
+pub const PAQUETE_DATO: &str = "Dato";
+pub const PAQUETE_VALOR: &str = "Valor";
+pub const PAQUETE_QUE_CHOCA: &str = "Qué choca y cuándo";
+pub const PAQUETE_SIN_CARGAS: &str = "No hay cargas en el modelo.";
+pub const PAQUETE_SIN_UNIONES: &str = "Ninguna unión sostiene carga.";
+
+pub fn paquete_titulo_simulacion(proyecto: &str) -> String {
+    format!("Resultados de simulación: {proyecto}")
+}
+
+pub fn exportado_paquete(documentos: &[String], ruta: &str) -> String {
+    format!(
+        "Paquete guardado en {ruta}, con {} documentos en la carpeta «entrega»: {}.",
+        documentos.len(),
+        documentos.join(", ")
+    )
+}

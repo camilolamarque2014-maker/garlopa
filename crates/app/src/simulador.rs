@@ -165,42 +165,75 @@ impl Simulador {
         let hilo = std::thread::Builder::new()
             .name("simulacion".into())
             .spawn(move || {
-                let inicio = Instant::now();
-                let flexion = flexion(&proyecto, &materiales);
-                let medio = inicio.elapsed();
-                let vuelco = vuelco::vuelco(&proyecto, &datos, escenarios);
-                let animacion = match &vuelco {
-                    Ok(r) if r.estado == vuelco::Estado::Vuelca => Some(
-                        simulacion::animacion::animar(&proyecto, &datos, escenarios, r),
-                    ),
-                    _ => None,
-                };
-                let tercio = inicio.elapsed();
-                let moviles = simulacion::cinematica::moviles(&proyecto);
-                let choques = simulacion::choques::barrido(&proyecto, &moviles);
-                let uniones =
-                    simulacion::uniones::uniones(&proyecto, &flexion, &moviles, &datos_uniones);
-                log::info!(
-                    "flexión de {} piezas cargadas en {medio:?}; vuelco y su animación en \
-                     {:?}; choques y uniones de {} móviles en {:?}",
-                    flexion.len(),
-                    tercio - medio,
-                    moviles.moviles.len(),
-                    inicio.elapsed() - tercio
-                );
-                tx.send(Resultados {
-                    flexion,
-                    vuelco,
-                    choques,
-                    uniones,
-                    animacion,
-                })
+                tx.send(calcular(
+                    &proyecto,
+                    &materiales,
+                    &datos,
+                    &datos_uniones,
+                    escenarios,
+                ))
                 .ok();
             });
         match hilo {
             Ok(_) => self.calculo = Some((modelo, rx)),
             Err(e) => log::error!("no se pudo lanzar la simulación: {e}"),
         }
+    }
+
+    /// Calcula ya, en este hilo (para los tests).
+    #[cfg(test)]
+    pub fn calculado(doc: &Documento) -> Self {
+        let datos = datos_vuelco(doc);
+        let r = calcular(
+            &doc.proyecto,
+            &propiedades(doc),
+            &datos,
+            &datos_uniones(doc, &datos),
+            doc.escenarios_vuelco,
+        );
+        Self {
+            resultado: Some((clave(doc), r)),
+            ..Self::default()
+        }
+    }
+}
+
+/// Una corrida entera: flexión, vuelco (con su animación si vuelca), choques y uniones.
+fn calcular(
+    proyecto: &nucleo::Proyecto,
+    materiales: &HashMap<IdMaterial, Propiedades>,
+    datos: &DatosVuelco,
+    datos_uniones: &DatosUniones,
+    escenarios: vuelco::Escenarios,
+) -> Resultados {
+    let inicio = Instant::now();
+    let flexion = flexion(proyecto, materiales);
+    let medio = inicio.elapsed();
+    let vuelco = vuelco::vuelco(proyecto, datos, escenarios);
+    let animacion = match &vuelco {
+        Ok(r) if r.estado == vuelco::Estado::Vuelca => Some(simulacion::animacion::animar(
+            proyecto, datos, escenarios, r,
+        )),
+        _ => None,
+    };
+    let tercio = inicio.elapsed();
+    let moviles = simulacion::cinematica::moviles(proyecto);
+    let choques = simulacion::choques::barrido(proyecto, &moviles);
+    let uniones = simulacion::uniones::uniones(proyecto, &flexion, &moviles, datos_uniones);
+    log::info!(
+        "flexión de {} piezas cargadas en {medio:?}; vuelco y su animación en {:?}; choques y \
+         uniones de {} móviles en {:?}",
+        flexion.len(),
+        tercio - medio,
+        moviles.moviles.len(),
+        inicio.elapsed() - tercio
+    );
+    Resultados {
+        flexion,
+        vuelco,
+        choques,
+        uniones,
+        animacion,
     }
 }
 

@@ -29,6 +29,7 @@ mod herramientas;
 mod informe_despiece;
 mod linea_comandos;
 mod paneles;
+mod paquete;
 mod preferencias;
 mod seccion;
 mod simulador;

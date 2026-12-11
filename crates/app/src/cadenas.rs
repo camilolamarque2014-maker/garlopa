@@ -19,6 +19,18 @@ pub const ARCHIVO_GUARDAR: &str = "Guardar";
 pub const ARCHIVO_GUARDAR_COMO: &str = "Guardar como…";
 pub const ARCHIVO_NUEVO_PLANTILLA: &str = "Nuevo desde plantilla…";
 pub const ARCHIVO_INSERTAR_PLANTILLA: &str = "Insertar plantilla…";
+pub const ARCHIVO_GUARDAR_BIBLIOTECA: &str = "Guardar lo elegido en la biblioteca…";
+pub const ARCHIVO_INSERTAR_BIBLIOTECA: &str = "Insertar de la biblioteca";
+pub const BIBLIOTECA_VACIA: &str = "Todavía no guardaste nada.";
+pub const BIBLIOTECA_OTRO: &str = "Otro archivo…";
+pub const BIBLIOTECA_AYUDA: &str =
+    "Guarda las piezas elegidas, con sus uniones y herrajes, para usarlas en otros proyectos.";
+pub const BIBLIOTECA_TITULO_GUARDAR: &str = "Guardar en la biblioteca";
+pub const BIBLIOTECA_TITULO_INSERTAR: &str = "Insertar desde un archivo";
+pub const BIBLIOTECA_NOMBRE_GENERICO: &str = "Mueble";
+pub const ERROR_BIBLIOTECA_SIN_SELECCION: &str =
+    "Elegí primero las piezas que querés guardar en la biblioteca.";
+pub const ERROR_BIBLIOTECA_VACIO: &str = "Ese archivo no tiene piezas.";
 pub const ARCHIVO_SALIR: &str = "Salir";
 pub const ARCHIVO_FILTRO: &str = "Proyecto de Garlopa";
 pub const ARCHIVO_TITULO_ABRIR: &str = "Abrir proyecto";
@@ -1036,6 +1048,7 @@ pub const ACCION_DISTRIBUIR: &str = "Distribuir";
 pub const ACCION_ESPEJAR: &str = "Espejar";
 pub const ACCION_ESPEJAR_COPIA: &str = "Copia en espejo";
 pub const ACCION_INSERTAR_PLANTILLA: &str = "Insertar plantilla";
+pub const ACCION_INSERTAR_BIBLIOTECA: &str = "Insertar de la biblioteca";
 pub const ACCION_MOSTRAR_TODO: &str = "Mostrar todo";
 pub const ACCION_CREAR_GRUPO: &str = "Crear grupo";
 pub const ACCION_CREAR_COMPONENTE: &str = "Crear componente";
@@ -2272,4 +2285,12 @@ pub fn plantilla_fuente(fuente: &str, tipo: Option<&str>) -> String {
         Some(t) => format!("Fuente ({t}): {fuente}"),
         None => format!("Fuente: {fuente}"),
     }
+}
+
+pub fn mensaje_biblioteca_guardado(nombre: &str) -> String {
+    format!("«{nombre}» quedó guardado en la biblioteca.")
+}
+
+pub fn mensaje_biblioteca_insertado(nombre: &str) -> String {
+    format!("«{nombre}» insertado: sus piezas son normales y se editan como cualquier otra.")
 }

@@ -14,6 +14,7 @@ use render::{Proyeccion, Vista};
 use crate::archivo::{Archivo, Pedido};
 use crate::asistente_taller::{AsistenteTaller, Resultado as ResultadoAsistente};
 use crate::atajos::{Accion, Atajos, Base};
+use crate::biblioteca;
 use crate::bienvenida::{Bienvenida, Evento as EventoBienvenida, Zonas};
 use crate::cadenas as t;
 use crate::caja_medidas::{CajaMedidas, EventoCaja};
@@ -860,6 +861,37 @@ impl AppGarlopa {
                     self.ventana_plantilla =
                         Some(VentanaPlantilla::nueva(Destino::Insertar, &self.doc));
                 }
+                ui.separator();
+                if ui
+                    .add_enabled(
+                        !self.doc.seleccion().is_empty(),
+                        Button::new(t::ARCHIVO_GUARDAR_BIBLIOTECA),
+                    )
+                    .on_hover_text(t::BIBLIOTECA_AYUDA)
+                    .on_disabled_hover_text(t::ERROR_BIBLIOTECA_SIN_SELECCION)
+                    .clicked()
+                {
+                    biblioteca::guardar_seleccion(frame, &mut self.doc);
+                }
+                ui.menu_button(t::ARCHIVO_INSERTAR_BIBLIOTECA, |ui| {
+                    let elementos = biblioteca::elementos();
+                    if elementos.is_empty() {
+                        ui.label(t::BIBLIOTECA_VACIA);
+                    }
+                    for ruta in &elementos {
+                        if ui
+                            .button(biblioteca::nombre(ruta))
+                            .on_hover_text(ruta.display().to_string())
+                            .clicked()
+                        {
+                            biblioteca::insertar(ruta, &mut self.doc);
+                        }
+                    }
+                    ui.separator();
+                    if ui.button(t::BIBLIOTECA_OTRO).clicked() {
+                        biblioteca::insertar_otro(frame, &mut self.doc);
+                    }
+                });
                 ui.separator();
                 ui.menu_button(t::ARCHIVO_RECIENTES, |ui| {
                     if self.archivo.recientes().is_empty() {

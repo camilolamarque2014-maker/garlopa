@@ -6,6 +6,7 @@
 mod acomodar;
 mod anotaciones;
 mod aperturas;
+mod biblioteca;
 mod edicion;
 mod etiquetas;
 mod plantillas;

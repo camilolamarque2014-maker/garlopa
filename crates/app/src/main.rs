@@ -9,6 +9,7 @@ mod archivo;
 mod arrastre;
 mod asistente_taller;
 mod atajos;
+mod biblioteca;
 mod bienvenida;
 mod cadenas;
 mod caja_medidas;

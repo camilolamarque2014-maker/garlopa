@@ -4,6 +4,7 @@
 //! Lógica pura, sin dependencias gráficas. Unidades internas: milímetros (`f64`), ángulos
 //! en radianes. Todo cambio al proyecto pasa por un [`Comando`].
 
+pub mod biblioteca;
 pub mod carga;
 pub mod comando;
 pub mod comercial;

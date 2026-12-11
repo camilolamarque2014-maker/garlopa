@@ -638,3 +638,12 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Herramientas en la PC de desarrollo:** rustup con el Rust que fija `rust-toolchain.toml`, Visual Studio 2022 Build Tools (compilador de C++ de MSVC, también para Manifold) y CMake.
 - **Qué cambia:** lo que antes se probaba a mano solo en Ubuntu (Wayland, el portal xdg de `rfd`, el `.deb`, el Flatpak) ahora depende del CI o de una prueba aparte en una Ubuntu. Lo que dependía del CI en Windows (el `.exe`, el respaldo GL, el cuadro de error al arrancar) ahora se puede probar a mano.
 **Por qué:** Camilo trabaja en Windows.
+
+## 2026-12-11 · Biblioteca de piezas y muebles propios (Fase 7, entrega 3)
+**Qué:** Archivo → Guardar lo elegido en la biblioteca… y Archivo → Insertar de la biblioteca (con la lista de lo guardado y «Otro archivo…»). La lógica está en `nucleo::biblioteca`, el documento en `app/src/documento/biblioteca.rs` y el disco en `app/src/biblioteca.rs`.
+- **Un elemento es un `.garlopa` común:** un proyecto chico con las piezas elegidas, las uniones entre ellas, sus tiradores y anclajes, los grupos que estén enteros y los materiales propios que usan, corrido para que su esquina mínima quede en el origen. No hace falta un formato nuevo: se abre como cualquier proyecto, se copia a otra PC (de un alumno a otro, por ejemplo) y migra con el resto.
+- **Carpeta:** la de datos de la app (`eframe::storage_dir("garlopa")/biblioteca`; en Windows, dentro de `%APPDATA%`). El diálogo de guardar arranca ahí, pero se puede guardar en cualquier lado; «Otro archivo…» inserta cualquier `.garlopa`.
+- **Lo que no viaja:** cargas (son del ensayo, como en Copiar), cotas, guías, etiquetas (son del proyecto), el bloqueo y el vínculo de componente: las copias insertadas son grupos comunes. Un componente compartido entre proyectos sería otra cosa (ver PENDIENTES).
+- **Insertar:** ids nuevos para todo, al costado de lo que hay (como una plantilla), en un solo paso de deshacer. Si el elemento no trae grupos, sus piezas van en un grupo con su nombre. Un material propio que el proyecto ya tiene con el mismo id no se pisa.
+- **Nombre:** el del archivo. Por defecto, el del grupo si lo elegido es un grupo entero (un mueble de plantilla, por ejemplo); si no, «Mueble».
+- **Tests:** correr al origen y llevar solo las uniones internas; insertar dos veces con ids nuevos y deshacer; y el bajo mesada de plantilla guardado e insertado en otro proyecto, con las mismas piezas, uniones y tiradores y sin avisos.

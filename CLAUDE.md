@@ -58,4 +58,5 @@ PC de referencia: 4 GB de RAM, Intel UHD 620 o similar, Windows 11 o Ubuntu 24.0
 - Trabajá solo en la fase indicada. Si ves algo de otra fase, anotalo en docs/PENDIENTES.md.
 - Las decisiones técnicas importantes van a docs/DECISIONES.md (fecha, qué y por qué).
 - Commits chicos y descriptivos, en español.
+- Antes de publicar una versión (etiqueta `vX.Y.Z`): subí `version` en `Cargo.toml` y sumá su sección en `CAMBIOS.md`. Esa lista es la que ve el usuario en el cartel de «Hay una versión nueva»: cambios cortos, en español claro, pensando en quien usa la app.
 - Si un dato técnico (madera, herraje, fórmula) no está en los docs, no lo inventes: buscalo en una fuente confiable y citala en el JSON (campo `fuente`).

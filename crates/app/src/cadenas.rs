@@ -2546,3 +2546,62 @@ pub fn referencia_agregada(nombre: &str) -> String {
 pub fn error_importar(nombre: &str, e: &str) -> String {
     format!("No se pudo importar «{nombre}»: {e}.")
 }
+
+// --- Actualizaciones ---
+pub const AYUDA_BUSCAR_ACTUALIZACIONES: &str = "Buscar actualizaciones";
+pub const PREF_BUSCAR_ACTUALIZACIONES: &str = "Avisar al abrir si hay una versión nueva";
+pub const PREF_BUSCAR_ACTUALIZACIONES_AYUDA: &str = "Al abrir, Garlopa se fija en internet (en GitHub) si hay una versión nueva. Sin conexión no pasa nada. También se puede buscar desde Ayuda → Buscar actualizaciones.";
+pub const ACTUALIZAR_TITULO: &str = "Hay una versión nueva";
+pub const ACTUALIZAR_BUSCANDO: &str = "Buscando actualizaciones…";
+pub const ACTUALIZAR_AL_DIA: &str = "Tenés la última versión.";
+pub const ACTUALIZAR_CAMBIOS: &str = "Qué cambió";
+pub const ACTUALIZAR_ARREGLOS: &str = "Qué se arregló";
+pub const ACTUALIZAR_AHORA: &str = "Actualizar ahora";
+pub const ACTUALIZAR_AHORA_AYUDA: &str = "Baja la versión nueva, verifica que llegó entera y la instala. Garlopa se cierra y vuelve a abrirse sola.";
+pub const ACTUALIZAR_BAJAR_DEB: &str = "Bajar el .deb";
+pub const ACTUALIZAR_PAGINA: &str = "Abrir la página de descarga";
+pub const ACTUALIZAR_MAS_TARDE: &str = "Más tarde";
+pub const ACTUALIZAR_SALTEAR: &str = "No avisar de esta versión";
+pub const ACTUALIZAR_SALTEAR_AYUDA: &str = "No vuelve a avisar de esta versión al abrir. Igual se puede instalar desde Ayuda → Buscar actualizaciones.";
+pub const ACTUALIZAR_GUARDAR_ANTES: &str =
+    "Guardá el proyecto antes de actualizar: Garlopa se va a cerrar.";
+pub const ACTUALIZAR_BAJANDO: &str = "Bajando la versión nueva…";
+pub const ACTUALIZAR_INSTALANDO: &str =
+    "Instalando: Garlopa se cierra y vuelve a abrirse sola cuando termine.";
+pub const ACTUALIZAR_DEB_LISTO: &str = "Se bajó el instalador. Para instalarlo, abrí una terminal y escribí el comando de abajo (pide la contraseña de administrador), o abrilo con doble clic desde la carpeta.";
+pub const ACTUALIZAR_COPIAR_COMANDO: &str = "Copiar el comando";
+pub const ACTUALIZAR_MANUAL: &str = "Esta copia de Garlopa no se instaló con el instalador, así que no se puede actualizar sola: bajá la versión nueva desde la página.";
+pub const ACTUALIZAR_SIN_ARCHIVO: &str =
+    "Esta versión no trae instalador para este sistema: bajala desde la página.";
+pub const ACTUALIZAR_CANCELADA: &str = "Se canceló la descarga.";
+pub const ACTUALIZAR_ERROR_RED: &str =
+    "No se pudo conectar con GitHub. Revisá la conexión a internet";
+pub const ACTUALIZAR_ERROR_TIEMPO: &str =
+    "GitHub tardó demasiado en responder. Probá de nuevo más tarde.";
+pub const ACTUALIZAR_ERROR_SIN_PUBLICAR: &str = "Todavía no hay versiones publicadas.";
+pub const ACTUALIZAR_ERROR_DATOS: &str =
+    "Los datos de la versión nueva están mal armados. Bajala desde la página.";
+pub const ACTUALIZAR_ERROR_VERIFICAR: &str = "El instalador no llegó entero o no es el publicado (no coincide su verificación). No se instaló nada: probá de nuevo.";
+pub const ACTUALIZAR_ERROR_DISCO: &str = "No se pudo guardar el instalador en el disco";
+pub const ACTUALIZAR_ERROR_INSTALAR: &str = "No se pudo abrir el instalador";
+pub const ACTUALIZAR_ERROR_INTERNO: &str = "La búsqueda se cortó sin terminar. Probá de nuevo.";
+
+pub fn actualizar_versiones(nueva: &str, actual: &str) -> String {
+    format!("Garlopa {nueva} ya está disponible. Tenés la {actual}.")
+}
+
+pub fn actualizar_publicada(fecha: &str) -> String {
+    format!("Publicada el {fecha}.")
+}
+
+pub fn actualizar_bajado(bajado: f32, total: f32) -> String {
+    format!("{bajado:.1} de {total:.1} MB")
+}
+
+pub fn actualizar_deb_en(ruta: &str) -> String {
+    format!("Quedó en: {ruta}")
+}
+
+pub fn actualizar_error(e: &str) -> String {
+    format!("No se pudo actualizar: {e}")
+}

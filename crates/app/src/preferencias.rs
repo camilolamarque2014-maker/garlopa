@@ -24,6 +24,8 @@ pub struct Valores {
     pub autor: String,
     pub escuela: String,
     pub profesor: String,
+    /// Avisar al abrir si hay una versión nueva.
+    pub buscar_actualizaciones: bool,
 }
 
 /// Botones que abren otra cosa.
@@ -119,6 +121,11 @@ pub fn mostrar(
                 });
 
             seccion(ui, t::PREF_OTRAS);
+            ui.checkbox(
+                &mut v.buscar_actualizaciones,
+                t::PREF_BUSCAR_ACTUALIZACIONES,
+            )
+            .on_hover_text(t::PREF_BUSCAR_ACTUALIZACIONES_AYUDA);
             ui.horizontal(|ui| {
                 if ui.button(t::MENU_PERFIL_TALLER).clicked() {
                     pedidos.push(Pedido::PerfilTaller);

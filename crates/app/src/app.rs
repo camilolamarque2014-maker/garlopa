@@ -35,6 +35,7 @@ use crate::preferencias;
 use crate::seccion::PlanoSeccion;
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
+use crate::ventana_actualizacion::VentanaActualizacion;
 use crate::ventana_habitacion::VentanaHabitacion;
 use crate::ventana_plantilla::{self, Destino, Resultado as ResultadoPlantilla, VentanaPlantilla};
 use crate::ventana_referencias::VentanaReferencias;
@@ -62,6 +63,10 @@ const CLAVE_RECIENTES: &str = "recientes";
 const CLAVE_AUTOGUARDADO: &str = "autoguardado_min";
 /// Cómo quedaron acomodadas las pestañas (JSON de egui_dock, ver `disposicion.rs`).
 const CLAVE_DISPOSICION: &str = "disposicion";
+/// Si se busca una versión nueva al abrir ("1" o "0").
+const CLAVE_BUSCAR_ACTUALIZACIONES: &str = "buscar_actualizaciones";
+/// La versión de la que el usuario pidió no avisar.
+const CLAVE_VERSION_SALTEADA: &str = "version_salteada";
 /// Separación entre una pieza creada con el diálogo y las que ya hay, en mm.
 const SEPARACION_PIEZA_DIALOGO: f64 = 100.0;
 
@@ -70,6 +75,10 @@ pub struct AppGarlopa {
     paleta: Paleta,
     dock: DockState<Pestana>,
     mostrar_acerca_de: bool,
+    /// El cartel de la versión nueva (o la búsqueda en curso).
+    actualizacion: Option<VentanaActualizacion>,
+    buscar_actualizaciones: bool,
+    version_salteada: Option<String>,
     visor: Visor,
     doc: Documento,
     herramienta: Herramienta,
@@ -262,6 +271,9 @@ impl AppGarlopa {
             paleta,
             dock: disposicion_inicial(cc.storage, de_prueba),
             mostrar_acerca_de: false,
+            actualizacion: None,
+            buscar_actualizaciones: true,
+            version_salteada: None,
             doc,
             herramienta: Herramienta::default(),
             paneles: EstadoPaneles::default(),
@@ -303,6 +315,22 @@ impl AppGarlopa {
                 .and_then(|json| serde_json::from_str(&json).ok())
                 .unwrap_or_default();
             app.archivo.poner_recientes(recientes);
+        }
+        // Buscar una versión nueva (en un hilo: no demora el arranque). No en las corridas de
+        // prueba (salvo con `GARLOPA_ACTUALIZACION`, un JSON local para ver el cartel), ni con
+        // `GARLOPA_SIN_ACTUALIZAR`.
+        app.buscar_actualizaciones =
+            leer_pref(cc, CLAVE_BUSCAR_ACTUALIZACIONES).as_deref() != Some("0");
+        app.version_salteada = leer_pref(cc, CLAVE_VERSION_SALTEADA).filter(|v| !v.is_empty());
+        if app.buscar_actualizaciones
+            && (!de_prueba || std::env::var_os("GARLOPA_ACTUALIZACION").is_some())
+            && std::env::var_os("GARLOPA_SIN_ACTUALIZAR").is_none()
+        {
+            app.actualizacion = Some(VentanaActualizacion::buscar(
+                false,
+                app.version_salteada.clone(),
+                &cc.egui_ctx,
+            ));
         }
         if std::env::var_os("GARLOPA_AUTOGUARDADO").is_none()
             && let Some(min) = leer_pref(cc, CLAVE_AUTOGUARDADO).and_then(|m| m.parse::<u32>().ok())
@@ -1017,6 +1045,9 @@ impl AppGarlopa {
                 if ui.button(t::AYUDA_TOUR).clicked() {
                     self.bienvenida = Some(Bienvenida::tour());
                 }
+                if ui.button(t::AYUDA_BUSCAR_ACTUALIZACIONES).clicked() {
+                    self.actualizacion = Some(VentanaActualizacion::buscar(true, None, ui.ctx()));
+                }
                 if ui.button(t::AYUDA_ACERCA_DE).clicked() {
                     self.mostrar_acerca_de = true;
                 }
@@ -1302,6 +1333,7 @@ impl AppGarlopa {
             autor: self.recordado.autor.clone(),
             escuela: self.recordado.escuela.clone(),
             profesor: self.recordado.profesor.clone(),
+            buscar_actualizaciones: self.buscar_actualizaciones,
         };
         let mut v = antes.clone();
         let hay_recientes = !self.archivo.recientes().is_empty();
@@ -1324,6 +1356,7 @@ impl AppGarlopa {
         self.recordado.autor = v.autor.trim().to_owned();
         self.recordado.escuela = v.escuela.trim().to_owned();
         self.recordado.profesor = v.profesor.trim().to_owned();
+        self.buscar_actualizaciones = v.buscar_actualizaciones;
         for p in pedidos {
             match p {
                 preferencias::Pedido::PerfilTaller => {
@@ -2346,6 +2379,19 @@ impl eframe::App for AppGarlopa {
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
+        if let Some(v) = &mut self.actualizacion {
+            let p = v.mostrar(&ctx, &self.paleta, self.doc.hay_cambios());
+            if let Some(version) = p.saltear {
+                self.version_salteada = Some(version);
+            }
+            if p.cerrar_app {
+                // El instalador ya corre: la app se cierra para que pueda reemplazarla.
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            if p.cerrada || p.cerrar_app {
+                self.actualizacion = None;
+            }
+        }
         if let Some(editor) = &mut self.editor_atajos
             && !editor.mostrar(&ctx, &mut self.atajos, &mut self.doc, &self.paleta, frame)
         {
@@ -2465,6 +2511,19 @@ impl eframe::App for AppGarlopa {
             storage.set_string(CLAVE_AUTOGUARDADO, min.to_string());
         }
         storage.set_string(CLAVE_PROFESOR, self.recordado.profesor.clone());
+        storage.set_string(
+            CLAVE_BUSCAR_ACTUALIZACIONES,
+            if self.buscar_actualizaciones {
+                "1"
+            } else {
+                "0"
+            }
+            .to_owned(),
+        );
+        storage.set_string(
+            CLAVE_VERSION_SALTEADA,
+            self.version_salteada.clone().unwrap_or_default(),
+        );
         let modo = self.visor.modo();
         if std::env::var_os("GARLOPA_REALISTA").is_none() {
             storage.set_string(

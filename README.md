@@ -43,6 +43,10 @@ o con doble clic, desde el Centro de aplicaciones. Garlopa queda en el menú de 
 sudo apt install libfuse2t64
 ```
 
+### Actualizaciones
+
+Al abrir, Garlopa se fija si hay una versión nueva y te muestra qué cambió. En Windows y con el AppImage se actualiza con un clic (primero hay que guardar el proyecto, porque se cierra y vuelve a abrir sola). Con el `.deb`, la baja y te dice cómo instalarla. Sin internet no pasa nada. El aviso se apaga en Editar → Preferencias, y se puede buscar a mano en Ayuda → Buscar actualizaciones. La lista de cambios de cada versión está en [CAMBIOS.md](CAMBIOS.md).
+
 ### Qué PC hace falta
 
 Garlopa está pensada para andar en las PCs de las escuelas. La de referencia tiene 4 GB de RAM y video integrado Intel UHD 620 o parecido, con Windows 11 o Ubuntu 24.04. Usa Vulkan o DirectX 12, y OpenGL como respaldo para placas de video viejas. Con F12 ves los cuadros por segundo y los tiempos.

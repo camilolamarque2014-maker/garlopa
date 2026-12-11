@@ -47,6 +47,12 @@ jiff = "=1.1.0"
 dxf = { version = "=0.6.2", default-features = false }
 # Diálogos nativos de abrir y guardar (en Linux, portal xdg: anda en Wayland y X11).
 rfd = "=0.18.0"
+# Buscar y bajar actualizaciones desde las Releases de GitHub (ver DECISIONES): HTTP con
+# rustls y `ring` (sin aws-lc, que en Windows pide NASM), con los certificados del sistema
+# (anda detrás de los proxies de las escuelas que revisan HTTPS) y SHA-256 para verificar.
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "platform-verifier", "json"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+sha2 = "=0.11.3"
 # Ícono y datos del .exe de Windows (solo al compilar en Windows).
 winresource = "=0.1.34"
 

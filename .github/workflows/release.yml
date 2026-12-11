@@ -84,23 +84,36 @@ jobs:
     permissions:
       contents: write
     steps:
+      # CAMBIOS.md y Cargo.toml, para los datos de la actualización.
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v4
         with:
           path: paquetes
           merge-multiple: true
 
+      # `actualizacion.json`: lo que lee la app para avisar que hay una versión nueva (la
+      # versión, sus cambios de CAMBIOS.md y el SHA-256 de cada instalador). Falla si
+      # CAMBIOS.md no tiene la sección de la versión o si no coincide con Cargo.toml.
+      - name: Datos de la actualización
+        run: python3 empaquetado/datos_actualizacion.py "${{ github.ref_name }}" paquetes "${{ github.repository }}"
+
+      # Sin marcar como «versión de prueba» (prerelease): la app busca la última Release
+      # en releases/latest, que no ve las versiones de prueba.
       - name: Crear la Release
         env:
           GH_TOKEN: ${{ github.token }}
           ETIQUETA: ${{ github.ref_name }}
         run: |
-          prueba=""
-          case "$ETIQUETA" in v0.*) prueba="--prerelease" ;; esac
-          gh release create "$ETIQUETA" paquetes/* \
-            --repo "${{ github.repository }}" \
-            --title "Garlopa ${ETIQUETA#v}" \
-            --notes-file - $prueba <<'NOTAS'
-          Versión de prueba para usar en la escuela y encontrar problemas.
+          {
+            echo "## Qué cambió"
+            echo
+            cat cambios.md
+            echo
+            cat <<'NOTAS'
+          ## Cómo instalarla
+
+          Si ya tenés Garlopa, al abrirla te avisa que hay una versión nueva: en Windows y con el AppImage se actualiza con un clic.
 
           **Windows 10 u 11:** bajá el `.exe` y ejecutalo. Se instala para tu usuario, sin pedir permiso de administrador. Windows puede avisar que el instalador no está firmado: elegí «Más información» → «Ejecutar de todas formas».
 
@@ -110,3 +123,8 @@ jobs:
 
           Los resultados de la simulación son orientativos.
           NOTAS
+          } > notas.md
+          gh release create "$ETIQUETA" paquetes/* \
+            --repo "${{ github.repository }}" \
+            --title "Garlopa ${ETIQUETA#v}" \
+            --notes-file notas.md

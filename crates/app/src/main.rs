@@ -3,6 +3,7 @@
 // En Windows, la versión final no abre una consola junto a la ventana.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod actualizacion;
 mod anotaciones;
 mod app;
 mod archivo;
@@ -34,6 +35,7 @@ mod preferencias;
 mod seccion;
 mod simulador;
 mod tema;
+mod ventana_actualizacion;
 mod ventana_habitacion;
 mod ventana_plantilla;
 mod ventana_referencias;

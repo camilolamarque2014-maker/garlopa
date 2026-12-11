@@ -75,7 +75,8 @@ fn guardar_ppm(ruta: &std::path::Path, imagen: &egui::ColorImage) -> std::io::Re
     archivo.flush()
 }
 
-/// PNG si la ruta termina en `.png` (para las capturas del metainfo de Flathub); si no,
+/// PNG si la ruta termina en `.png` (para las capturas del README o de la página de
+/// descarga); si no,
 /// PPM.
 fn guardar(ruta: &std::path::Path, imagen: &egui::ColorImage) -> std::io::Result<()> {
     let es_png = ruta

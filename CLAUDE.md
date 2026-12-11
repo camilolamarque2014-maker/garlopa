@@ -18,7 +18,7 @@ Usuarios: alumnos y profesores de escuela técnica en Argentina. Muchos profesor
 - **Física y colisiones:** rapier3d.
 - **Geometría de ensambles:** CSG. En Fase 0 evaluá `csgrs` contra bindings de Manifold; elegí uno y documentalo en DECISIONES.md.
 - **Exportación:** PDF (printpdf o krilla), DXF (crate `dxf`), STL/OBJ, CSV.
-- **Distribución:** instalador `.exe` para Windows y `.deb` para Ubuntu (cargo-packager), y Flatpak publicado en Flathub (flatpak-builder, con su manifiesto y su metainfo de AppStream). Se compila y empaqueta al final, cuando haya una versión usable (Fase 8).
+- **Distribución:** instalador `.exe` para Windows, y `.deb` (Ubuntu) y AppImage (cualquier Linux) para Linux, los tres con cargo-packager y publicados en las Releases de GitHub. Sin Flatpak ni Flathub (decidido el 2026-12-11).
 - **Por qué no Tauri/Electron:** en Linux, Tauri usa WebKitGTK, donde WebGL falla o anda lento en muchas placas. Electron es pesado para PCs viejas. La app tiene que andar fluida en PCs viejas con Windows 11 y con Ubuntu.
 
 Las APIs de egui, wgpu y rapier cambian entre versiones. Fijá versiones exactas en Cargo.toml y, antes de usar una API, revisá la documentación de ESA versión en docs.rs. No escribas código de memoria basado en otra versión.

@@ -37,7 +37,11 @@ sudo apt install ./garlopa_*.deb
 
 o con doble clic, desde el Centro de aplicaciones. Garlopa queda en el menú de aplicaciones, y los archivos `.garlopa` se abren con doble clic.
 
-Más adelante va a estar también en Flathub.
+**Otras distribuciones de Linux:** bajá el `.AppImage`, dale permiso de ejecución (clic derecho → Propiedades → «Permitir ejecutar como programa», o `chmod +x Garlopa*.AppImage`) y abrilo con doble clic. No se instala: es un solo archivo que podés guardar donde quieras. En Ubuntu 24.04 y otras distribuciones recientes hace falta FUSE 2:
+
+```bash
+sudo apt install libfuse2t64
+```
 
 ### Qué PC hace falta
 

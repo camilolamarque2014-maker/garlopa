@@ -132,11 +132,10 @@ Cada fase termina con algo que se puede abrir y probar. Pegale a Claude Code el 
 > 2. Editor de instrucciones de armado con vistas explosionadas y PDF.
 > 3. Historial de versiones; "exportar paquete enriquecido"; importar OBJ/STL como referencia.
 > 4. Empaquetado (ver "Distribución" en docs/PENDIENTES.md):
->    - instalador `.exe` para Windows y `.deb` para Ubuntu, con cargo-packager;
->    - Flatpak publicado en Flathub, con sus dos archivos: el manifiesto (`<id>.yml`, que compila sin red usando las fuentes de Cargo generadas con flatpak-cargo-generator) y el metainfo de AppStream (`<id>.metainfo.xml`: descripción, capturas, licencia y versiones);
->    - en los tres, `.garlopa` asociado con su ícono, y doble clic que abre la app;
+>    - instalador `.exe` para Windows, y `.deb` (Ubuntu) y AppImage (cualquier Linux), con cargo-packager;
+>    - en el `.exe` y el `.deb`, `.garlopa` asociado con su ícono, y doble clic que abre la app (el AppImage no se instala: la asociación queda a cargo de AppImageLauncher o similar);
 >    - releases automáticos en GitHub.
-> 5. Render opcional con el Blender instalado (Cycles), según 7.4.1: exportar la escena, script de materiales de madera, render en segundo plano y "Exportar para Blender". Probarlo también dentro del Flatpak.
+> 5. Render opcional con el Blender instalado (Cycles), según 7.4.1: exportar la escena, script de materiales de madera, render en segundo plano y "Exportar para Blender". Probarlo también desde el AppImage.
 > 6. Manual de usuario corto en español (docs/MANUAL.md) y licencia open source (consultar cuál antes de elegir).
 
 ---

@@ -210,9 +210,9 @@ pub fn guardar(
 }
 
 /// Escribe `bytes` en `ruta` pasando por un temporal al lado. Si no se puede crear el
-/// temporal o renombrarlo, escribe directo sobre `ruta`: es lo que pasa en el Flatpak con
-/// un archivo que se abrió por el portal de documentos, que da permiso solo para ese
-/// archivo (y no para crear otro en su carpeta).
+/// temporal o renombrarlo, escribe directo sobre `ruta`: pasa en carpetas donde se puede
+/// modificar el archivo pero no crear otro al lado (algunas carpetas compartidas de red o
+/// con permisos raros en las PCs de la escuela).
 fn escribir_seguro(ruta: &Path, bytes: &[u8]) -> Result<(), ErrorArchivo> {
     let temporal = ruta_temporal(ruta);
     let con_temporal = (|| -> io::Result<()> {
@@ -848,8 +848,8 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    /// Si el temporal no se puede crear (acá, porque en su lugar hay una carpeta; en el
-    /// Flatpak, porque el portal solo deja tocar el archivo abierto), se guarda directo.
+    /// Si el temporal no se puede crear (acá, porque en su lugar hay una carpeta; en una
+    /// carpeta de red, por los permisos), se guarda directo.
     #[test]
     fn sin_temporal_guarda_directo() {
         let dir = std::env::temp_dir().join(format!("garlopa_directo_{}", std::process::id()));

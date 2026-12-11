@@ -9,9 +9,9 @@ Cada entrada: fecha, qué se decidió y por qué. Lo más nuevo va arriba.
 
 **Por qué no Cycles adentro:** Cycles se puede usar como biblioteca (licencia Apache 2.0), pero es C++ con muchas dependencias (OpenImageIO, OpenColorIO, Embree, TBB, y CUDA/OptiX/HIP para la placa de video), y no tiene bindings mantenidos para Rust. Haría el instalador varios cientos de MB más pesado para todos, incluidas las PCs de escuela que nunca lo usarían, y complicaría mucho el CI y los paquetes. Usar el Blender instalado da el mismo resultado, aprovecha su soporte de placas y se mantiene al día solo.
 
-**A revisar en la Fase 8:** dentro del Flatpak, llamar al Blender del sistema necesita un permiso que Flathub revisa. Ahí puede bastar "Exportar para Blender".
+**A revisar en la Fase 8:** que el AppImage encuentre el Blender del sistema (en el PATH) igual que el `.deb`.
 
-## 2026-12-05 · Distribución: `.exe`, `.deb` y Flatpak en Flathub
+## 2026-12-05 · Distribución: `.exe`, `.deb` y Flatpak en Flathub (reemplazada el 2026-12-11: sin Flatpak, con AppImage)
 **Qué:** Camilo eligió distribuir un instalador `.exe` para Windows, un `.deb` para Ubuntu y un Flatpak publicado en Flathub. Reemplaza a la AppImage del plan original.
 - El `.exe` y el `.deb` salen de cargo-packager.
 - El Flatpak se arma con flatpak-builder a partir de dos archivos: el manifiesto (`<id>.yml`) y el metainfo de AppStream (`<id>.metainfo.xml`), que Flathub exige. El manifiesto compila sin red con las fuentes de Cargo que genera flatpak-cargo-generator.
@@ -704,7 +704,7 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Visor:** cada triángulo de las dos caras (el archivo no garantiza el sentido de los vértices), gris azulado, sin aristas. Por eso el tope es de 300.000 triángulos (unos 360 bytes por triángulo en el visor; la PC de referencia tiene 4 GB): más que eso pide simplificarla antes.
 - **Snaps:** los vértices (sin repetir) cuentan como puntos finales, con la misma regla de que una pieza no los tape.
 
-## 2026-12-11 · Flatpak (Fase 8, empaquetado)
+## 2026-12-11 · Flatpak (Fase 8, empaquetado) (descartada el mismo día: ver «Linux: `.deb` y AppImage»)
 **Qué:** el manifiesto y el metainfo del Flatpak en `empaquetado/flatpak/` y dos trabajos más en `release.yml` (fuentes de Cargo y el `.flatpak`, que se suma a la Release junto al `.exe` y el `.deb`). El `.exe` y el `.deb` ya estaban desde la 0.1 (cargo-packager 0.11.8); se volvió a armar el `.exe` en Windows y anduvo.
 - **Id provisorio:** `io.github.camilolamarque2014_maker.Garlopa` (la forma que pide Flathub para un repositorio de GitHub, con el guion del usuario pasado a guion bajo). Como el nombre todavía es provisorio, el id también: se fija antes de mandarlo a Flathub, donde no se puede cambiar.
 - **Sin red al compilar:** Flathub compila sin internet, y manifold-csg-sys clona Manifold (y Manifold baja Clipper2) al compilar. En el manifiesto, Manifold v3.5.5 y Clipper2 (el commit que pide esa versión de Manifold) son fuentes `git` fijadas por commit y se compilan antes, con las mismas opciones del crate (estáticas, enlaces C, secciones 2D, sin TBB); el crate las toma de `/app/lib` con `MANIFOLD_CSG_LIB_DIR` y `MANIFOLD_CSG_LIB_KIND=static`, que el propio crate ofrece para builds sin red. Las dependencias de Rust van en `cargo-sources.json` (flatpak-cargo-generator); el CI lo genera en cada corrida en un trabajo aparte (el contenedor del Flatpak no trae pip).
@@ -713,3 +713,10 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Asociación de `.garlopa`:** el `.desktop`, el tipo MIME y los íconos se instalan renombrados con el id (en Flatpak todo lo exportado tiene que llevarlo), y la ventana usa `FLATPAK_ID` como id de Wayland/X11 para que el escritorio la asocie con su ícono.
 - **Captura para la ficha:** `GARLOPA_CAPTURA` ahora guarda PNG si la ruta termina en `.png`; la de `empaquetado/flatpak/capturas/principal.png` es la escena de demostración.
 - **No probado todavía:** acá no hay Linux; el Flatpak se compila por primera vez en el CI (PENDIENTES).
+
+## 2026-12-11 · Linux: `.deb` y AppImage, sin Flatpak
+**Qué:** Camilo decidió no distribuir por Flatpak ni Flathub: publicarlo y mantenerlo ahí suma trabajo que no hace falta (el id definitivo, compilar sin red, el pedido a Flathub, sus revisiones). Windows sigue con el `.exe`; Linux tiene el `.deb` (Ubuntu y derivadas) y un AppImage (cualquier distribución). Los tres salen de cargo-packager y se publican en las Releases de GitHub. Se borraron el manifiesto, el metainfo, la captura y los trabajos de CI del Flatpak, y la ventana volvió a usar el id fijo `garlopa`.
+- **AppImage con cargo-packager** (`--formats appimage`): usa linuxdeploy y arma el AppImage con lo mismo que el `.deb` (el `.desktop` de `garlopa.desktop.hbs`, el tipo MIME y los íconos). No hace falta configuración extra. Las bibliotecas de la ventana y la placa de video (Vulkan, GL, X11, Wayland) no van adentro: winit y wgpu las abren en tiempo de ejecución y tienen que ser las del sistema, que conocen el hardware.
+- **Se arma en Ubuntu 22.04:** un AppImage pide como mínima la glibc del sistema donde se compiló; con la 22.04 (glibc 2.35) anda en más distribuciones que con la 24.04. El `.deb` se sigue armando en la 24.04, la de la PC de referencia.
+- **Lo que el AppImage no hace:** no se instala ni asocia los `.garlopa` (para eso está el `.deb`, o AppImageLauncher), y en las distribuciones recientes pide FUSE 2 (`libfuse2t64` en Ubuntu 24.04). Las instrucciones de la Release y el README lo dicen.
+- **Se queda del trabajo del Flatpak:** guardar directo cuando no se puede crear el temporal al lado (sirve también en carpetas de red con permisos raros) y las capturas en PNG (`GARLOPA_CAPTURA=…png`).

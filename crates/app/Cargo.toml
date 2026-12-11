@@ -45,7 +45,8 @@ winresource.workspace = true
 workspace = true
 
 # Instaladores con cargo-packager 0.11.8 (ver docs/DECISIONES.md): `cargo packager --release
-# --formats deb` en Ubuntu y `--formats nsis` en Windows. Las claves van en camelCase.
+# --formats deb` o `--formats appimage` en Ubuntu y `--formats nsis` en Windows. Las claves van
+# en camelCase. El AppImage usa lo mismo que el .deb (el .desktop, el tipo MIME y los íconos).
 [package.metadata.packager]
 productName = "Garlopa"
 # Provisorio, como el nombre: Windows lo usa para reconocer una versión anterior al

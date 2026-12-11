@@ -302,12 +302,13 @@ mod tests {
 }
 
 impl Exportaciones {
-    /// Los diagramas de corte de las placas (ESPECIFICACION 7.5) en un PDF, una hoja por
-    /// placa. El acomodo se calcula acá (es rápido); el PDF, en el hilo.
+    /// Los diagramas de corte (ESPECIFICACION 7.5) en un PDF: una hoja por placa y una por
+    /// sección de tablas de macizo.
+    /// El acomodo se calcula acá (es rápido); el PDF, en el hilo.
     pub fn cortes_pdf(&mut self, doc: &mut Documento, frame: &eframe::Frame) {
-        let hojas = hojas_de_corte(doc);
-        if hojas.0.is_empty() {
-            doc.avisar_error(t::EXPORTAR_SIN_PLACAS.to_owned());
+        let cortes = hojas_de_corte(doc);
+        if cortes.placas.is_empty() && cortes.tablas.is_empty() {
+            doc.avisar_error(t::EXPORTAR_SIN_CORTES.to_owned());
             return;
         }
         let Some(ruta) = crate::paneles::despiece::dialogo_guardar(
@@ -322,44 +323,64 @@ impl Exportaciones {
         };
         let titulo = doc.nombre_visible();
         self.lanzar(doc, "cortes_pdf", move || {
-            let (hojas, no_entran) = hojas;
-            let medidor = exportar::planos::Medidor::nuevo().map_err(|e| e.to_string())?;
-            let dibujo = Dibujo::incluido().map_err(|e| e.to_string())?;
-            let laminas = exportar::cortes::laminas(&hojas, &medidor);
-            let pdf = exportar::planos::laminas_a_pdf(&laminas, &dibujo, &titulo, &medidor)
-                .map_err(|e| e.to_string())?;
+            let pdf = cortes_a_pdf(&cortes, &titulo)?;
             std::fs::write(&ruta, pdf).map_err(|e| format!("{} ({e})", ruta.display()))?;
             Ok(t::exportados_cortes(
-                hojas.len(),
-                no_entran,
+                cortes.placas.len(),
+                cortes.tablas.iter().map(|h| h.tablas.len()).sum(),
+                cortes.no_entran,
                 &ruta.display().to_string(),
             ))
         });
     }
 }
 
-/// Las hojas de los diagramas de corte, con sus textos, y cuántas piezas no entran.
-pub(crate) fn hojas_de_corte(doc: &Documento) -> (Vec<exportar::cortes::HojaCorte>, usize) {
-    use exportar::cortes::{HojaCorte, RectanguloCorte};
+/// Los diagramas de corte, listos para dibujar: placas, tablas de macizo y cuántas piezas
+/// no salen de ninguna placa ni tabla comercial.
+pub(crate) struct Cortes {
+    pub placas: Vec<exportar::cortes::HojaCorte>,
+    pub tablas: Vec<exportar::cortes::HojaTablas>,
+    pub no_entran: usize,
+}
+
+/// El PDF: primero las placas, después las tablas.
+pub(crate) fn cortes_a_pdf(cortes: &Cortes, titulo: &str) -> Result<Vec<u8>, String> {
+    let medidor = exportar::planos::Medidor::nuevo().map_err(|e| e.to_string())?;
+    let dibujo = Dibujo::incluido().map_err(|e| e.to_string())?;
+    let mut laminas = exportar::cortes::laminas(&cortes.placas, &medidor);
+    laminas.extend(exportar::cortes::laminas_tablas(&cortes.tablas, &medidor));
+    exportar::planos::laminas_a_pdf(&laminas, &dibujo, titulo, &medidor).map_err(|e| e.to_string())
+}
+
+/// Las hojas de los diagramas de corte del proyecto, con sus textos.
+pub(crate) fn hojas_de_corte(doc: &Documento) -> Cortes {
+    use exportar::cortes::{HojaCorte, HojaTablas, RectanguloCorte, TablaDibujo};
     use nucleo::medida::formatear;
     let mm = |v: f64| formatear(v, 1);
+    let nombre_pieza = |id: IdPieza, otro: &str| {
+        doc.proyecto
+            .pieza(id)
+            .map_or_else(|| otro.to_owned(), |q| q.nombre.clone())
+    };
+    let nombre_material = |id: &nucleo::IdMaterial| {
+        doc.material(id)
+            .map_or_else(|| id.to_string(), |m| m.nombre().to_owned())
+    };
     let (despiece, _) = crate::informe_despiece::calcular(doc);
-    let cortes = nucleo::optimizador::cortes_de_placas(&despiece, &|id| doc.material(id));
-    let mut hojas = Vec::new();
+    let material = |id: &nucleo::IdMaterial| doc.material(id);
     let mut no_entran = 0;
-    for c in &cortes {
+
+    let mut placas = Vec::new();
+    for c in nucleo::optimizador::cortes_de_placas(&despiece, &material) {
         no_entran += c.acomodo.no_entran.len();
-        let material = doc
-            .material(&c.material)
-            .map_or_else(|| c.material.to_string(), |m| m.nombre().to_owned());
         let total = c.acomodo.placas.len();
         for (i, placa) in c.acomodo.placas.iter().enumerate() {
             let una = nucleo::optimizador::Acomodo {
                 placas: vec![placa.clone()],
                 no_entran: Vec::new(),
             };
-            hojas.push(HojaCorte {
-                titulo: t::titulo_cortes(&material, &mm(c.espesor)),
+            placas.push(HojaCorte {
+                titulo: t::titulo_cortes(&nombre_material(&c.material), &mm(c.espesor)),
                 subtitulo: t::subtitulo_cortes(
                     i + 1,
                     total,
@@ -376,17 +397,58 @@ pub(crate) fn hojas_de_corte(doc: &Documento) -> (Vec<exportar::cortes::HojaCort
                         y: p.y,
                         largo: p.largo,
                         ancho: p.ancho,
-                        nombre: doc
-                            .proyecto
-                            .pieza(p.id)
-                            .map_or_else(|| p.nombre.clone(), |q| q.nombre.clone()),
+                        nombre: nombre_pieza(p.id, &p.nombre),
                         medidas: format!("{} × {}", mm(p.largo), mm(p.ancho)),
                     })
                     .collect(),
             });
         }
     }
-    (hojas, no_entran)
+
+    let (secciones, sin_tabla) =
+        nucleo::optimizador::cortes_de_tablas(&despiece, &material, doc.catalogo.comerciales());
+    no_entran += sin_tabla.len();
+    let tablas = secciones
+        .iter()
+        .map(|c| {
+            let seccion = if c.liston {
+                c.ancho.clone()
+            } else {
+                format!("{} × {}", c.espesor, c.ancho)
+            };
+            let metros: f64 = c.tablas.iter().map(|x| x.largo).sum::<f64>() / 1000.0;
+            HojaTablas {
+                titulo: t::titulo_tablas(&nombre_material(&c.material), &seccion),
+                subtitulo: t::subtitulo_tablas(c.tablas.len(), &formatear(metros, 2), &mm(c.hoja)),
+                tablas: c
+                    .tablas
+                    .iter()
+                    .enumerate()
+                    .map(|(i, x)| TablaDibujo {
+                        rotulo: t::rotulo_tabla(i + 1, &formatear(x.largo / 1000.0, 2)),
+                        largo: x.largo,
+                        piezas: x
+                            .piezas
+                            .iter()
+                            .map(|p| RectanguloCorte {
+                                x: p.x,
+                                y: 0.0,
+                                largo: p.largo,
+                                ancho: p.ancho,
+                                nombre: nombre_pieza(p.id, &p.nombre),
+                                medidas: format!("{} × {}", mm(p.largo), mm(p.ancho)),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    Cortes {
+        placas,
+        tablas,
+        no_entran,
+    }
 }
 
 #[cfg(test)]
@@ -394,7 +456,8 @@ mod tests_cortes {
     use super::*;
     use nucleo::Catalogo;
 
-    /// El bajo mesada de plantilla en melamina: sus piezas de placa salen en hojas de
+    /// El bajo mesada de plantilla en melamina y una mesita de pino: las piezas de placa
+    /// salen en hojas de placa y las de macizo en tablas; las de placa, en hojas de
     /// corte (el fondo de hardboard, en otra), todas las piezas quedan dibujadas, cada
     /// letra está en la fuente de los planos y el PDF se escribe.
     #[test]
@@ -414,23 +477,70 @@ mod tests_cortes {
             &nucleo::IdMaterial::from("melamina"),
         )
         .unwrap_or_else(|e| panic!("{e:?}"));
-        let (hojas, no_entran) = hojas_de_corte(&doc);
-        assert_eq!(no_entran, 0);
-        assert!(hojas.len() >= 2, "melamina y hardboard: {}", hojas.len());
-        let dibujadas: usize = hojas.iter().map(|h| h.piezas.len()).sum();
-        assert_eq!(dibujadas, doc.proyecto.piezas.len());
-        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
-        for h in &hojas {
-            assert!(medidor.tiene_todo(&h.titulo), "{}", h.titulo);
-            assert!(medidor.tiene_todo(&h.subtitulo), "{}", h.subtitulo);
-            for p in &h.piezas {
-                assert!(medidor.tiene_todo(&p.medidas) && medidor.tiene_todo(&p.nombre));
-            }
+        // Una mesita de pino al lado: cuatro patas de 45 × 45 × 720 y dos travesaños de
+        // 800 × 95 × 20, para que también salgan tablas de macizo.
+        let mut piezas = Vec::new();
+        for (i, (origen, tam)) in [
+            (glam::DVec3::new(2000.0, 0.0, 0.0), [45.0, 45.0, 720.0]),
+            (glam::DVec3::new(2800.0, 0.0, 0.0), [45.0, 45.0, 720.0]),
+            (glam::DVec3::new(2000.0, 500.0, 0.0), [45.0, 45.0, 720.0]),
+            (glam::DVec3::new(2800.0, 500.0, 0.0), [45.0, 45.0, 720.0]),
+            (glam::DVec3::new(2000.0, 0.0, 600.0), [800.0, 20.0, 95.0]),
+            (glam::DVec3::new(2000.0, 525.0, 600.0), [800.0, 20.0, 95.0]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut p = nucleo::Pieza::desde_caja(
+                doc.proyecto.reservar_id(),
+                origen,
+                [glam::DVec3::X, glam::DVec3::Y, glam::DVec3::Z],
+                tam,
+                nucleo::IdMaterial::from("pino_parana"),
+            )
+            .unwrap_or_else(|| panic!("medidas válidas"));
+            p.nombre = if i < 4 { "Pata" } else { "Travesaño" }.to_owned();
+            piezas.push(p);
         }
-        let dibujo = Dibujo::incluido().unwrap_or_else(|e| panic!("{e}"));
-        let laminas = exportar::cortes::laminas(&hojas, &medidor);
-        let pdf = exportar::planos::laminas_a_pdf(&laminas, &dibujo, "Cortes", &medidor)
-            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(doc.ejecutar(nucleo::Comando::CrearPiezas(piezas), "mesita"));
+
+        let cortes = hojas_de_corte(&doc);
+        assert_eq!(cortes.no_entran, 0);
+        assert!(
+            cortes.placas.len() >= 2,
+            "melamina y hardboard: {}",
+            cortes.placas.len()
+        );
+        assert!(!cortes.tablas.is_empty());
+        let en_placas: usize = cortes.placas.iter().map(|h| h.piezas.len()).sum();
+        let en_tablas: usize = cortes
+            .tablas
+            .iter()
+            .flat_map(|h| &h.tablas)
+            .map(|x| x.piezas.len())
+            .sum();
+        assert_eq!(en_placas + en_tablas, doc.proyecto.piezas.len());
+        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        let rectangulos = cortes.placas.iter().flat_map(|h| &h.piezas).chain(
+            cortes
+                .tablas
+                .iter()
+                .flat_map(|h| &h.tablas)
+                .flat_map(|x| &x.piezas),
+        );
+        for p in rectangulos {
+            assert!(medidor.tiene_todo(&p.medidas) && medidor.tiene_todo(&p.nombre));
+        }
+        for (titulo, subtitulo) in cortes
+            .placas
+            .iter()
+            .map(|h| (&h.titulo, &h.subtitulo))
+            .chain(cortes.tablas.iter().map(|h| (&h.titulo, &h.subtitulo)))
+        {
+            assert!(medidor.tiene_todo(titulo), "{titulo}");
+            assert!(medidor.tiene_todo(subtitulo), "{subtitulo}");
+        }
+        let pdf = cortes_a_pdf(&cortes, "Cortes").unwrap_or_else(|e| panic!("{e}"));
         assert!(pdf.starts_with(b"%PDF"));
         // Para mirarlo: GARLOPA_CORTES_PDF=ruta.pdf cargo test cortes_de_un_bajo_mesada
         if let Ok(ruta) = std::env::var("GARLOPA_CORTES_PDF") {

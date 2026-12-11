@@ -1477,12 +1477,11 @@ pub const MENU_EXPORTAR: &str = "Exportar";
 pub const EXPORTAR_PIEZAS_DXF: &str = "Piezas en DXF…";
 pub const EXPORTAR_STL: &str = "Modelo en STL…";
 pub const EXPORTAR_OBJ: &str = "Modelo en OBJ…";
-pub const EXPORTAR_CORTES_PDF: &str = "Diagramas de corte de placas (PDF)…";
-pub const EXPORTAR_CORTES_AYUDA: &str = "Acomoda las piezas de placa del despiece en placas enteras, con cortes de guillotina, y dibuja una hoja por placa.";
+pub const EXPORTAR_CORTES_PDF: &str = "Diagramas de corte (PDF)…";
+pub const EXPORTAR_CORTES_AYUDA: &str = "Acomoda las piezas del despiece: las de placa en placas enteras, con cortes de guillotina, y las de macizo a lo largo de tablas comerciales. Una hoja por placa y una por sección de tabla.";
 pub const EXPORTAR_TITULO_CORTES: &str = "Guardar los diagramas de corte";
 pub const EXPORTAR_ARCHIVO_CORTES: &str = "cortes";
-pub const EXPORTAR_SIN_PLACAS: &str =
-    "No hay piezas de placa para cortar (los diagramas de tablas de macizo todavía no están).";
+pub const EXPORTAR_SIN_CORTES: &str = "No hay piezas de placa ni de madera maciza para cortar.";
 pub const EXPORTAR_TITULO_CARPETA_DXF: &str = "Elegir la carpeta para los DXF de las piezas";
 pub const EXPORTAR_TITULO_STL: &str = "Guardar el modelo en STL";
 pub const EXPORTAR_TITULO_OBJ: &str = "Guardar el modelo en OBJ";
@@ -2323,15 +2322,48 @@ pub fn subtitulo_cortes(
 }
 
 /// Aviso al terminar de escribir los diagramas de corte.
-pub fn exportados_cortes(placas: usize, no_entran: usize, ruta: &str) -> String {
-    let base = if placas == 1 {
-        format!("Diagrama de corte de 1 placa guardado en {ruta}.")
-    } else {
-        format!("Diagramas de corte de {placas} placas guardados en {ruta}.")
-    };
+pub fn exportados_cortes(placas: usize, tablas: usize, no_entran: usize, ruta: &str) -> String {
+    let mut partes = Vec::new();
+    if placas > 0 {
+        partes.push(if placas == 1 {
+            "1 placa".to_owned()
+        } else {
+            format!("{placas} placas")
+        });
+    }
+    if tablas > 0 {
+        partes.push(if tablas == 1 {
+            "1 tabla".to_owned()
+        } else {
+            format!("{tablas} tablas")
+        });
+    }
+    let base = format!(
+        "Diagramas de corte ({}) guardados en {ruta}.",
+        partes.join(" y ")
+    );
     if no_entran == 0 {
         base
     } else {
-        format!("{base} {no_entran} pieza(s) no entran en ninguna placa y no están dibujadas.")
+        format!(
+            "{base} {no_entran} pieza(s) no salen de ninguna placa ni tabla comercial y no están dibujadas."
+        )
     }
+}
+
+/// Título de una hoja de tablas: madera y sección comercial.
+pub fn titulo_tablas(material: &str, seccion: &str) -> String {
+    format!("{material} · {seccion}")
+}
+
+/// Subtítulo de una hoja de tablas.
+pub fn subtitulo_tablas(tablas: usize, metros: &str, hoja: &str) -> String {
+    format!(
+        "{tablas} tabla(s), {metros} m en total · hoja de sierra {hoja} mm · medidas en bruto (largo × ancho) en mm; a lo ancho, sin escala · acomodo orientativo"
+    )
+}
+
+/// Rótulo de una tabla en el diagrama.
+pub fn rotulo_tabla(n: usize, metros: &str) -> String {
+    format!("Tabla {n} · {metros} m")
 }

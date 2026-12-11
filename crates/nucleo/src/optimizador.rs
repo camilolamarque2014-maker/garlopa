@@ -6,8 +6,9 @@
 //! Es una heurística (el problema exacto es NP-difícil): rápida y buena para las cantidades
 //! de un mueble, no necesariamente la mejor posible.
 
+use crate::compras::{Seccion, secciones_de};
 use crate::despiece::Despiece;
-use crate::material::{IdMaterial, Material};
+use crate::material::{IdMaterial, Material, MedidasComerciales};
 use crate::pieza::{IdPieza, Veta};
 
 /// Un criterio para ordenar las piezas (de mayor a menor: primero el primer número).
@@ -283,6 +284,175 @@ pub fn cortes_de_placas<'m>(
         .collect()
 }
 
+// --- Tablas y listones (1D) -------------------------------------------------------------
+
+/// Una tabla comercial cortada: su largo y las piezas a lo largo (`x` desde la punta; `y`
+/// es 0 y `ancho` es el de la pieza, para dibujarla).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TablaCortada {
+    pub largo: f64,
+    pub piezas: Vec<Colocada>,
+}
+
+/// Reparte las piezas a lo largo de tablas de los largos comerciales `largos` (mm), con
+/// `hoja` mm de corte entre piezas (no en las puntas).
+///
+/// Cómo (el mismo criterio que tenía la lista de compras): las piezas, de la más larga a
+/// la más corta; para cada largo comercial que alcanza para la más larga, se lo usa como
+/// tabla «de compra» y cada pieza va en la primera tabla donde entra, o en una nueva. Cada
+/// tabla se achica al largo comercial más corto que alcanza para lo que lleva. Gana el
+/// reparto que compra menos metros y, si empatan, menos tablas. Las piezas más largas que
+/// la tabla más larga van a `no_entran`.
+pub fn lineal(
+    piezas: &[PiezaACortar],
+    largos: &[f64],
+    hoja: f64,
+) -> (Vec<TablaCortada>, Vec<IdPieza>) {
+    let hoja = hoja.max(0.0);
+    let mut largos: Vec<f64> = largos.iter().copied().filter(|l| *l > 0.0).collect();
+    largos.sort_by(f64::total_cmp);
+    let maximo_comercial = largos.last().copied().unwrap_or(0.0);
+    let (mut entran, no_entran): (Vec<&PiezaACortar>, Vec<&PiezaACortar>) = piezas
+        .iter()
+        .partition(|p| p.largo > 0.0 && p.largo <= maximo_comercial + TOLERANCIA);
+    entran.sort_by(|a, b| b.largo.total_cmp(&a.largo));
+    let mas_larga = entran.first().map_or(0.0, |p| p.largo);
+    let mut mejor: Option<Vec<TablaCortada>> = None;
+    for &compra in largos.iter().filter(|l| **l + TOLERANCIA >= mas_larga) {
+        // Cada tabla abierta: lo usado y las piezas.
+        let mut tablas: Vec<(f64, Vec<Colocada>)> = Vec::new();
+        for p in &entran {
+            let i = match tablas
+                .iter()
+                .position(|(usado, _)| *usado + hoja + p.largo <= compra + TOLERANCIA)
+            {
+                Some(i) => i,
+                None => {
+                    tablas.push((-hoja, Vec::new()));
+                    tablas.len() - 1
+                }
+            };
+            let (usado, colocadas) = &mut tablas[i];
+            let x = *usado + hoja;
+            colocadas.push(Colocada {
+                id: p.id,
+                nombre: p.nombre.clone(),
+                x,
+                y: 0.0,
+                largo: p.largo,
+                ancho: p.ancho,
+                girada: false,
+            });
+            *usado = x + p.largo;
+        }
+        let reparto: Vec<TablaCortada> = tablas
+            .into_iter()
+            .map(|(usado, piezas)| TablaCortada {
+                largo: largos
+                    .iter()
+                    .find(|l| **l + TOLERANCIA >= usado)
+                    .copied()
+                    .unwrap_or(compra),
+                piezas,
+            })
+            .collect();
+        let total = |r: &[TablaCortada]| r.iter().map(|t| t.largo).sum::<f64>();
+        let es_mejor = mejor.as_ref().is_none_or(|m| {
+            total(&reparto) < total(m) - TOLERANCIA
+                || ((total(&reparto) - total(m)).abs() < TOLERANCIA && reparto.len() < m.len())
+        });
+        if es_mejor {
+            mejor = Some(reparto);
+        }
+    }
+    (
+        mejor.unwrap_or_default(),
+        no_entran.iter().map(|p| p.id).collect(),
+    )
+}
+
+/// Los cortes de una sección comercial de una madera (por ejemplo, tablas de 1" × 6").
+#[derive(Clone, Debug, PartialEq)]
+pub struct CortesTablas {
+    pub material: IdMaterial,
+    /// Nombres del espesor y del ancho (o del listón), como en la lista de compras.
+    pub espesor: String,
+    pub ancho: String,
+    pub liston: bool,
+    pub espesor_mm: f64,
+    pub ancho_mm: f64,
+    pub hoja: f64,
+    pub tablas: Vec<TablaCortada>,
+}
+
+/// Las piezas de madera maciza del despiece, en bruto, repartidas en tablas: cada pieza en
+/// la sección comercial más angosta que la contiene (como la lista de compras; una pieza
+/// encolada a lo ancho cuenta como varias tablas angostas). Devuelve también las piezas
+/// que no salen de ninguna tabla comercial.
+pub fn cortes_de_tablas<'m>(
+    despiece: &Despiece,
+    material: &dyn Fn(&IdMaterial) -> Option<&'m Material>,
+    comerciales: &MedidasComerciales,
+) -> (Vec<CortesTablas>, Vec<IdPieza>) {
+    let v = &despiece.valores;
+    let largos: Vec<f64> = comerciales.largos_m.iter().map(|m| m * 1000.0).collect();
+    let mas_largo = largos.iter().copied().fold(0.0, f64::max);
+    let mut grupos: Vec<(IdMaterial, Seccion, Vec<PiezaACortar>)> = Vec::new();
+    let mut no_entran = Vec::new();
+    for f in &despiece.filas {
+        let Some(Material::Madera(_)) = material(&f.material) else {
+            continue;
+        };
+        let ancho = f.ancho_de_cada_tabla(v.sobremedida_ancho);
+        let seccion = secciones_de(f.corte.espesor, comerciales)
+            .into_iter()
+            .find(|s| s.ancho_mm + TOLERANCIA >= ancho);
+        let Some(s) = seccion.filter(|_| f.corte.largo <= mas_largo + TOLERANCIA) else {
+            no_entran.extend(f.piezas.iter().copied());
+            continue;
+        };
+        let i = match grupos.iter().position(|(m, x, _)| {
+            *m == f.material && x.espesor == s.espesor && x.ancho == s.ancho && x.liston == s.liston
+        }) {
+            Some(i) => i,
+            None => {
+                grupos.push((f.material.clone(), s, Vec::new()));
+                grupos.len() - 1
+            }
+        };
+        let nombre = f.nombres.first().cloned().unwrap_or_default();
+        for id in &f.piezas {
+            for _ in 0..f.tablas_a_lo_ancho.max(1) {
+                grupos[i].2.push(PiezaACortar {
+                    id: *id,
+                    nombre: nombre.clone(),
+                    largo: f.corte.largo,
+                    ancho,
+                    gira: false,
+                });
+            }
+        }
+    }
+    let mut cortes = Vec::new();
+    for (material, s, piezas) in grupos {
+        let (tablas, sin_lugar) = lineal(&piezas, &largos, v.hoja_macizo);
+        no_entran.extend(sin_lugar);
+        cortes.push(CortesTablas {
+            material,
+            espesor: s.espesor,
+            ancho: s.ancho,
+            liston: s.liston,
+            espesor_mm: s.espesor_mm,
+            ancho_mm: s.ancho_mm,
+            hoja: v.hoja_macizo,
+            tablas,
+        });
+    }
+    no_entran.sort();
+    no_entran.dedup();
+    (cortes, no_entran)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -401,5 +571,57 @@ mod tests {
             "{} placas, cota {cota}",
             a.placas.len()
         );
+    }
+}
+
+#[cfg(test)]
+mod tests_lineal {
+    use super::*;
+
+    fn pieza(n: u64, largo: f64) -> PiezaACortar {
+        PiezaACortar {
+            id: IdPieza(n),
+            nombre: format!("P{n}"),
+            largo,
+            ancho: 100.0,
+            gira: false,
+        }
+    }
+
+    /// Tres piezas de 900 sin hoja, con tablas de 1, 2 y 3 m. Comprando de a 1 m: tres
+    /// tablas (3 m). De a 2 m: 900 + 900 en una (1800, queda de 2 m) y 900 en otra (se
+    /// achica a 1 m): 3 m en dos tablas. De a 3 m: las tres en una (2700): 3 m en una
+    /// tabla. Empatan en metros y gana la de menos tablas: una de 3 m.
+    #[test]
+    fn a_igual_metros_gana_menos_tablas() {
+        let piezas: Vec<_> = (1..=3).map(|n| pieza(n, 900.0)).collect();
+        let (tablas, no_entran) = lineal(&piezas, &[1000.0, 2000.0, 3000.0], 0.0);
+        assert!(no_entran.is_empty());
+        assert_eq!(tablas.len(), 1);
+        assert!((tablas[0].largo - 3000.0).abs() < 1e-9);
+        let x: Vec<f64> = tablas[0].piezas.iter().map(|c| c.x).collect();
+        assert_eq!(x, [0.0, 900.0, 1800.0]);
+    }
+
+    /// Dos piezas de 1000 con hoja de 5 y tablas de 2 y 3 m: 1000 + 5 + 1000 = 2005 no
+    /// entra en 2 m, así que de a 2 m son dos tablas (4 m); de a 3 m, una (3 m), con la
+    /// segunda pieza en x = 1005.
+    #[test]
+    fn la_hoja_cuenta_entre_piezas() {
+        let piezas = [pieza(1, 1000.0), pieza(2, 1000.0)];
+        let (tablas, _) = lineal(&piezas, &[2000.0, 3000.0], 5.0);
+        assert_eq!(tablas.len(), 1);
+        assert!((tablas[0].largo - 3000.0).abs() < 1e-9);
+        assert!((tablas[0].piezas[1].x - 1005.0).abs() < 1e-9);
+    }
+
+    /// Una pieza de 3500 no sale de tablas de hasta 3 m; la de 800 sí (en una de 1 m).
+    #[test]
+    fn la_pieza_mas_larga_que_todas_no_entra() {
+        let (tablas, no_entran) =
+            lineal(&[pieza(1, 3500.0), pieza(2, 800.0)], &[1000.0, 3000.0], 3.0);
+        assert_eq!(no_entran, vec![IdPieza(1)]);
+        assert_eq!(tablas.len(), 1);
+        assert!((tablas[0].largo - 1000.0).abs() < 1e-9);
     }
 }

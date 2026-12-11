@@ -281,17 +281,17 @@ pub fn compras<'m>(
 
 /// Una sección comercial: espesor bruto, ancho bruto, y sus nombres.
 #[derive(Clone, Debug)]
-struct Seccion {
-    espesor: String,
-    ancho: String,
-    liston: bool,
-    espesor_mm: f64,
-    ancho_mm: f64,
+pub(crate) struct Seccion {
+    pub(crate) espesor: String,
+    pub(crate) ancho: String,
+    pub(crate) liston: bool,
+    pub(crate) espesor_mm: f64,
+    pub(crate) ancho_mm: f64,
 }
 
 /// Las secciones en que viene un espesor: con todos los anchos de tabla, y los listones
 /// que tienen ese espesor en alguna de sus dos medidas.
-fn secciones_de(espesor_mm: f64, comerciales: &MedidasComerciales) -> Vec<Seccion> {
+pub(crate) fn secciones_de(espesor_mm: f64, comerciales: &MedidasComerciales) -> Vec<Seccion> {
     let Some(e) = comerciales
         .espesores
         .iter()
@@ -416,42 +416,24 @@ fn comprar_madera(
 /// como tabla «de compra» (cada largo en la primera tabla donde entra con la hoja de
 /// sierra, o en una nueva), achica cada tabla al largo comercial más corto que alcanza
 /// para lo que lleva, y se queda con el reparto que compra menos metros (y, si empatan,
-/// menos tablas). Devuelve el largo de cada tabla.
+/// menos tablas). Devuelve el largo de cada tabla. Lo hace `optimizador::lineal`, el
+/// mismo reparto que dibujan los diagramas de corte.
 fn mejor_reparto(largos_piezas: &[f64], largos: &[f64], hoja: f64) -> Vec<f64> {
-    let mut mejor: Option<Vec<f64>> = None;
-    let maximo = largos_piezas.first().copied().unwrap_or(0.0);
-    for &largo_compra in largos.iter().filter(|l| **l + 0.01 >= maximo) {
-        // Lo usado en cada tabla abierta.
-        let mut usado: Vec<f64> = Vec::new();
-        for &l in largos_piezas {
-            match usado
-                .iter_mut()
-                .find(|u| **u + hoja + l <= largo_compra + 0.01)
-            {
-                Some(u) => *u += hoja + l,
-                None => usado.push(l),
-            }
-        }
-        let reparto: Vec<f64> = usado
-            .iter()
-            .map(|u| {
-                largos
-                    .iter()
-                    .find(|x| **x + 0.01 >= *u)
-                    .copied()
-                    .unwrap_or(largo_compra)
-            })
-            .collect();
-        let total = |r: &[f64]| r.iter().sum::<f64>();
-        let es_mejor = mejor.as_ref().is_none_or(|m| {
-            total(&reparto) < total(m) - 0.01
-                || ((total(&reparto) - total(m)).abs() < 0.01 && reparto.len() < m.len())
-        });
-        if es_mejor {
-            mejor = Some(reparto);
-        }
-    }
-    mejor.unwrap_or_default()
+    let piezas: Vec<crate::optimizador::PiezaACortar> = largos_piezas
+        .iter()
+        .map(|l| crate::optimizador::PiezaACortar {
+            id: crate::pieza::IdPieza(0),
+            nombre: String::new(),
+            largo: *l,
+            ancho: 0.0,
+            gira: false,
+        })
+        .collect();
+    crate::optimizador::lineal(&piezas, largos, hoja)
+        .0
+        .into_iter()
+        .map(|t| t.largo)
+        .collect()
 }
 
 // --- Placas ---------------------------------------------------------------------------

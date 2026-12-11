@@ -32,6 +32,7 @@ use crate::linea_comandos::{
 };
 use crate::paneles::{self, EstadoPaneles, lista_materiales};
 use crate::preferencias;
+use crate::render_blender::{self, VentanaRender};
 use crate::seccion::PlanoSeccion;
 use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
@@ -77,6 +78,9 @@ pub struct AppGarlopa {
     mostrar_acerca_de: bool,
     /// El cartel de la versión nueva (o la búsqueda en curso).
     actualizacion: Option<VentanaActualizacion>,
+    /// Ver → Render con Blender, y lo elegido la última vez.
+    render_blender: Option<VentanaRender>,
+    render_elegido: render_blender::Elegido,
     buscar_actualizaciones: bool,
     version_salteada: Option<String>,
     visor: Visor,
@@ -272,6 +276,8 @@ impl AppGarlopa {
             dock: disposicion_inicial(cc.storage, de_prueba),
             mostrar_acerca_de: false,
             actualizacion: None,
+            render_blender: None,
+            render_elegido: render_blender::Elegido::default(),
             buscar_actualizaciones: true,
             version_salteada: None,
             doc,
@@ -359,6 +365,10 @@ impl AppGarlopa {
             calidad,
             solo_aristas: false,
         });
+        // Solo para desarrollo: `GARLOPA_RENDER_BLENDER` abre la ventana del render al arrancar.
+        if std::env::var_os("GARLOPA_RENDER_BLENDER").is_some() {
+            app.render_blender = Some(VentanaRender::new(app.render_elegido));
+        }
         // Solo para desarrollo: `GARLOPA_PLANOS` abre el diálogo de planos al arrancar
         // (`GARLOPA_PLANOS=pieza`, con las láminas de pieza).
         if let Some(v) = std::env::var_os("GARLOPA_PLANOS") {
@@ -1031,6 +1041,19 @@ impl AppGarlopa {
                         self.exportaciones
                             .paquete(&mut self.doc, frame, &self.simulador);
                     }
+                    if ui
+                        .add_enabled(libre, Button::new(t::EXPORTAR_BLENDER))
+                        .on_hover_text(t::EXPORTAR_BLENDER_AYUDA)
+                        .clicked()
+                    {
+                        let opciones = self.render_elegido.opciones();
+                        self.exportaciones.blender(
+                            &mut self.doc,
+                            frame,
+                            self.visor.camara(),
+                            opciones,
+                        );
+                    }
                 });
                 ui.separator();
                 if ui.button(t::ARCHIVO_SALIR).clicked() {
@@ -1533,6 +1556,13 @@ impl AppGarlopa {
         });
         ui.checkbox(&mut modo.solo_aristas, t::VER_SOLO_ARISTAS);
         self.visor.poner_modo(modo);
+        if ui
+            .button(t::VER_RENDER_BLENDER)
+            .on_hover_text(t::VER_RENDER_BLENDER_AYUDA)
+            .clicked()
+        {
+            self.render_blender = Some(VentanaRender::new(self.render_elegido));
+        }
         let mut flechas = self.visor.flechas_veta();
         if ui
             .checkbox(&mut flechas, t::VER_FLECHAS_VETA)
@@ -2379,6 +2409,18 @@ impl eframe::App for AppGarlopa {
         if self.mostrar_acerca_de {
             self.ventana_acerca_de(&ctx);
         }
+        if let Some(v) = &mut self.render_blender {
+            let (abierta, pedido) =
+                v.mostrar(&ctx, &self.doc, self.visor.camara(), &self.paleta, frame);
+            self.render_elegido = v.elegido;
+            if let Some(render_blender::PedidoVentana::Exportar(opciones)) = pedido {
+                self.exportaciones
+                    .blender(&mut self.doc, frame, self.visor.camara(), opciones);
+            }
+            if !abierta {
+                self.render_blender = None;
+            }
+        }
         if let Some(v) = &mut self.actualizacion {
             let p = v.mostrar(&ctx, &self.paleta, self.doc.hay_cambios());
             if let Some(version) = p.saltear {
@@ -2593,7 +2635,7 @@ fn cargar_todas_las_plantillas(doc: &mut Documento) {
     }
 }
 
-fn cargar_demo(doc: &mut Documento) {
+pub(crate) fn cargar_demo(doc: &mut Documento) {
     let valor = std::env::var("GARLOPA_DEMO").unwrap_or_default();
     if valor == "caja" {
         cargar_demo_cajas(doc);

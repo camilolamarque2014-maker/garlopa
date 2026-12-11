@@ -32,6 +32,7 @@ mod linea_comandos;
 mod paneles;
 mod paquete;
 mod preferencias;
+mod render_blender;
 mod seccion;
 mod simulador;
 mod tema;

@@ -2605,3 +2605,70 @@ pub fn actualizar_deb_en(ruta: &str) -> String {
 pub fn actualizar_error(e: &str) -> String {
     format!("No se pudo actualizar: {e}")
 }
+
+// --- Render con Blender ---
+pub const VER_RENDER_BLENDER: &str = "Render con Blender (Cycles)…";
+pub const VER_RENDER_BLENDER_AYUDA: &str = "Una imagen fotorrealista del mueble, con el Blender que tengas instalado. Para PCs con buena placa de video.";
+pub const EXPORTAR_BLENDER: &str = "Escena para Blender…";
+pub const EXPORTAR_BLENDER_AYUDA: &str = "Una carpeta con la escena y un script que la arma en Blender (con la madera, la luz y la cámara del visor), para retocarla o renderizarla en otra PC.";
+pub const EXPORTAR_TITULO_CARPETA_BLENDER: &str = "Elegí dónde guardar la escena para Blender";
+pub const RENDER_TITULO: &str = "Render con Blender (Cycles)";
+pub const RENDER_EXPLICACION: &str = "Blender arma la escena con la madera de cada pieza y la renderiza con Cycles, en segundo plano. Con placa de video tarda segundos; solo con el procesador, unos minutos.";
+pub const RENDER_SIN_BLENDER: &str = "No se encontró Blender en esta PC. Es gratis: bajalo de blender.org (anda la 3.6 o más nueva) y volvé a buscarlo. En Ubuntu también: sudo snap install blender --classic.";
+pub const RENDER_BAJAR_BLENDER: &str = "Ir a blender.org";
+pub const RENDER_BUSCAR_OTRA_VEZ: &str = "Buscar de nuevo";
+pub const RENDER_TAMANO: &str = "Tamaño";
+pub const RENDER_TAMANO_HD: &str = "1280 × 720 (HD)";
+pub const RENDER_TAMANO_FULL_HD: &str = "1920 × 1080 (Full HD)";
+pub const RENDER_TAMANO_CUADRADA: &str = "1080 × 1080 (cuadrada)";
+pub const RENDER_TAMANO_4K: &str = "3840 × 2160 (4K)";
+pub const RENDER_CALIDAD: &str = "Calidad";
+pub const RENDER_CALIDAD_BORRADOR: &str = "Borrador";
+pub const RENDER_CALIDAD_NORMAL: &str = "Normal";
+pub const RENDER_CALIDAD_ALTA: &str = "Alta";
+pub const RENDER_CALIDAD_AYUDA: &str =
+    "Cuántas muestras calcula Cycles por píxel (32, 128 o 512): más, menos granulado y más lento.";
+pub const RENDER_FONDO: &str = "Fondo";
+pub const RENDER_FONDO_BLANCO: &str = "Blanco";
+pub const RENDER_FONDO_GRIS: &str = "Gris";
+pub const RENDER_FONDO_TRANSPARENTE: &str = "Transparente";
+pub const RENDER_CAMARA: &str =
+    "Se usa la cámara del visor tal como está ahora: acomodala antes de renderizar.";
+pub const RENDER_RENDERIZAR: &str = "Renderizar";
+pub const RENDER_EXPORTAR: &str = "Exportar para Blender…";
+pub const RENDER_EXPORTAR_AYUDA: &str = EXPORTAR_BLENDER_AYUDA;
+pub const RENDER_TRABAJANDO: &str = "Renderizando con Blender…";
+pub const RENDER_PREPARANDO: &str = "Preparando la escena…";
+pub const RENDER_CON_PROCESADOR: &str =
+    "Con el procesador (no se encontró una placa de video que Cycles pueda usar).";
+pub const RENDER_GUARDAR: &str = "Guardar imagen…";
+pub const RENDER_OTRA_VEZ: &str = "Cambiar opciones";
+pub const RENDER_VOLVER: &str = "Volver";
+pub const RENDER_DETALLE: &str = "Lo que dijo Blender";
+pub const RENDER_CANCELADO: &str = "Se canceló el render.";
+pub const RENDER_ERROR_ESCENA: &str = "No se pudo preparar la escena";
+pub const RENDER_ERROR_ABRIR: &str = "No se pudo abrir Blender";
+pub const RENDER_ERROR_BLENDER: &str = "Blender terminó con un error. Mirá abajo lo que dijo, o probá con «Exportar para Blender» y abrila a mano";
+pub const RENDER_ERROR_IMAGEN: &str = "No se pudo leer la imagen que hizo Blender";
+pub const RENDER_ERROR_GUARDAR: &str = "No se pudo guardar la imagen";
+pub const FILTRO_PNG: &str = "Imagen PNG";
+
+pub fn render_blender_en(ruta: &str) -> String {
+    format!("Blender: {ruta}")
+}
+
+pub fn render_con_placa(placa: &str) -> String {
+    format!("Con la placa de video ({placa}).")
+}
+
+pub fn render_tiempo(segundos: u64) -> String {
+    format!("Lleva {}:{:02}.", segundos / 60, segundos % 60)
+}
+
+pub fn render_listo(segundos: u64) -> String {
+    format!(
+        "Listo en {}:{:02}. La imagen es orientativa: la madera real varía.",
+        segundos / 60,
+        segundos % 60
+    )
+}

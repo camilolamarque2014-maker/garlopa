@@ -3,6 +3,7 @@
 //! Se completa en las Fases 1 (formato de proyecto) y 3 (planos y despiece).
 
 pub mod archivo;
+pub mod blender;
 pub mod cortes;
 pub mod csv;
 pub mod dxf;

@@ -108,6 +108,33 @@ impl Exportaciones {
         });
     }
 
+    /// La escena para Blender (escena, script e instrucciones) en una carpeta nueva dentro
+    /// de la que se elija, con la cámara del visor.
+    pub fn blender(
+        &mut self,
+        doc: &mut Documento,
+        frame: &eframe::Frame,
+        camara: &render::Camara,
+        opciones: exportar::blender::Opciones,
+    ) {
+        if doc.proyecto.piezas_visibles().next().is_none() {
+            doc.avisar_error(t::EXPORTAR_SIN_PIEZAS.to_owned());
+            return;
+        }
+        let mut d = rfd::FileDialog::new()
+            .set_title(t::EXPORTAR_TITULO_CARPETA_BLENDER)
+            .set_can_create_directories(true)
+            .set_parent(frame);
+        if let Some(dir) = doc.ruta().and_then(Path::parent) {
+            d = d.set_directory(dir);
+        }
+        let Some(carpeta) = d.pick_folder() else {
+            return;
+        };
+        let trabajo = crate::render_blender::exportar_escena(doc, camara, opciones);
+        self.lanzar(doc, "blender", move || trabajo(carpeta));
+    }
+
     /// El modelo (las piezas visibles, con sus cortes y los herrajes de sus uniones) en STL o
     /// en OBJ con su MTL.
     pub fn modelo(&mut self, doc: &mut Documento, frame: &eframe::Frame, formato: Modelo) {
@@ -200,18 +227,7 @@ pub(crate) fn escribir_modelo(
 ) -> Result<String, String> {
     let m = mecanizados(proyecto);
     let operaciones = m.operaciones;
-    let mut sueltos = herrajes_visibles(proyecto, &m.herrajes);
-    for t in proyecto.tiradores.values() {
-        let Some(p) = proyecto.pieza(t.pieza).filter(|p| proyecto.se_ve(p)) else {
-            continue;
-        };
-        sueltos.push(Suelto {
-            nombre: t::nombre_tirador(t.tipo, t.entre_agujeros),
-            material: t::MATERIAL_HERRAJE_METAL.to_owned(),
-            color: color_herraje(Clase::Metal),
-            triangulos: herrajes::triangulos_tirador(t, p),
-        });
-    }
+    let sueltos = sueltos_visibles(proyecto, &m.herrajes);
     let piezas: Vec<_> = proyecto
         .piezas_visibles()
         .map(|p| {
@@ -249,6 +265,23 @@ pub(crate) fn escribir_modelo(
         }
     }
     Ok(t::exportado_en(&ruta.display().to_string()))
+}
+
+/// Los herrajes y tiradores a la vista, en coordenadas del modelo.
+pub(crate) fn sueltos_visibles(proyecto: &Proyecto, herrajes: &[Herraje]) -> Vec<Suelto> {
+    let mut sueltos = herrajes_visibles(proyecto, herrajes);
+    for t in proyecto.tiradores.values() {
+        let Some(p) = proyecto.pieza(t.pieza).filter(|p| proyecto.se_ve(p)) else {
+            continue;
+        };
+        sueltos.push(Suelto {
+            nombre: t::nombre_tirador(t.tipo, t.entre_agujeros),
+            material: t::MATERIAL_HERRAJE_METAL.to_owned(),
+            color: color_herraje(Clase::Metal),
+            triangulos: herrajes::triangulos_tirador(t, p),
+        });
+    }
+    sueltos
 }
 
 /// Los herrajes de las uniones con todas sus piezas a la vista (como en el visor), con el

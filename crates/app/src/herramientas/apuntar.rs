@@ -37,6 +37,18 @@ pub fn buscar(
         .values()
         .map(|g| (g.punto, g.direccion))
         .collect();
+    let vertices: Vec<DVec3> = doc
+        .proyecto
+        .referencias
+        .iter()
+        .filter(|r| r.visible)
+        .flat_map(|r| {
+            r.malla
+                .vertices
+                .iter()
+                .map(move |v| r.origen + glam::Vec3::from_array(*v).as_dvec3())
+        })
+        .collect();
     let consulta = Consulta {
         rayo: *rayo,
         puntero: puntero.map_or(DVec2::ZERO, d2),
@@ -49,6 +61,7 @@ pub fn buscar(
         desde,
         referencia,
         guias: &guias,
+        vertices: &vertices,
     };
     snaps::buscar(
         &consulta,

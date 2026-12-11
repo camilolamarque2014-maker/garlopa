@@ -5,6 +5,7 @@
 //! - `materiales/<id>.json`: un archivo por material propio;
 //! - `miniatura.png`: captura del visor (opcional).
 //! - `historial/`: versiones guardadas (`indice.json` y un `NNNN.json` por versión).
+//! - `referencias/NNN.stl`: la malla de cada referencia importada (STL binario, en mm).
 //!
 //! Cada cambio de esquema sube [`VERSION_FORMATO`] y agrega un paso a [`MIGRACIONES`],
 //! que trabaja sobre el JSON crudo. Así un archivo viejo se abre siempre.
@@ -12,8 +13,10 @@
 use std::fs;
 use std::io::{self, Cursor, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use nucleo::referencia::MallaReferencia;
 use nucleo::{Material, Proyecto};
 
 use crate::historial::{self, Version, Versiones};
@@ -31,6 +34,7 @@ const MANIFIESTO: &str = "manifiesto.json";
 const PROYECTO: &str = "proyecto.json";
 const CARPETA_MATERIALES: &str = "materiales/";
 const MINIATURA: &str = "miniatura.png";
+const CARPETA_REFERENCIAS: &str = "referencias/";
 
 /// Tamaño máximo que se acepta para cada parte del ZIP al abrir (protege de archivos
 /// dañados o armados para llenar la memoria).
@@ -166,6 +170,12 @@ pub fn a_bytes(
         zip.write_all(&json)?;
     }
 
+    // La malla de cada referencia, en el orden de la lista.
+    for (i, r) in proyecto.referencias.iter().enumerate() {
+        zip.start_file(format!("{CARPETA_REFERENCIAS}{:03}.stl", i + 1), comprimido)?;
+        zip.write_all(&crate::importar::a_stl(&r.malla))?;
+    }
+
     if let Some(png) = miniatura {
         zip.start_file(MINIATURA, tal_cual)?;
         zip.write_all(png)?;
@@ -289,6 +299,27 @@ pub fn desde_bytes(bytes: &[u8]) -> Result<ArchivoAbierto, ErrorArchivo> {
             .materiales_propios
             .insert(material.id().clone(), material);
     }
+
+    // Las mallas de las referencias. Una que falta o está dañada se deja afuera: el
+    // proyecto abre igual.
+    let mut mallas = Vec::new();
+    for i in 0..proyecto.referencias.len() {
+        let nombre = format!("{CARPETA_REFERENCIAS}{:03}.stl", i + 1);
+        let malla = leer_parte(&mut zip, &nombre)?
+            .and_then(|b| crate::importar::leer_stl(&b).ok())
+            .and_then(|t| MallaReferencia::nueva(&t, 1.0, false));
+        mallas.push(malla);
+    }
+    let mut mallas = mallas.into_iter();
+    proyecto
+        .referencias
+        .retain_mut(|r| match mallas.next().flatten() {
+            Some(m) => {
+                r.malla = Arc::new(m);
+                true
+            }
+            None => false,
+        });
 
     let miniatura = leer_parte(&mut zip, MINIATURA)?;
 
@@ -529,6 +560,29 @@ mod tests {
 
     /// Dos versiones (una automática y una con comentario) se guardan y vuelven igual, y la
     /// primera se restaura con su modelo de entonces.
+    /// Una referencia vuelve con la misma malla (un STL binario adentro del ZIP).
+    #[test]
+    fn la_referencia_viaja_en_el_archivo() {
+        let mut p = proyecto_de_prueba();
+        let t = [[0.0, 0.0, 0.0], [600.0, 0.0, 0.0], [0.0, 400.0, 750.0]];
+        let malla = MallaReferencia::nueva(&[t], 1.0, false).unwrap_or_else(|| panic!("malla"));
+        p.referencias.push(nucleo::referencia::Referencia {
+            nombre: "silla.stl".into(),
+            origen: DVec3::new(1000.0, 0.0, 0.0),
+            visible: false,
+            malla: Arc::new(malla.clone()),
+        });
+        let bytes = a_bytes(&p, &Manifiesto::nuevo("0.1.0"), None, &Versiones::default())
+            .unwrap_or_else(|e| panic!("{e}"));
+        let abierto = desde_bytes(&bytes).unwrap_or_else(|e| panic!("{e}"));
+        let r = &abierto.proyecto.referencias[0];
+        assert_eq!(
+            (r.nombre.as_str(), r.origen, r.visible),
+            ("silla.stl", p.referencias[0].origen, false)
+        );
+        assert_eq!(*r.malla, malla);
+    }
+
     #[test]
     fn el_historial_viaja_en_el_archivo() {
         let mut p = proyecto_de_prueba();

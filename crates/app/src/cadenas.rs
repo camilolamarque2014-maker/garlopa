@@ -2503,3 +2503,46 @@ pub fn exportado_paquete(documentos: &[String], ruta: &str) -> String {
         documentos.join(", ")
     )
 }
+
+// --- Referencias importadas (OBJ, STL) ---
+
+pub const ARCHIVO_REFERENCIAS: &str = "Referencias para calcar (OBJ, STL)…";
+pub const REFERENCIAS_TITULO: &str = "Referencias para calcar";
+pub const REFERENCIAS_AYUDA: &str = "Importá un modelo OBJ o STL (de SketchUp, Blender, Thingiverse…) para dibujar encima: se ve en el visor y los snaps se pegan a sus vértices, pero no se edita ni cuenta para el despiece, los planos ni la simulación. Viaja dentro del proyecto.";
+pub const REFERENCIAS_TITULO_IMPORTAR: &str = "Importar una referencia";
+pub const REFERENCIAS_FILTRO: &str = "Modelo OBJ o STL";
+pub const REFERENCIAS_IMPORTAR: &str = "Importar un OBJ o STL…";
+pub const REFERENCIAS_UNIDADES: &str = "El archivo está en:";
+pub const UNIDAD_ARCHIVO_MM: &str = "mm";
+pub const UNIDAD_ARCHIVO_CM: &str = "cm";
+pub const UNIDAD_ARCHIVO_M: &str = "metros";
+pub const UNIDAD_ARCHIVO_PULGADA: &str = "pulgadas";
+pub const REFERENCIAS_Y_ARRIBA: &str = "Tiene la Y hacia arriba";
+pub const REFERENCIAS_Y_ARRIBA_AYUDA: &str = "Blender, Fusion y la mayoría de los OBJ ponen la altura en Y; Garlopa (como SketchUp) la pone en Z. Si el modelo queda acostado, cambiá esta opción.";
+pub const REFERENCIAS_AGREGAR: &str = "Agregar al proyecto";
+pub const REFERENCIAS_VACIO: &str = "El proyecto no tiene referencias.";
+pub const REFERENCIAS_VER: &str = "Verla en el visor";
+pub const REFERENCIAS_POSICION: &str = "Esquina:";
+pub const REFERENCIAS_QUITAR: &str = "Quitar";
+pub const ACCION_REFERENCIA: &str = "Cambiar las referencias";
+
+pub fn referencia_triangulos(n: usize) -> String {
+    format!("{n} triángulos")
+}
+
+pub fn referencia_medidas(m: [f64; 3]) -> String {
+    format!(
+        "Queda de {} × {} × {} mm (largo × ancho × alto).",
+        m[0].round(),
+        m[1].round(),
+        m[2].round()
+    )
+}
+
+pub fn referencia_agregada(nombre: &str) -> String {
+    format!("«{nombre}» se agregó como referencia, a la derecha de lo que ya hay.")
+}
+
+pub fn error_importar(nombre: &str, e: &str) -> String {
+    format!("No se pudo importar «{nombre}»: {e}.")
+}

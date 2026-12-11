@@ -8,6 +8,7 @@ pub mod csv;
 pub mod dxf;
 pub mod entrega;
 pub mod historial;
+pub mod importar;
 pub mod informe;
 pub mod instrucciones;
 pub mod lamina;

@@ -25,6 +25,7 @@ pub mod optimizador;
 pub mod pieza;
 pub mod plantillas;
 pub mod proyecto;
+pub mod referencia;
 pub mod taller;
 pub mod tirador;
 pub mod union;

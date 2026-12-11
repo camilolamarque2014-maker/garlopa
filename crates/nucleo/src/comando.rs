@@ -82,6 +82,8 @@ pub enum Comando {
     CambiarHabitacion(Option<Box<Habitacion>>),
     /// Cambia los pasos de armado (la lista entera).
     CambiarInstrucciones(Vec<crate::instrucciones::Paso>),
+    /// Reemplaza la lista de referencias importadas (agregar, mover, ocultar, quitar).
+    CambiarReferencias(Vec<crate::referencia::Referencia>),
     /// Varios comandos como uno solo (un arreglo x4, por ejemplo). Se aplican en orden y
     /// se deshacen en el orden contrario.
     Lote(Vec<Comando>),
@@ -519,6 +521,11 @@ impl Comando {
                     return Err(ErrorModelo::Vacio);
                 }
             }
+            Comando::CambiarReferencias(r) => {
+                if *r == proyecto.referencias {
+                    return Err(ErrorModelo::Vacio);
+                }
+            }
             Comando::CrearEtiquetas(etiquetas) => {
                 if etiquetas.is_empty() {
                     return Err(ErrorModelo::Vacio);
@@ -745,6 +752,9 @@ impl Comando {
             }
             Comando::CambiarInstrucciones(pasos) => {
                 Comando::CambiarInstrucciones(std::mem::replace(&mut proyecto.instrucciones, pasos))
+            }
+            Comando::CambiarReferencias(r) => {
+                Comando::CambiarReferencias(std::mem::replace(&mut proyecto.referencias, r))
             }
             Comando::CrearEtiquetas(etiquetas) => {
                 let ids = etiquetas.iter().map(|e| e.id).collect();

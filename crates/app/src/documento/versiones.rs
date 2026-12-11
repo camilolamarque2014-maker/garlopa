@@ -32,7 +32,10 @@ impl Documento {
     /// Vuelve a la versión `numero`. Si lo de ahora no está guardado como versión, lo
     /// guarda antes («Antes de restaurar la versión N»), así no se pierde nada.
     pub fn restaurar_version(&mut self, numero: u32) -> Result<(), String> {
-        let viejo = self.versiones.proyecto(numero).map_err(|e| e.to_string())?;
+        let mut viejo = self.versiones.proyecto(numero).map_err(|e| e.to_string())?;
+        // Las referencias importadas no son parte del diseño (y su malla no va en las
+        // versiones): quedan las de ahora.
+        viejo.referencias = self.proyecto.referencias.clone();
         let mut versiones = std::mem::take(&mut self.versiones);
         if !versiones.contiene(&self.proyecto) {
             let r = versiones.agregar(
@@ -92,5 +95,33 @@ mod tests {
         doc.restaurar_version(2).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(doc.proyecto.piezas.len(), 2);
         assert!(doc.restaurar_version(9).is_err());
+    }
+}
+
+#[cfg(test)]
+mod tests_referencias {
+    use super::*;
+    use nucleo::referencia::{MallaReferencia, Referencia};
+    use nucleo::{Catalogo, Comando};
+
+    /// Una referencia agregada después de una versión sigue ahí al restaurarla: no es parte
+    /// del diseño (y su malla no viaja en las versiones).
+    #[test]
+    fn restaurar_deja_las_referencias() {
+        let mut doc = Documento::new(Catalogo::incluido().unwrap_or_else(|e| panic!("{e}")));
+        doc.guardar_version("vacío")
+            .unwrap_or_else(|e| panic!("{e}"));
+        let t = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        let r = Referencia {
+            nombre: "silla.obj".into(),
+            origen: glam::DVec3::ZERO,
+            visible: true,
+            malla: std::sync::Arc::new(
+                MallaReferencia::nueva(&[t], 1000.0, false).unwrap_or_else(|| panic!("malla")),
+            ),
+        };
+        assert!(doc.ejecutar(Comando::CambiarReferencias(vec![r.clone()]), "importar"));
+        doc.restaurar_version(1).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(doc.proyecto.referencias, vec![r]);
     }
 }

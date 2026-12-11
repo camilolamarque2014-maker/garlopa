@@ -79,6 +79,9 @@ pub struct Consulta<'a> {
     pub referencia: Option<DVec3>,
     /// Guías: un punto y la dirección (de largo 1) de cada una.
     pub guias: &'a [(DVec3, DVec3)],
+    /// Vértices de las referencias importadas (mallas para calcar): cuentan como puntos
+    /// finales.
+    pub vertices: &'a [DVec3],
 }
 
 /// Una candidata a snap: tipo, distancia en pantalla, punto y arista.
@@ -151,6 +154,18 @@ where
                     });
                 }
             }
+        }
+    }
+    for &punto in c.vertices {
+        if let Some(d) = en_pantalla(punto).filter(|_| visible(punto)) {
+            proponer(Candidata {
+                rango: 0,
+                pantalla: d,
+                punto,
+                tipo: TipoSnap::PuntoFinal,
+                pieza: None,
+                arista: None,
+            });
         }
     }
     if let Some((id, imp)) = impacto
@@ -349,7 +364,23 @@ mod tests {
             desde,
             referencia: None,
             guias: &[],
+            vertices: &[],
         }
+    }
+
+    /// Un vértice de una referencia a 2,8 mm del puntero (en pantalla) atrapa como punto
+    /// final, aunque no haya piezas; a 20 mm, no (la tolerancia es 10).
+    #[test]
+    fn vertice_de_referencia() {
+        let vertices = [DVec3::new(100.0, 100.0, 0.0)];
+        let mut c = consulta(102.0, 98.0, None);
+        c.vertices = &vertices;
+        let s = buscar(&c, std::iter::empty::<&Pieza>()).unwrap_or_else(|| panic!("snap"));
+        assert_eq!((s.tipo, s.punto), (TipoSnap::PuntoFinal, vertices[0]));
+        let mut c = consulta(120.0, 100.0, None);
+        c.vertices = &vertices;
+        let s = buscar(&c, std::iter::empty::<&Pieza>());
+        assert!(s.is_none_or(|s| s.tipo != TipoSnap::PuntoFinal));
     }
 
     fn tabla() -> Pieza {

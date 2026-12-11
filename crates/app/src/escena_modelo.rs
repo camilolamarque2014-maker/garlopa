@@ -41,6 +41,8 @@ const COLOR_PARED: [u8; 3] = [228, 225, 218];
 const COLOR_ZOCALO: [u8; 3] = [245, 245, 242];
 const COLOR_PISO: [u8; 3] = [176, 150, 118];
 const COLOR_ARISTA_HABITACION: [u8; 3] = [120, 120, 124];
+/// Las referencias importadas: un gris azulado claro, que no se confunde con una madera.
+const COLOR_REFERENCIA: [u8; 3] = [168, 184, 204];
 
 /// La geometría del modelo, armada solo cuando cambia el modelo (no con la selección).
 #[derive(Default)]
@@ -130,6 +132,9 @@ pub fn geometria_del_proyecto(
     }
     if let Some(h) = doc.proyecto.habitacion.as_ref().filter(|h| h.visible) {
         agregar_habitacion(&mut g.escena, h);
+    }
+    for r in doc.proyecto.referencias.iter().filter(|r| r.visible) {
+        agregar_referencia(&mut g.escena, r);
     }
     for h in &herrajes {
         agregar_herraje(&mut g.escena, h, None);
@@ -407,6 +412,18 @@ fn agregar_habitacion(e: &mut Escena, h: &nucleo::Habitacion) {
     }
     for (a, b) in h.aristas() {
         e.agregar_linea(a.as_vec3(), b.as_vec3(), srgb(COLOR_ARISTA_HABITACION));
+    }
+}
+
+/// Una referencia importada, de las dos caras (el archivo no garantiza para dónde mira
+/// cada triángulo) y sin aristas: no es una pieza.
+fn agregar_referencia(e: &mut Escena, r: &nucleo::referencia::Referencia) {
+    let color = srgb(COLOR_REFERENCIA);
+    let origen = r.origen.as_vec3();
+    for t in &r.malla.triangulos {
+        let [a, b, c] = t.map(|v| origen + Vec3::from_array(v));
+        e.agregar_triangulo([a, b, c], color);
+        e.agregar_triangulo([a, c, b], color);
     }
 }
 

@@ -37,6 +37,7 @@ use crate::simulador::Simulador;
 use crate::tema::{self, Paleta, Tema};
 use crate::ventana_habitacion::VentanaHabitacion;
 use crate::ventana_plantilla::{self, Destino, Resultado as ResultadoPlantilla, VentanaPlantilla};
+use crate::ventana_referencias::VentanaReferencias;
 use crate::visor::{AccionCamara, Visor};
 
 /// Clave con la que se guarda el tema elegido entre sesiones.
@@ -108,6 +109,7 @@ pub struct AppGarlopa {
     editor_atajos: Option<EditorAtajos>,
     dialogo_datos: Option<DialogoDatos>,
     dialogo_versiones: Option<DialogoVersiones>,
+    ventana_referencias: Option<VentanaReferencias>,
     mostrar_preferencias: bool,
     ventana_habitacion: Option<VentanaHabitacion>,
     ventana_plantilla: Option<VentanaPlantilla>,
@@ -288,6 +290,7 @@ impl AppGarlopa {
             editor_atajos: None,
             dialogo_datos: None,
             dialogo_versiones: None,
+            ventana_referencias: None,
             mostrar_preferencias: false,
             ventana_habitacion: None,
             ventana_plantilla: None,
@@ -940,6 +943,18 @@ impl AppGarlopa {
                 }
                 if ui.button(t::ARCHIVO_VERSIONES).clicked() {
                     self.dialogo_versiones = Some(DialogoVersiones::default());
+                }
+                if ui
+                    .button(t::ARCHIVO_REFERENCIAS)
+                    .on_hover_text(t::REFERENCIAS_AYUDA)
+                    .clicked()
+                {
+                    let mut v = VentanaReferencias::default();
+                    // Sin referencias, lo primero es elegir el archivo.
+                    if self.doc.proyecto.referencias.is_empty() {
+                        v.elegir_archivo(frame, &mut self.doc);
+                    }
+                    self.ventana_referencias = Some(v);
                 }
                 ui.separator();
                 ui.menu_button(t::MENU_EXPORTAR, |ui| {
@@ -2296,6 +2311,7 @@ impl eframe::App for AppGarlopa {
             // Proyecto nuevo, abierto o recuperado.
             self.al_cambiar_proyecto();
             self.dialogo_versiones = None;
+            self.ventana_referencias = None;
         }
 
         self.controles_simulacion(&ctx);
@@ -2347,6 +2363,11 @@ impl eframe::App for AppGarlopa {
                 dialogo_versiones::Resultado::Guardar => self.archivo.pedir(Pedido::Guardar),
                 dialogo_versiones::Resultado::Restaurada => self.al_cambiar_proyecto(),
             }
+        }
+        if let Some(v) = &mut self.ventana_referencias
+            && !v.mostrar(&ctx, frame, &mut self.doc, &self.paleta)
+        {
+            self.ventana_referencias = None;
         }
         if self.mostrar_preferencias {
             self.ventana_preferencias(&ctx);

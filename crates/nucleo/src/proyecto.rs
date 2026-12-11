@@ -78,6 +78,9 @@ pub struct Proyecto {
     /// Pasos de armado (ESPECIFICACION 7.6).
     #[serde(default)]
     pub instrucciones: Vec<crate::instrucciones::Paso>,
+    /// Mallas importadas para calcar (ESPECIFICACION 10). Su malla va aparte en el archivo.
+    #[serde(default)]
+    pub referencias: Vec<crate::referencia::Referencia>,
     /// Próximo id libre. Nunca retrocede, ni al deshacer: un id no se reutiliza.
     #[serde(default = "primer_id")]
     siguiente_id: u64,

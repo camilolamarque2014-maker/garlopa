@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actualizacion;
+mod adaptador;
 mod anotaciones;
 mod app;
 mod archivo;
@@ -65,6 +66,7 @@ fn main() -> std::process::ExitCode {
     let opciones = eframe::NativeOptions {
         viewport: ventana,
         renderer: eframe::Renderer::Wgpu,
+        wgpu_options: adaptador::configuracion(),
         ..Default::default()
     };
 

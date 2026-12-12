@@ -26,7 +26,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # El .deb, en la Ubuntu de las PCs de la escuela (24.04): lleva como mínima la glibc
+          # del sistema donde se compiló, y ubuntu-latest va a pasar a 26.04.
+          - os: ubuntu-24.04
             formato: deb
           # El AppImage se arma en la Ubuntu más vieja que ofrece GitHub: lleva la glibc
           # del sistema donde se compiló como mínima, y así anda en más distribuciones.
@@ -56,6 +58,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends file desktop-file-utils
           # linuxdeploy es a su vez un AppImage: sin FUSE en el runner, que se extraiga y corra.
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+          # cargo-packager 0.11.8 baja el AppRun con permisos 0764 (solo si no está), y el
+          # appimagetool nuevo rechaza un AppRun que los demás no pueden ejecutar. Se baja
+          # antes, de la misma dirección que usa cargo-packager, con 0755.
+          mkdir -p ~/.cache/.cargo-packager/AppImage
+          curl -fsSL -o ~/.cache/.cargo-packager/AppImage/AppRun-x86_64 \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 ~/.cache/.cargo-packager/AppImage/AppRun-x86_64
 
       - uses: Swatinem/rust-cache@v2
         with:

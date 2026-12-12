@@ -20,7 +20,9 @@ render = { path = "crates/render" }
 
 # "persistence": recuerda tamaño de ventana y preferencias (tema) entre sesiones.
 eframe = { version = "=0.38.0", features = ["persistence"] }
-egui = "=0.38.0"
+# monochrome_emoji_fonts: los íconos (👁, 🔒, 📦…) vienen con la app. Sin eso egui los busca
+# en las fuentes del sistema, y una Ubuntu sin fuente de emojis muestra un cuadrado.
+egui = { version = "=0.38.0", features = ["monochrome_emoji_fonts"] }
 egui_dock = { version = "=0.23.0", features = ["serde"] }
 wgpu = "=30.0.2"
 rapier3d = "=0.36.1"

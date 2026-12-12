@@ -1,100 +1,189 @@
-"""Genera el ícono PROVISORIO de Garlopa (hasta que haya un logo de verdad).
+"""Genera los íconos de Garlopa desde el logo (garlopa.svg, diseño de Camilo).
 
-Dibuja un cepillo de carpintero (garlopa) de perfil sobre un cuadrado redondeado color
-madera, y guarda:
+Guarda, en esta carpeta:
   - garlopa-<lado>.png para 16, 24, 32, 48, 64, 128, 256 y 512 px (Linux, ventana);
-  - garlopa.ico con 16 a 256 px (Windows).
+  - garlopa.ico con 16 a 256 px (Windows: el .exe, el instalador y los archivos .garlopa).
 
-El mismo ícono se usa para la app y para los archivos .garlopa.
+El SVG lo dibuja Chrome o Edge sin ventana (headless), cada tamaño por separado: así el
+navegador suaviza los bordes al tamaño final, que a 16 px queda más nítido que achicar una
+imagen grande. No hace falta instalar nada más: los PNG y el ICO se escriben acá mismo.
 
-Uso (necesita Pillow):  python3 empaquetado/icono/generar_icono.py
-Cuando exista el logo, reemplazar estos PNG/ICO por los del diseño (mismos nombres).
+Uso:  python empaquetado/icono/generar_icono.py
+      (o con GARLOPA_NAVEGADOR=ruta/al/chrome si no lo encuentra solo)
 """
 
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
-
 LADOS = [16, 24, 32, 48, 64, 128, 256, 512]
-GRANDE = 1024  # se dibuja grande y se achica, para que los bordes salgan suaves
+EN_EL_ICO = [16, 24, 32, 48, 64, 128, 256]
+SEPARACION = 8
 CARPETA = Path(__file__).resolve().parent
+LOGO = CARPETA / "garlopa.svg"
+
+NAVEGADORES = [
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    "google-chrome",
+    "chromium",
+    "chromium-browser",
+    "microsoft-edge",
+]
 
 
-def p(x, y):
-    """Coordenadas en fracción del lado a píxeles."""
-    return (x * GRANDE, y * GRANDE)
+def navegador():
+    for n in [os.environ.get("GARLOPA_NAVEGADOR")] + NAVEGADORES:
+        if n and (Path(n).is_file() or shutil.which(n)):
+            return n
+    sys.exit("No encontré Chrome ni Edge: pasá la ruta en GARLOPA_NAVEGADOR.")
 
 
-def fondo():
-    img = Image.new("RGBA", (GRANDE, GRANDE), (0, 0, 0, 0))
-    # Degradé vertical color madera.
-    arriba, abajo = (214, 160, 98), (150, 96, 46)
-    degrade = Image.new("RGBA", (GRANDE, GRANDE))
-    d = ImageDraw.Draw(degrade)
-    for y in range(GRANDE):
-        f = y / (GRANDE - 1)
-        c = tuple(round(a + (b - a) * f) for a, b in zip(arriba, abajo))
-        d.line([(0, y), (GRANDE, y)], fill=c + (255,))
-    # Vetas suaves (en una capa aparte, para que se mezclen con el degradé).
-    capa_vetas = Image.new("RGBA", (GRANDE, GRANDE), (0, 0, 0, 0))
-    vetas = ImageDraw.Draw(capa_vetas)
-    for i, y0 in enumerate([0.14, 0.27, 0.41, 0.80, 0.91]):
-        caja = [p(-0.3, y0 - 0.05), p(1.3, y0 + 0.06 + 0.01 * i)]
-        vetas.arc(caja, 195, 345, fill=(110, 66, 28, 55), width=GRANDE // 110)
-    degrade.alpha_composite(capa_vetas)
-    mascara = Image.new("L", (GRANDE, GRANDE), 0)
-    ImageDraw.Draw(mascara).rounded_rectangle(
-        [p(0.02, 0.02), p(0.98, 0.98)], radius=GRANDE * 0.21, fill=255
+def dibujar(carpeta):
+    """Todos los tamaños en una sola captura, uno al lado del otro y desde y = 0."""
+    x, imgs = 0, []
+    for lado in LADOS:
+        imgs.append(
+            f'<img src="{LOGO.as_uri()}" width="{lado}" height="{lado}" '
+            f'style="position:absolute;left:{x}px;top:0">'
+        )
+        x += lado + SEPARACION
+    pagina = carpeta / "iconos.html"
+    pagina.write_text(
+        "<!DOCTYPE html><html><body style='margin:0;background:transparent'>"
+        + "".join(imgs)
+        + "</body></html>",
+        encoding="utf-8",
     )
-    img.paste(degrade, (0, 0), mascara)
-    return img
-
-
-def cepillo():
-    capa = Image.new("RGBA", (GRANDE, GRANDE), (0, 0, 0, 0))
-    d = ImageDraw.Draw(capa)
-    crema = (255, 246, 230, 255)
-    acero = (196, 206, 216, 255)
-    acero_oscuro = (120, 132, 146, 255)
-
-    # Hierro (cuchilla) inclinado, asomando por arriba.
-    d.polygon([p(0.43, 0.63), p(0.50, 0.63), p(0.40, 0.30), p(0.33, 0.30)], fill=acero)
-    d.polygon([p(0.40, 0.30), p(0.33, 0.30), p(0.335, 0.27), p(0.395, 0.27)], fill=acero_oscuro)
-    # Cuerpo: bloque largo con los extremos achaflanados arriba.
-    d.polygon(
-        [p(0.12, 0.72), p(0.88, 0.72), p(0.88, 0.62), p(0.84, 0.57),
-         p(0.16, 0.57), p(0.12, 0.62)],
-        fill=crema,
+    captura = carpeta / "iconos.png"
+    subprocess.run(
+        [
+            navegador(),
+            "--headless",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            "--force-device-scale-factor=1",
+            "--default-background-color=00000000",
+            "--allow-file-access-from-files",
+            f"--window-size={x},{max(LADOS)}",
+            f"--screenshot={captura}",
+            pagina.as_uri(),
+        ],
+        check=True,
+        capture_output=True,
     )
-    # Mango de atrás (cerrado, con agujero).
-    d.rounded_rectangle([p(0.17, 0.37), p(0.33, 0.60)], radius=GRANDE * 0.06, fill=crema)
-    d.rounded_rectangle([p(0.215, 0.425), p(0.285, 0.545)], radius=GRANDE * 0.03,
-                        fill=(0, 0, 0, 0))
-    # Pomo de adelante.
-    d.ellipse([p(0.67, 0.43), p(0.79, 0.55)], fill=crema)
-    d.rectangle([p(0.70, 0.50), p(0.76, 0.58)], fill=crema)
-    # Viruta que sale por la boca.
-    d.arc([p(0.50, 0.44), p(0.62, 0.56)], 170, 80, fill=crema, width=GRANDE // 40)
+    return leer_png(captura.read_bytes())
 
-    # Sombra suave debajo, para que se despegue del fondo.
-    alfa = capa.split()[3]
-    sombra = Image.new("RGBA", capa.size, (60, 34, 12, 0))
-    sombra.putalpha(alfa.point(lambda a: a * 0.45))
-    sombra = sombra.filter(ImageFilter.GaussianBlur(GRANDE * 0.012))
-    resultado = Image.new("RGBA", capa.size, (0, 0, 0, 0))
-    resultado.alpha_composite(sombra, (0, round(GRANDE * 0.015)))
-    resultado.alpha_composite(capa)
-    return resultado
+
+def leer_png(datos):
+    """Un PNG de 8 bits RGB o RGBA sin entrelazar (como los que guarda el navegador)."""
+    assert datos[:8] == b"\x89PNG\r\n\x1a\n", "no es un PNG"
+    i, comprimido = 8, b""
+    while i < len(datos):
+        largo, tipo = struct.unpack(">I4s", datos[i : i + 8])
+        cuerpo = datos[i + 8 : i + 8 + largo]
+        if tipo == b"IHDR":
+            ancho, alto, bits, color, _, _, entrelazado = struct.unpack(">IIBBBBB", cuerpo)
+            assert bits == 8 and color in (2, 6) and entrelazado == 0, (bits, color)
+        elif tipo == b"IDAT":
+            comprimido += cuerpo
+        i += 12 + largo
+    canales = 4 if color == 6 else 3
+    crudo = zlib.decompress(comprimido)
+    fila = ancho * canales
+    pixeles, previa, j = bytearray(), bytearray(fila), 0
+    for _ in range(alto):
+        filtro, linea = crudo[j], bytearray(crudo[j + 1 : j + 1 + fila])
+        j += 1 + fila
+        for k in range(fila):
+            a = linea[k - canales] if k >= canales else 0
+            b = previa[k]
+            c = previa[k - canales] if k >= canales else 0
+            if filtro == 1:
+                linea[k] = (linea[k] + a) & 255
+            elif filtro == 2:
+                linea[k] = (linea[k] + b) & 255
+            elif filtro == 3:
+                linea[k] = (linea[k] + (a + b) // 2) & 255
+            elif filtro == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pred = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                linea[k] = (linea[k] + pred) & 255
+        pixeles += linea
+        previa = linea
+    if canales == 3:
+        pixeles = bytearray(
+            b for n in range(0, len(pixeles), 3) for b in (*pixeles[n : n + 3], 255)
+        )
+    return ancho, alto, pixeles
+
+
+def recortar(imagen, x0, lado):
+    ancho, _, px = imagen
+    return b"".join(
+        bytes(px[(y * ancho + x0) * 4 : (y * ancho + x0 + lado) * 4]) for y in range(lado)
+    )
+
+
+def png(lado, rgba):
+    def bloque(tipo, cuerpo):
+        return (
+            struct.pack(">I", len(cuerpo))
+            + tipo
+            + cuerpo
+            + struct.pack(">I", zlib.crc32(tipo + cuerpo) & 0xFFFFFFFF)
+        )
+
+    filas = b"".join(b"\x00" + rgba[y * lado * 4 : (y + 1) * lado * 4] for y in range(lado))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + bloque(b"IHDR", struct.pack(">IIBBBBB", lado, lado, 8, 6, 0, 0, 0))
+        + bloque(b"IDAT", zlib.compress(filas, 9))
+        + bloque(b"IEND", b"")
+    )
+
+
+def bmp_del_ico(lado, rgba):
+    """Imagen de ícono clásica: BGRA de abajo hacia arriba, más la máscara AND (vacía)."""
+    cabecera = struct.pack("<IiiHHIIiiII", 40, lado, lado * 2, 1, 32, 0, 0, 0, 0, 0, 0)
+    bgra = bytearray()
+    for y in reversed(range(lado)):
+        for x in range(lado):
+            r, g, b, a = rgba[(y * lado + x) * 4 : (y * lado + x) * 4 + 4]
+            bgra += bytes((b, g, r, a))
+    fila_mascara = ((lado + 31) // 32) * 4
+    return cabecera + bytes(bgra) + bytes(fila_mascara * lado)
+
+
+def ico(imagenes):
+    """Los de 256 px van en PNG (como los guarda Windows); los demás, en BMP."""
+    cuerpos = [png(l, d) if l >= 256 else bmp_del_ico(l, d) for l, d in imagenes]
+    salida = struct.pack("<HHH", 0, 1, len(imagenes))
+    lugar = 6 + 16 * len(imagenes)
+    for (lado, _), cuerpo in zip(imagenes, cuerpos):
+        medida = 0 if lado >= 256 else lado
+        salida += struct.pack("<BBBBHHII", medida, medida, 0, 0, 1, 32, len(cuerpo), lugar)
+        lugar += len(cuerpo)
+    return salida + b"".join(cuerpos)
 
 
 def main():
-    img = fondo()
-    img.alpha_composite(cepillo())
+    with tempfile.TemporaryDirectory() as carpeta:
+        imagen = dibujar(Path(carpeta))
+    x, por_lado = 0, {}
     for lado in LADOS:
-        img.resize((lado, lado), Image.LANCZOS).save(CARPETA / f"garlopa-{lado}.png")
-    img.resize((256, 256), Image.LANCZOS).save(
-        CARPETA / "garlopa.ico", sizes=[(s, s) for s in [16, 24, 32, 48, 64, 128, 256]]
-    )
+        por_lado[lado] = recortar(imagen, x, lado)
+        x += lado + SEPARACION
+        (CARPETA / f"garlopa-{lado}.png").write_bytes(png(lado, por_lado[lado]))
+    (CARPETA / "garlopa.ico").write_bytes(ico([(l, por_lado[l]) for l in EN_EL_ICO]))
     print(f"Íconos guardados en {CARPETA}")
 
 

@@ -1,4 +1,4 @@
-# Especificación funcional: Garlopa (nombre provisorio)
+# Especificación funcional: Garlopa
 
 App de escritorio para diseñar muebles de madera maciza y de placa, probarlos con simulación y sacar despiece y planos listos para el taller.
 

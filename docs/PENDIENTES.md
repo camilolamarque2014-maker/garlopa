@@ -10,7 +10,7 @@ Lo que falta para repartirla en la escuela (anotado el 2026-12-11, con las fases
 2. ~~**Compilar para Linux**~~ Hecho el 2026-12-11 en WSL (Ubuntu 26.04): clippy y los tests pasan, y el `.deb` y el AppImage se arman, se instalan y abren (con WSLg, por software). Ese `.deb` pide la glibc de la 26.04, así que no sirve para repartir: el de las PCs de la escuela lo arma el CI en ubuntu-24.04. Falta abrirlos en una Ubuntu 24.04 de verdad (punto 4).
 3. **Publicar la 0.2.0 y probar la actualización de punta a punta.** Instalar la 0.1.0 (`version_vieja\garlopa_0.1.0_x64-setup.exe`), publicar main y la etiqueta `v0.2.0`, y ver que avise, baje, instale y vuelva a abrir (ver «Actualizaciones: lo que falta»).
 4. **Probarla en las PCs de la escuela.** Una PC vieja con Windows 11 y una con Ubuntu 24.04: instalar, abrir un `.garlopa` con doble clic, desinstalar, medir los FPS con muchas piezas (F12) y probar el respaldo GL en una placa vieja (ver «Instaladores: probarlos en las PCs de la escuela» y «Medir con ~500 piezas en una PC de referencia real»).
-5. **Logo definitivo.** El nombre ya quedó: «Garlopa» (decidido el 2026-12-11). Falta el logo, que diseña Camilo (ver «Logo definitivo»).
+5. ~~**Nombre y logo.**~~ Hecho el 2026-12-11: el nombre queda «Garlopa» y el ícono es el logo de Camilo (`empaquetado/icono/garlopa.svg`).
 6. **Firmar el instalador (opcional).** Sin firma, Windows muestra «editor desconocido» la primera vez. Cuesta un certificado. Mientras tanto, el README y el manual (1. Primer uso → Instalar) explican cómo pasar el aviso («Más información» → «Ejecutar de todas formas»).
 7. **Probar el render con Blender en otras versiones** (3.6 y 4.x) y desde el AppImage (ver «Render con Blender: probarlo»).
 
@@ -33,8 +33,7 @@ El resto de esta lista son mejoras: no impiden usarla.
 - **Preferencias: precisión de las medidas** (Fase 6, entrega 3 → más adelante). La caja de medidas y las cotas muestran hasta décimas de mm, fijo. Ver si hace falta elegirlo.
 
 - **Editor completo de materiales propios** (Fase 1 → Fase 6). Hoy se cambian nombre, color, densidad y notas. Faltan los datos mecánicos, la veta para el shader, e importar y exportar un material suelto.
-- **Instaladores: lo que falta** (0.1 → Fase 8). Firmar el `.exe` (sin firma, Windows avisa «editor desconocido» y SmartScreen lo frena la primera vez). Probar el `.deb` en una Ubuntu 24.04 limpia y el `.exe` en una PC vieja con Windows 11 (incluido el respaldo GL). El id provisorio `io.github.garlopa` se cambia con el nombre definitivo.
-- **Logo definitivo** (Fase 1 → Fase 8). Camilo lo diseña. Formato pedido: **SVG cuadrado** (lienzo de 512 × 512 o 1024 × 1024), con los textos pasados a curvas, sin imágenes incrustadas y con fondo transparente donde no haya dibujo. Si el diseño tiene detalles finos, conviene una versión simplificada para 16 a 32 px. De ahí se generan los PNG (Linux) y el ICO (Windows) con los mismos nombres de `empaquetado/icono`.
+- **Instaladores: lo que falta** (0.1 → Fase 8). Firmar el `.exe` (sin firma, Windows avisa «editor desconocido» y SmartScreen lo frena la primera vez). Probar el `.deb` en una Ubuntu 24.04 limpia y el `.exe` en una PC vieja con Windows 11 (incluido el respaldo GL). El id `io.github.garlopa` queda (ver DECISIONES, «El nombre queda: Garlopa»).
 - **Miniatura del proyecto en el explorador de archivos** (Fase 1 → Fase 8). El `.garlopa` ya trae `miniatura.png`; un "thumbnailer" de GNOME (y un manejador de vistas previas en Windows) podría mostrarla en lugar del ícono.
 
 ## Modelado

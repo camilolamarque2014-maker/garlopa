@@ -775,3 +775,8 @@ Los anclajes de las plantillas ahora se dan desde la esquina de la caja, en los 
 **Qué:** «Garlopa» deja de ser un nombre provisorio. El identificador del paquete sigue siendo `io.github.garlopa` (`crates/app/Cargo.toml`).
 
 **Por qué:** lo decidió Camilo. El identificador no se cambia porque las instalaciones de la 0.1.0 lo usan para actualizarse y para abrir los `.garlopa`. Como no se publica en Flathub, no hace falta que coincida con la cuenta de GitHub.
+
+## 2026-12-11 · Ícono: el logo de Garlopa
+**Qué:** el ícono provisorio (dibujado con Pillow) se reemplaza por el logo que diseñó Camilo: un cepillo de carpintero blanco sobre un cuadrado redondeado negro. El original venía de un calco automático de Illustrator (Image Trace), con un cuadrado blanco en el borde del lienzo y contornos blancos que se veían en fondos oscuros. Se guarda limpio, solo con las formas negras y blancas, en `empaquetado/icono/garlopa.svg`. `generar_icono.py` arma desde ahí los PNG (16 a 512 px) y el ICO (16 a 256 px).
+
+**Por qué:** el SVG lo dibuja Chrome o Edge sin ventana, cada tamaño por separado, y el script escribe los PNG y el ICO con la biblioteca estándar de Python. Así no hace falta instalar Pillow ni un conversor de SVG, y a 16 px queda más nítido que achicar una imagen grande. En el ICO, el de 256 px va en PNG y los demás en BMP de 32 bits, como los guarda Windows.

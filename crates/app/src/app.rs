@@ -2612,9 +2612,21 @@ fn cargar_todas_las_plantillas(doc: &mut Documento) {
     let Ok(plantillas) = nucleo::plantillas::incluidas() else {
         return;
     };
-    let material = IdMaterial::from("melamina");
     for p in plantillas {
         let mut valores = p.valores_por_defecto();
+        let material = if p.tipo == nucleo::plantillas::TipoPlantilla::Macizo {
+            if let Some((_, extra)) = crate::documento::MACIZO_DE_PRUEBA
+                .iter()
+                .find(|(id, _)| *id == p.id)
+            {
+                for (k, v) in *extra {
+                    valores.insert((*k).to_owned(), *v);
+                }
+            }
+            IdMaterial::from("pino_elliottii_taeda")
+        } else {
+            IdMaterial::from("melamina")
+        };
         for q in &p.parametros {
             if q.valor.is_none()
                 && !q.opcional

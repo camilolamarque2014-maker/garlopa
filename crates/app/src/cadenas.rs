@@ -2228,8 +2228,9 @@ pub const PLANTILLA_SIN_VALOR: &str = "* Medida sin valor por defecto: no encont
 pub const PLANTILLA_SIN_FUENTE: &str = "Sin fuente: escribí la medida que uses en tu taller.";
 pub const PLANTILLA_RESTABLECER: &str = "Volver a los valores por defecto";
 pub const PLANTILLA_OPCIONAL: &str = "(opcional)";
-pub const PLANTILLA_NO_ENTRA_ANCHO: &str = "Con ese ancho no queda lugar entre los laterales.";
-pub const PLANTILLA_NO_ENTRA_ALTO: &str = "Con ese alto no queda lugar entre el zócalo y el techo.";
+pub const PLANTILLA_NO_ENTRA_ANCHO: &str =
+    "Con ese ancho no queda lugar entre los laterales (o entre las patas).";
+pub const PLANTILLA_NO_ENTRA_ALTO: &str = "Con ese alto no entran las piezas: revisá el alto, los espesores y las alturas de los travesaños.";
 pub const PLANTILLA_NO_ENTRA_PROFUNDIDAD: &str =
     "Con esa profundidad no queda lugar para el fondo.";
 pub const PLANTILLA_NO_ENTRA_PUERTAS: &str = "Con esa luz las puertas quedan sin ancho.";
@@ -2240,6 +2241,9 @@ pub const PLANTILLA_NO_ENTRA_BARRAL: &str =
     "El barral tiene que quedar entre el piso y el techo del placard.";
 pub const PLANTILLA_NO_ENTRA_CABECERA: &str =
     "La cabecera tiene que ser más alta que el borde de los laterales.";
+pub const PLANTILLA_NO_ENTRA_ESPIGA: &str = "La espiga no entra en la pata: el retiro más el espesor del faldón (o del travesaño) no puede pasar la sección de la pata, y la tabla que la recibe tiene que tener lugar para la caja.";
+pub const PLANTILLA_NO_ENTRA_ESTANTES: &str =
+    "Los estantes no entran entre la base y el techo: probá con menos estantes o menos separación.";
 
 pub fn plantilla_datos_rotos(detalle: &str) -> String {
     format!("No se pudieron leer las plantillas: {detalle}")

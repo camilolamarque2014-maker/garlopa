@@ -756,3 +756,17 @@ Al compilar y abrir la app por primera vez en Linux (WSL, Ubuntu 26.04) aparecie
 - **La grilla como bloques grises.** Sin placa de video accesible (WSL, máquina virtual, Linux sin driver) wgpu elige lavapipe, el Vulkan por software de Mesa, que dibuja mal las líneas. El GL por software de Mesa (llvmpipe) las dibuja bien. `crates/app/src/adaptador.rs` elige el adaptador como wgpu en alto rendimiento (dedicada, integrada, virtual) pero, entre los que dibujan con el procesador, deja Vulkan último. En la PC de desarrollo sigue eligiendo la RTX 2060 por Vulkan.
 
 También en el CI (`release.yml`): el `.deb` se arma en ubuntu-24.04 y no en ubuntu-latest (que va a pasar a 26.04 y subiría la glibc mínima), y el AppRun que usa cargo-packager 0.11.8 se baja antes con permisos 0755, porque el appimagetool de noviembre de 2026 rechaza el 0744 que deja cargo-packager.
+
+## 2026-12-11 · Plantillas de macizo (Fase 7)
+**Qué:** las ocho plantillas de macizo (mesa, banco, taburete, silla simple, mesa de luz, biblioteca, escalera de tres peldaños y caja con tapa) se arman en `nucleo::plantillas::macizo`, con las uniones de `data/ensambles.json`:
+- Patas con caja y espiga ciega a la tapa o al asiento, y faldones y travesaños con caja y espiga a las patas. La espiga tiene un tercio del espesor (Fairham). La caja llega a 7/8 del ancho de la pieza que la recibe, menos la holgura del fondo (Fairham, Caspar). Cuando dos faldones entran a la misma altura por caras vecinas de una pata, la espiga se acorta para que las cajas no se crucen (criterio del proyecto).
+- El faldón baja 12,7 mm (½", el mínimo de Caspar entre la punta y el diente) de la punta de la pata, porque el diente no se dibuja. Decidido con Camilo. Por eso la tapa no apoya en los faldones sino en las patas, cada una con su espiga.
+- Biblioteca: base y techo en rebaje, estantes en ranura, a un tercio del espesor (Rodriguez). El fondo va atornillado y lleva un anclaje arriba.
+- Caja: uniones de dedos en las esquinas, el fondo en un rebaje y la tapa apoyada (no hay datos de bisagras para una caja así).
+- Mesa de luz: cajones embutidos entre las patas, con correderas. Un taco pegado al faldón lleva la guía hasta la cara de adentro de la pata. El costado del cajón cubre la corredera desde la pata y no más, así la guía es la cara más grande y lo que se mueve es el cajón.
+- Uniones a tope (travesaño central del banco, costados del cajón): tarugos si hay uno para ese espesor; si no, encolado. Los peldaños van atornillados, porque pegados la veta cruzaría la de la zanca en toda la pedada.
+- Silla y escalera son versiones simplificadas (decidido con Camilo): asiento horizontal, y zancas de tres tablas paradas. Lo que falta está en PENDIENTES.
+
+Los anclajes de las plantillas ahora se dan desde la esquina de la caja, en los ejes del mundo, y se pasan a los ejes de la pieza al armar. Antes se daban en los ejes de la pieza, que `Pieza::desde_caja` ordena por medida.
+
+**Por qué:** las medidas que no tienen fuente (espesores, retiros, vuelos) quedan sin valor para que las escriba el usuario, como en las de placa. Las que son una forma de armar y no un dato (alto y altura de los travesaños, altura del estante) llevan un valor con la nota «No es un dato técnico: es un punto de partida…».

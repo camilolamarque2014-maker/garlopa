@@ -15,6 +15,7 @@ mod versiones;
 
 pub use acomodar::Alineacion;
 pub use anotaciones::Anotacion;
+pub(crate) use plantillas::MACIZO_DE_PRUEBA;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

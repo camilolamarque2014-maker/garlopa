@@ -3,7 +3,7 @@
   "id": "caja_con_tapa",
   "nombre": "Caja con tapa",
   "tipo": "macizo",
-  "descripcion": "Caja de cuatro lados con fondo en ranura y tapa con bisagras.",
+  "descripcion": "Caja de cuatro lados con uniones de dedos, fondo en un rebaje y tapa apoyada.",
   "parametros": [
     {
       "id": "largo",

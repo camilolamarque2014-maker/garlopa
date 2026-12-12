@@ -122,6 +122,74 @@ impl Documento {
     }
 }
 
+/// Medidas de prueba de las plantillas de macizo (no son datos), para los tests y para
+/// `GARLOPA_PLANTILLA=todas`.
+pub(crate) const MACIZO_DE_PRUEBA: &[(&str, &[(&str, f64)])] = &[
+    (
+        "mesa",
+        &[
+            ("espesor_faldon", 22.0),
+            ("retiro_faldon", 6.0),
+            ("vuelo_tapa", 50.0),
+        ],
+    ),
+    (
+        "banco",
+        &[
+            ("ancho", 300.0),
+            ("espesor_asiento", 30.0),
+            ("seccion_pata", 45.0),
+            ("vuelo_asiento", 40.0),
+            ("espesor_travesano", 22.0),
+        ],
+    ),
+    (
+        "taburete",
+        &[
+            ("lado_asiento", 350.0),
+            ("seccion_pata", 40.0),
+            ("espesor_asiento", 30.0),
+            ("vuelo_asiento", 20.0),
+            ("espesor_travesano", 20.0),
+        ],
+    ),
+    (
+        "silla_simple",
+        &[
+            ("ancho_asiento", 420.0),
+            ("alto_respaldo", 400.0),
+            ("seccion_pata", 40.0),
+            ("espesor_asiento", 22.0),
+            ("espesor_travesano", 20.0),
+            ("retiro_faldon", 5.0),
+            ("vuelo_asiento", 15.0),
+        ],
+    ),
+    (
+        "mesa_de_luz",
+        &[
+            ("seccion_pata", 40.0),
+            ("espesor_tapa", 20.0),
+            ("espesor_tabla", 18.0),
+            ("retiro_faldon", 4.0),
+            ("vuelo_tapa", 15.0),
+            ("espesor_fondo", 3.0),
+        ],
+    ),
+    (
+        "biblioteca",
+        &[("espesor_tabla", 20.0), ("espesor_fondo", 3.0)],
+    ),
+    (
+        "escalera_3_peldanos",
+        &[("ancho", 400.0), ("espesor_tabla", 20.0)],
+    ),
+    (
+        "caja_con_tapa",
+        &[("espesor_tabla", 12.0), ("espesor_fondo", 4.0)],
+    ),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -341,5 +409,82 @@ mod tests {
             )
             .unwrap_or_else(|e| panic!("{id}: {e}"));
         }
+    }
+    /// Las plantillas de macizo, en pino y con medidas de prueba: entran sin avisos ni
+    /// choques al abrir, no vuelcan vacías y salen los planos. Con el cajón abierto y la
+    /// carga del ensayo adentro, la mesa de luz vuelca, como la cajonera suelta (va contra
+    /// la pared o anclada: el panel lo dice); las demás no.
+    #[test]
+    fn las_plantillas_de_macizo_entran_sin_avisos() {
+        let dibujo = nucleo::dibujo::Dibujo::incluido().unwrap_or_else(|e| panic!("{e}"));
+        let medidor = exportar::planos::Medidor::nuevo().unwrap_or_else(|e| panic!("{e}"));
+        let mut fallas = Vec::new();
+        for (id, extra) in super::MACIZO_DE_PRUEBA {
+            let mut doc = documento_con_datos();
+            let plantilla = plantillas::incluidas()
+                .unwrap_or_else(|e| panic!("{e}"))
+                .into_iter()
+                .find(|p| p.id == *id)
+                .unwrap_or_else(|| panic!("falta {id}"));
+            let mut valores = plantilla.valores_por_defecto();
+            for (k, v) in *extra {
+                valores.insert((*k).to_owned(), *v);
+            }
+            doc.insertar_plantilla(
+                &plantilla,
+                &valores,
+                &IdMaterial::from("pino_elliottii_taeda"),
+            )
+            .unwrap_or_else(|e| panic!("{id}: {e:?}"));
+            doc.actualizar_avisos();
+            if !doc.avisos().is_empty() {
+                fallas.push(format!("{id}: {:#?}", doc.avisos()));
+            }
+            let moviles = simulacion::cinematica::moviles(&doc.proyecto);
+            let choques = simulacion::choques::barrido(&doc.proyecto, &moviles);
+            if !choques.is_empty() {
+                let nombres: Vec<(&nucleo::IdPieza, &str)> = doc
+                    .proyecto
+                    .piezas
+                    .iter()
+                    .map(|(i, p)| (i, p.nombre.as_str()))
+                    .collect();
+                fallas.push(format!("{id} choca al abrir: {choques:?} {nombres:?}"));
+            }
+            let datos = crate::simulador::datos_vuelco(&doc);
+            let abiertos = Escenarios {
+                abiertos: true,
+                carga_cajon: true,
+                ..Escenarios::default()
+            };
+            for (escenarios, vuelca) in [
+                (Escenarios::default(), false),
+                (abiertos, *id == "mesa_de_luz"),
+            ] {
+                let estado = vuelco::vuelco(&doc.proyecto, &datos, escenarios)
+                    .unwrap_or_else(|e| panic!("{id}: {e:?}"))
+                    .estado;
+                let bien = if vuelca {
+                    estado == EstadoVuelco::Vuelca
+                } else {
+                    matches!(estado, EstadoVuelco::NoVuelca | EstadoVuelco::Anclado)
+                };
+                if !bien {
+                    fallas.push(format!("{id} ({escenarios:?}): {estado:?}"));
+                }
+            }
+            exportar::planos::armar(
+                &exportar::planos::EntradaPlanos {
+                    proyecto: &doc.proyecto,
+                    dibujo: &dibujo,
+                    planos: &doc.proyecto.planos,
+                    rotulo: std::collections::HashMap::new(),
+                    por_pieza: None,
+                },
+                &medidor,
+            )
+            .unwrap_or_else(|e| panic!("{id}: {e}"));
+        }
+        assert!(fallas.is_empty(), "{}", fallas.join("\n"));
     }
 }

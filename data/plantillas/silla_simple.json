@@ -58,7 +58,8 @@
       "unidad": "grados",
       "fuente": "Popular Woodworking, extracto del capítulo 4 «Developing designs», pp. 135–142 (sillas y mesas), https://popularwoodworking.com/wp-content/uploads/2010/10/Drafting_Design_Drawing_Tables.pdf",
       "tipo_fuente": "secundaria",
-      "nota": "Lang: el asiento no tiene que ser horizontal; más bajo atrás, entre 1° y 5° (entre 1/2 y 1 pulgada de diferencia)."
+      "nota": "Lang: el asiento no tiene que ser horizontal; más bajo atrás, entre 1° y 5° (entre 1/2 y 1 pulgada de diferencia). Opcional: la plantilla todavía arma el asiento horizontal (las piezas inclinadas no se unen solas); queda para inclinarlo a mano.",
+      "opcional": true
     },
     {
       "id": "seccion_pata",
@@ -70,6 +71,72 @@
       "fuente": null,
       "tipo_fuente": null,
       "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "espesor_asiento",
+      "nombre": "Espesor del asiento",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número: depende de la luz entre patas. Lo controla la simulación de flexión."
+    },
+    {
+      "id": "espesor_travesano",
+      "nombre": "Espesor de los travesaños",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "alto_faldon",
+      "nombre": "Alto de los faldones del asiento",
+      "valor": 76,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
+    },
+    {
+      "id": "retiro_faldon",
+      "nombre": "Retiro del faldón respecto de la cara de la pata",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor. Es una decisión de diseño; tiene que dejar lugar para la caja de la espiga dentro de la pata."
+    },
+    {
+      "id": "vuelo_asiento",
+      "nombre": "Vuelo del asiento sobre las patas",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor. Tiene que ser de al menos medio milímetro: la caja de la espiga de la pata no puede llegar al borde del asiento."
+    },
+    {
+      "id": "alto_travesano_respaldo",
+      "nombre": "Alto de los travesaños del respaldo",
+      "valor": 60,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
     }
   ]
 }

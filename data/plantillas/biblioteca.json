@@ -47,7 +47,8 @@
       "unidad": "mm",
       "fuente": "Woodbin, «Shelf design guidelines» (woodbin.com/?p=1129)",
       "tipo_fuente": "secundaria",
-      "nota": "Woodbin: entre 8 y 12 pulgadas (203 a 305 mm) es lo común en bibliotecas (de 7 a 15 en general). Separación mayor abajo y menor arriba, para que no quede pesada arriba. Medir los libros."
+      "nota": "Woodbin: entre 8 y 12 pulgadas (203 a 305 mm) es lo común en bibliotecas (de 7 a 15 en general). Separación mayor abajo y menor arriba, para que no quede pesada arriba. Medir los libros. Opcional: vacía, los estantes se reparten parejos entre la base y el techo; escrita, van a esa separación desde la base.",
+      "opcional": true
     },
     {
       "id": "estantes",
@@ -70,6 +71,17 @@
       "fuente": null,
       "tipo_fuente": null,
       "nota": "Sin fuente con un número: depende del largo del estante y de la madera. Lo controla la simulación de flexión."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número. Si es de placa, ver data/tableros.json."
     }
   ]
 }

@@ -7,6 +7,7 @@ Lo que trae cada versión de Garlopa, de la más nueva a la más vieja.
 ## 0.2.0 (2026-12-11)
 - Avisa al abrir cuando hay una versión nueva y se actualiza con un clic (Ayuda → Buscar actualizaciones)
 - Plantillas de muebles de placa (bajo mesada, alacena, cajonera, placard, rack de TV, escritorio, cama), con asistente de medidas
+- Plantillas de muebles de madera maciza (mesa, silla, banco, taburete, mesa de luz, biblioteca, escalera y caja), con caja y espiga, dedos, ranuras y rebajes
 - Biblioteca propia de piezas y muebles para reusar
 - Optimizador de cortes de placas y de tablas de macizo, con los diagramas en PDF
 - Instrucciones de armado paso a paso con vista explosionada, en PDF

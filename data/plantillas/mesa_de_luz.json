@@ -70,6 +70,94 @@
       "fuente": null,
       "tipo_fuente": null,
       "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "espesor_tabla",
+      "nombre": "Espesor de faldones, travesaños, estante y cajón",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número. La carga del estante la controla la simulación de flexión."
+    },
+    {
+      "id": "retiro_faldon",
+      "nombre": "Retiro del faldón respecto de la cara de la pata",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor. Es una decisión de diseño; tiene que dejar lugar para la caja de la espiga dentro de la pata."
+    },
+    {
+      "id": "vuelo_tapa",
+      "nombre": "Vuelo de la tapa sobre las patas",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor. Tiene que ser de al menos medio milímetro: la caja de la espiga de la pata no puede llegar al borde de la tapa."
+    },
+    {
+      "id": "alto_faldon",
+      "nombre": "Alto del faldón",
+      "valor": 150,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. Con cajones, es el alto del hueco de los cajones (más los 12,7 mm que el faldón queda por debajo de la punta de la pata)."
+    },
+    {
+      "id": "altura_estante",
+      "nombre": "Altura del estante",
+      "valor": 150,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente. Se mide del piso a la cara de abajo del estante."
+    },
+    {
+      "id": "luz_frentes",
+      "nombre": "Luz entre frentes",
+      "valor": 2,
+      "min": 1,
+      "max": null,
+      "unidad": "mm",
+      "fuente": "Blum Inc., «Concealed hinges» (catálogo, © 2016), CLIP top BLUMOTION 110°, «Minimum reveal table», p. 13. Copia: https://s3.amazonaws.com/s3-absupply-net/pdf/blum_hinge_catalog.pdf",
+      "tipo_fuente": "primaria",
+      "nota": "Se toma la misma luz que entre puertas (ver luz_puertas en bajo_mesada.json). La tabla de Blum es para puertas con bisagra; para frentes de cajón no se encontró un valor propio."
+    },
+    {
+      "id": "luz_corredera",
+      "nombre": "Luz por lado para la corredera",
+      "valor": 12.7,
+      "min": 12.7,
+      "max": 13.5,
+      "unidad": "mm",
+      "fuente": "Accuride, hoja técnica 3832E / 3834E (ver data/herrajes.json → correderas.telescopicas)",
+      "tipo_fuente": "primaria",
+      "nota": "Entre el costado del cajón y el lateral del mueble: 12,7 +0,8/−0 mm."
+    },
+    {
+      "id": "espesor_fondo",
+      "nombre": "Espesor del fondo del cajón",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número. Si es de placa, ver data/tableros.json."
     }
   ]
 }

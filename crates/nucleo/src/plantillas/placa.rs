@@ -642,8 +642,8 @@ pub(super) fn alacena(v: Medidas, h: &DatosHerrajes) -> Result<Armado, ErrorPlan
     Ok(a)
 }
 
-/// Un anclaje en el medio del fondo, arriba (en los ejes del fondo: su ancho, su espesor y
-/// su alto).
+/// Un anclaje en el medio del fondo, arriba, a un espesor del techo (desde la esquina del
+/// fondo, en los ejes del mundo: su ancho, su espesor y su alto).
 fn anclar_atras(a: &mut Armado, c: &Cuerpo) {
     let Some(f) = a.cajas.get(c.fondo) else {
         return;
@@ -878,7 +878,7 @@ pub(super) fn cama_una_plaza(v: Medidas, h: &DatosHerrajes) -> Result<Armado, Er
 }
 
 /// Una cantidad ya validada como entero no negativo.
-fn cantidad(x: f64) -> usize {
+pub(super) fn cantidad(x: f64) -> usize {
     if x.is_finite() && x > 0.0 {
         x as usize
     } else {
@@ -887,7 +887,7 @@ fn cantidad(x: f64) -> usize {
 }
 
 impl Armado {
-    fn caja(
+    pub(super) fn caja(
         &mut self,
         nombre: &str,
         origen: [f64; 3],
@@ -903,7 +903,7 @@ impl Armado {
         self.cajas.len() - 1
     }
 
-    fn unir(&mut self, a: usize, b: usize, p: &Parametros) {
+    pub(super) fn unir(&mut self, a: usize, b: usize, p: &Parametros) {
         self.uniones.push((a, b, p.clone()));
     }
 }

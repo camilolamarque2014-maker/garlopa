@@ -435,6 +435,8 @@ pub fn mensaje_error(plantilla: &Plantilla, e: &ErrorPlantilla) -> String {
             plantillas::NoEntra::Cajones => t::PLANTILLA_NO_ENTRA_CAJONES,
             plantillas::NoEntra::Barral => t::PLANTILLA_NO_ENTRA_BARRAL,
             plantillas::NoEntra::Cabecera => t::PLANTILLA_NO_ENTRA_CABECERA,
+            plantillas::NoEntra::Espiga => t::PLANTILLA_NO_ENTRA_ESPIGA,
+            plantillas::NoEntra::Estantes => t::PLANTILLA_NO_ENTRA_ESTANTES,
         }
         .to_owned(),
         ErrorPlantilla::SinHerraje(tipo) => {

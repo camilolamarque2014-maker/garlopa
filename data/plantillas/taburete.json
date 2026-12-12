@@ -59,6 +59,50 @@
       "fuente": null,
       "tipo_fuente": null,
       "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "espesor_asiento",
+      "nombre": "Espesor del asiento",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número: depende de la luz entre patas. Lo controla la simulación de flexión."
+    },
+    {
+      "id": "vuelo_asiento",
+      "nombre": "Vuelo del asiento sobre las patas",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No se encontró una fuente con este valor. Tiene que ser de al menos medio milímetro: la caja de la espiga de la pata no puede llegar al borde del asiento."
+    },
+    {
+      "id": "espesor_travesano",
+      "nombre": "Espesor de los travesaños",
+      "valor": null,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "Sin fuente con un número."
+    },
+    {
+      "id": "alto_travesano",
+      "nombre": "Alto de los travesaños",
+      "valor": 50,
+      "min": null,
+      "max": null,
+      "unidad": "mm",
+      "fuente": null,
+      "tipo_fuente": null,
+      "nota": "No es un dato técnico: es un punto de partida para editar en el asistente."
     }
   ]
 }

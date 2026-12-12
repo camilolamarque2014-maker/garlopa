@@ -8,6 +8,7 @@
 //! Ningún valor se inventa: si un dato no tiene fuente, el JSON lo trae en `null` y el
 //! asistente le pide la medida al usuario.
 
+mod macizo;
 mod placa;
 
 use std::collections::BTreeMap;
@@ -22,8 +23,8 @@ use crate::pieza::{IdPieza, Pieza};
 use crate::proyecto::Proyecto;
 use crate::union::{Parametros, TipoUnion, Union};
 
-/// Los archivos de `data/plantillas/` incluidos en la app, en el orden del menú.
-/// Las demás plantillas de `data/plantillas/` se suman a medida que tienen su código.
+/// Los archivos de `data/plantillas/` incluidos en la app, en el orden del menú: los de
+/// placa y después los de macizo.
 const ARCHIVOS: &[(&str, &str)] = &[
     (
         "bajo_mesada.json",
@@ -52,6 +53,38 @@ const ARCHIVOS: &[(&str, &str)] = &[
     (
         "cama_una_plaza.json",
         include_str!("../../../../data/plantillas/cama_una_plaza.json"),
+    ),
+    (
+        "mesa.json",
+        include_str!("../../../../data/plantillas/mesa.json"),
+    ),
+    (
+        "banco.json",
+        include_str!("../../../../data/plantillas/banco.json"),
+    ),
+    (
+        "taburete.json",
+        include_str!("../../../../data/plantillas/taburete.json"),
+    ),
+    (
+        "silla_simple.json",
+        include_str!("../../../../data/plantillas/silla_simple.json"),
+    ),
+    (
+        "mesa_de_luz.json",
+        include_str!("../../../../data/plantillas/mesa_de_luz.json"),
+    ),
+    (
+        "biblioteca.json",
+        include_str!("../../../../data/plantillas/biblioteca.json"),
+    ),
+    (
+        "escalera_3_peldanos.json",
+        include_str!("../../../../data/plantillas/escalera_3_peldanos.json"),
+    ),
+    (
+        "caja_con_tapa.json",
+        include_str!("../../../../data/plantillas/caja_con_tapa.json"),
     ),
 ];
 
@@ -155,6 +188,11 @@ pub enum NoEntra {
     Barral,
     /// La cabecera queda más baja que el borde de los laterales.
     Cabecera,
+    /// La espiga no entra en la pata: el retiro y el espesor del faldón (o del
+    /// travesaño) se comen la pata, o la tabla es muy fina para la caja.
+    Espiga,
+    /// Los estantes no entran entre la base y el techo con esa separación.
+    Estantes,
 }
 
 impl Plantilla {
@@ -253,6 +291,14 @@ pub fn armar(
         "rack_tv" => placa::rack_tv(&v, herrajes)?,
         "escritorio" => placa::escritorio(&v, herrajes)?,
         "cama_una_plaza" => placa::cama_una_plaza(&v, herrajes)?,
+        "mesa" => macizo::mesa(&v, herrajes)?,
+        "banco" => macizo::banco(&v, herrajes)?,
+        "taburete" => macizo::taburete(&v, herrajes)?,
+        "silla_simple" => macizo::silla(&v, herrajes)?,
+        "mesa_de_luz" => macizo::mesa_de_luz(&v, herrajes)?,
+        "biblioteca" => macizo::biblioteca(&v, herrajes)?,
+        "escalera_3_peldanos" => macizo::escalera(&v, herrajes)?,
+        "caja_con_tapa" => macizo::caja_con_tapa(&v, herrajes)?,
         otro => return Err(ErrorPlantilla::SinArmar(otro.to_owned())),
     };
     // Las piezas con su id y en su lugar; las uniones, con los ids nuevos.
@@ -293,11 +339,13 @@ pub fn armar(
     let anclajes = armado
         .anclajes
         .iter()
-        .filter_map(|(i, local)| {
+        .filter_map(|(i, punto)| {
+            let pieza = piezas.get(*i)?;
+            let caja = armado.cajas.get(*i)?;
             Some(Anclaje {
                 id: proyecto.reservar_id_anclaje(),
                 pieza: *ids.get(*i)?,
-                local: *local,
+                local: pieza.transformacion.invertir(origen + caja.origen + *punto),
             })
         })
         .collect();
@@ -321,7 +369,7 @@ struct Caja {
 }
 
 /// Lo que arma cada plantilla: cajas, uniones entre índices de cajas, frentes, fondos y
-/// anclajes (índice de la caja y el punto en sus ejes).
+/// anclajes (índice de la caja y el punto desde su esquina, en los ejes del mundo).
 #[derive(Default)]
 struct Armado {
     cajas: Vec<Caja>,

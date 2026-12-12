@@ -7,7 +7,7 @@ Cosas vistas mientras se trabajaba en otra fase. Cada una dice de dónde salió 
 Lo que falta para repartirla en la escuela (anotado el 2026-12-11, con las fases 0 a 8 hechas). En orden:
 
 1. **Plantillas de macizo.** Los JSON de mesa, silla, banco, taburete, biblioteca, mesa de luz, escalera y caja están en `data/`, pero `nucleo::plantillas` solo carga las de placa (ver «Plantillas de macizo», más abajo).
-2. **Compilar para Linux** (más adelante: la instalación de WSL está dando problemas). El `.deb` y el AppImage nunca se armaron. Con WSL (Ubuntu 24.04) se instalan Rust y las dependencias y se arman con cargo-packager; si no, el primer intento es el CI al publicar.
+2. ~~**Compilar para Linux**~~ Hecho el 2026-12-11 en WSL (Ubuntu 26.04): clippy y los tests pasan, y el `.deb` y el AppImage se arman, se instalan y abren (con WSLg, por software). Ese `.deb` pide la glibc de la 26.04, así que no sirve para repartir: el de las PCs de la escuela lo arma el CI en ubuntu-24.04. Falta abrirlos en una Ubuntu 24.04 de verdad (punto 4).
 3. **Publicar la 0.2.0 y probar la actualización de punta a punta.** Instalar la 0.1.0 (`version_vieja\garlopa_0.1.0_x64-setup.exe`), publicar main y la etiqueta `v0.2.0`, y ver que avise, baje, instale y vuelva a abrir (ver «Actualizaciones: lo que falta»).
 4. **Probarla en las PCs de la escuela.** Una PC vieja con Windows 11 y una con Ubuntu 24.04: instalar, abrir un `.garlopa` con doble clic, desinstalar, medir los FPS con muchas piezas (F12) y probar el respaldo GL en una placa vieja (ver «Instaladores: probarlos en las PCs de la escuela» y «Medir con ~500 piezas en una PC de referencia real»).
 5. **Nombre y logo definitivos.** «Garlopa» es provisorio, y también el id `io.github.garlopa`. Conviene decidirlos antes de repartirla mucho: cambiarlos después complica las actualizaciones y la asociación de los `.garlopa`. El logo lo diseña Camilo (ver «Logo definitivo»).
@@ -15,6 +15,9 @@ Lo que falta para repartirla en la escuela (anotado el 2026-12-11, con las fases
 7. **Probar el render con Blender en otras versiones** (3.6 y 4.x) y desde el AppImage (ver «Render con Blender: probarlo»).
 
 El resto de esta lista son mejoras: no impiden usarla.
+
+- **Tamaño de la ventana en Linux** (Fase 8). En WSLg la ventana abre en 640 × 480 aunque la app pide 1280 × 800. Ver si pasa también en una Ubuntu de verdad (GNOME en Wayland y en X11).
+- **Primer arranque en WSLg** (Fase 8). La primera vez que se abrió la app en esa Ubuntu, se cerró con «Broken pipe» antes de dibujar; las seis veces siguientes anduvo. Parece el compositor de WSLg arrancando; anotarlo si aparece en otro lado.
 
 ## Interfaz
 - **Mensaje de error al arrancar con GL** (Fase 0 → más adelante). El cuadro de error ya existe (también en Windows), pero si el que falló ya era GL, el mensaje no debería sugerir `WGPU_BACKEND=gl`. El cuadro no se probó en Windows (no hubo cómo hacer fallar la placa).

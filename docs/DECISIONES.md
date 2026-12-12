@@ -749,3 +749,10 @@ El **encastre magnético** compara las cajas alineadas a los ejes:
 - **Menos luz:** sol 2,2 (era 3,5) y cielo 0,45 (era 0,8); la escena estaba sobreexpuesta.
 - **Veta más marcada:** la diferencia entre `color_base` y `color_veta` se multiplica por 1,6 (`CONTRASTE_VETA`), con el color sin bajar de 0.
 - **Vetas largas:** franjas a lo largo de la fibra, de unos 12 mm de ancho, que el modo realista no tiene. Los anillos (de 2 a 8 mm) quedan más finos que un píxel en una imagen del mueble entero y se funden en un color parejo; las franjas le dan dibujo a la cara a cualquier distancia. También más variación lenta de tono (0,35, era 0,12).
+
+## 2026-12-11 · Linux: íconos con fuente propia y GL antes que lavapipe
+Al compilar y abrir la app por primera vez en Linux (WSL, Ubuntu 26.04) aparecieron dos cosas que en Windows no se ven:
+- **Íconos como cuadrados.** egui 0.38 no trae fuentes de emojis por defecto: busca 👁, 🔒, 📦 y 🔗 en las del sistema. Windows tiene Segoe UI Emoji; una Ubuntu sin fuente de emojis muestra «▯». Se activa `monochrome_emoji_fonts` en egui (Noto Emoji y emoji-icon-font, unos 740 KB más): los íconos vienen con la app, se ven iguales en todos lados y toman el color que les pone la interfaz.
+- **La grilla como bloques grises.** Sin placa de video accesible (WSL, máquina virtual, Linux sin driver) wgpu elige lavapipe, el Vulkan por software de Mesa, que dibuja mal las líneas. El GL por software de Mesa (llvmpipe) las dibuja bien. `crates/app/src/adaptador.rs` elige el adaptador como wgpu en alto rendimiento (dedicada, integrada, virtual) pero, entre los que dibujan con el procesador, deja Vulkan último. En la PC de desarrollo sigue eligiendo la RTX 2060 por Vulkan.
+
+También en el CI (`release.yml`): el `.deb` se arma en ubuntu-24.04 y no en ubuntu-latest (que va a pasar a 26.04 y subiría la glibc mínima), y el AppRun que usa cargo-packager 0.11.8 se baja antes con permisos 0755, porque el appimagetool de noviembre de 2026 rechaza el 0744 que deja cargo-packager.

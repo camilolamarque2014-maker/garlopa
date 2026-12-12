@@ -21,6 +21,8 @@ Lo que trae cada versión de Garlopa, de la más nueva a la más vieja.
 - Resistencia de las uniones y animación del vuelco en la simulación
 - AppImage para usar en cualquier distribución de Linux
 - Arreglo: guardar en carpetas donde no se puede crear un archivo temporal al lado
+- Arreglo: en Linux, los íconos (el ojo, el candado) salían como cuadrados
+- Arreglo: en PCs sin driver de video, la grilla del piso se veía como bloques grises
 
 ## 0.1.0 (2026-12-07)
 - Primera versión de prueba para las escuelas.

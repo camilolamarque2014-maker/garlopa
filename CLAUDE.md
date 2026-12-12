@@ -1,4 +1,4 @@
-# Garlopa (nombre provisorio)
+# Garlopa
 
 App de escritorio gratuita y open source para diseñar muebles de carpintería (madera maciza y placas). Estilo SketchUp, pero pensada para el taller: maderas reales, herrajes, ensambles que se ven en la geometría, simulación (carga, vuelco, movimiento, uniones), despiece y planos.
 

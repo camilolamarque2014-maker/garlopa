@@ -770,3 +770,8 @@ También en el CI (`release.yml`): el `.deb` se arma en ubuntu-24.04 y no en ubu
 Los anclajes de las plantillas ahora se dan desde la esquina de la caja, en los ejes del mundo, y se pasan a los ejes de la pieza al armar. Antes se daban en los ejes de la pieza, que `Pieza::desde_caja` ordena por medida.
 
 **Por qué:** las medidas que no tienen fuente (espesores, retiros, vuelos) quedan sin valor para que las escriba el usuario, como en las de placa. Las que son una forma de armar y no un dato (alto y altura de los travesaños, altura del estante) llevan un valor con la nota «No es un dato técnico: es un punto de partida…».
+
+## 2026-12-11 · El nombre queda: Garlopa
+**Qué:** «Garlopa» deja de ser un nombre provisorio. El identificador del paquete sigue siendo `io.github.garlopa` (`crates/app/Cargo.toml`).
+
+**Por qué:** lo decidió Camilo. El identificador no se cambia porque las instalaciones de la 0.1.0 lo usan para actualizarse y para abrir los `.garlopa`. Como no se publica en Flathub, no hace falta que coincida con la cuenta de GitHub.

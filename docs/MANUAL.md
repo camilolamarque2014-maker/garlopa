@@ -1,6 +1,6 @@
 # Manual de Garlopa
 
-Este manual cuenta cómo se usa cada parte de la app, tal como funciona en la versión actual (0.1). Si venís de SketchUp, la mayoría de las cosas funcionan igual.
+Este manual cuenta cómo se usa cada parte de la app, tal como funciona en la versión actual (0.2). Si venís de SketchUp, la mayoría de las cosas funcionan igual.
 
 > Los resultados de la simulación son **orientativos**. Sirven para comparar y aprender, no para certificar un mueble.
 
@@ -22,6 +22,18 @@ Este manual cuenta cómo se usa cada parte de la app, tal como funciona en la ve
 ---
 
 ## 1. Primer uso
+
+### Instalar
+
+Los instaladores están en la página de [Releases](https://github.com/camilolamarque2014-maker/garlopa/releases) del proyecto.
+
+- **Windows 10 u 11:** bajá el `.exe` y ejecutalo. Se instala para tu usuario, sin pedir permiso de administrador. El instalador no está firmado, así que Windows puede mostrar el cartel azul «Windows protegió su PC» con «Editor: desconocido». Es esperable: tocá **Más información** y después **Ejecutar de todas formas**. Pasa solo la primera vez.
+- **Ubuntu 24.04:** bajá el `.deb` e instalalo con `sudo apt install ./garlopa_*.deb`.
+- **Cualquier otro Linux:** bajá el `.AppImage`, dale permiso de ejecución (clic derecho → Propiedades → «Permitir ejecutar», o `chmod +x`) y abrilo. En Ubuntu 22.04 o más nueva puede pedir el paquete `libfuse2` (`libfuse2t64` en la 24.04).
+
+Cuando sale una versión nueva, Garlopa avisa al abrir y se actualiza con un clic. También se puede buscar a mano en **Ayuda → Buscar actualizaciones**.
+
+### La primera vez
 
 La primera vez que abrís Garlopa aparecen dos cosas:
 
@@ -187,7 +199,7 @@ También en **Editar**, con algo seleccionado. Un grupo cerrado cuenta como una 
 
 En **Archivo → Nuevo desde plantilla…** (proyecto nuevo; si hay cambios sin guardar, pregunta antes) o **Archivo → Insertar plantilla…** (al costado de lo que ya hay):
 
-1. Elegí la plantilla: módulo bajo mesada, alacena, cajonera, placard, rack de TV, escritorio o cama de una plaza.
+1. Elegí la plantilla. De placa: módulo bajo mesada, alacena, cajonera, placard, rack de TV, escritorio o cama de una plaza. De madera maciza: mesa, silla simple, banco, taburete, mesa de luz, biblioteca, escalera de tres peldaños o caja con tapa.
 2. Revisá las medidas. Al pasar el mouse por cada una se ve su rango y **de dónde sale** (la fuente). Las que tienen un * no traen valor: no encontramos una fuente confiable y las tenés que escribir con la medida de tu taller. Las «(opcional)» se pueden dejar vacías: por ejemplo, en los muebles de placa el fondo va atornillado atrás, y si escribís la profundidad de la ranura y el retiro, va en ranura.
 3. Elegí el material. La vista previa de la derecha muestra el mueble (los frentes, en color) y abajo aparece en rojo lo que no cierra (una medida fuera de rango, un zócalo más alto que el mueble…).
 4. **Crear.** El mueble queda elegido, en un grupo con el nombre de la plantilla, con sus uniones, sus herrajes y sus tiradores ya puestos.
@@ -199,6 +211,9 @@ Algunas cosas que hace solo:
 - La alacena queda colgada a la altura de la mesada más la separación, con un anclaje a la pared.
 - La cajonera elige la corredera más larga que entra, si no escribís el largo.
 - Muchas medidas dependen del lugar o del objeto (el alto del placard, el televisor, el colchón): esas no traen valor y las tenés que medir.
+- En los muebles de macizo, las patas van con caja y espiga a la tapa o al asiento, y los faldones y travesaños con caja y espiga a las patas. La espiga tiene un tercio del espesor y entra hasta 7/8 del ancho de la pieza; si dos faldones entran en la misma pata, se acorta para que las cajas no se crucen. El faldón queda 12,7 mm por debajo de la punta de la pata.
+- En macizo, los espesores, retiros y vuelos no traen valor (dependen de la madera y del diseño). Los altos de los travesaños y la altura del estante traen un valor para empezar, que no sale de una fuente: cambialo a gusto.
+- La silla y la escalera son versiones simples: el asiento va derecho (sin inclinación) y cada zanca de la escalera son tres tablas paradas, una por escalón. La caja trae la tapa apoyada, sin bisagras.
 
 Todo se puede deshacer con **Ctrl + Z** y rehacer con **Ctrl + Y**. El menú dice qué se va a deshacer.
 

@@ -11,7 +11,7 @@ Lo que falta para repartirla en la escuela (anotado el 2026-12-11, con las fases
 3. **Publicar la 0.2.0 y probar la actualización de punta a punta.** Instalar la 0.1.0 (`version_vieja\garlopa_0.1.0_x64-setup.exe`), publicar main y la etiqueta `v0.2.0`, y ver que avise, baje, instale y vuelva a abrir (ver «Actualizaciones: lo que falta»).
 4. **Probarla en las PCs de la escuela.** Una PC vieja con Windows 11 y una con Ubuntu 24.04: instalar, abrir un `.garlopa` con doble clic, desinstalar, medir los FPS con muchas piezas (F12) y probar el respaldo GL en una placa vieja (ver «Instaladores: probarlos en las PCs de la escuela» y «Medir con ~500 piezas en una PC de referencia real»).
 5. **Nombre y logo definitivos.** «Garlopa» es provisorio, y también el id `io.github.garlopa`. Conviene decidirlos antes de repartirla mucho: cambiarlos después complica las actualizaciones y la asociación de los `.garlopa`. El logo lo diseña Camilo (ver «Logo definitivo»).
-6. **Firmar el instalador (opcional).** Sin firma, Windows muestra «editor desconocido» la primera vez. Cuesta un certificado. Mientras tanto, el README explica cómo pasar el aviso («Más información» → «Ejecutar de todas formas»); falta decirlo también en `docs/MANUAL.md`.
+6. **Firmar el instalador (opcional).** Sin firma, Windows muestra «editor desconocido» la primera vez. Cuesta un certificado. Mientras tanto, el README y el manual (1. Primer uso → Instalar) explican cómo pasar el aviso («Más información» → «Ejecutar de todas formas»).
 7. **Probar el render con Blender en otras versiones** (3.6 y 4.x) y desde el AppImage (ver «Render con Blender: probarlo»).
 
 El resto de esta lista son mejoras: no impiden usarla.
